@@ -10,10 +10,11 @@ function fixture(state,emit){
  let hold=false,lastChat,recallDelay=0;
  const service=new LocalCrew(hub,{request:async(route,_body,signal)=>{
   if(route==='tags')return {models:[{name:'fixture:local',size:1024**3,details:{format:'gguf'}}]};
-  if(route==='show')return {details:{format:'gguf'}};
+  if(route==='show')return {details:{format:'gguf'},model_info:{'fixture.context_length':32768}};
   lastChat=_body;
   if(hold)await new Promise((_resolve,reject)=>signal.addEventListener('abort',()=>reject(Error('Fixture cancelled')),{once:true}));
   if(_body.messages.at(-1).content.startsWith('Plan a local advisory council'))return {done:true,message:{role:'assistant',content:JSON.stringify({summary:'Franky drafts a fix; Usopp checks edge cases.',assignments:[{crewId:'franky',objective:'Propose the fix.'},{crewId:'usopp',objective:'Plan regression checks.'}]})}};
+  if(_body.format?.properties?.suppliedQuotes){const objective=_body.messages.at(-1).content.split('Captain objective:\n')[1].split('\nActual reports')[0];return {done:true,message:{role:'assistant',content:JSON.stringify({suppliedQuotes:[objective.slice(0,100)],nextSlice:'Add an empty-input guard.',changes:['Return null before accessing the first item.'],acceptanceChecks:['An empty array returns null.'],rejectedClaims:[],unknowns:['No checks executed by this synthetic reply.']})}};}
   return {done:true,message:{role:'assistant',content:'Fixture advice: add a null guard and verify the empty-input case. No tests were run.'}};
  }});
  hub.localCrew=service;hub.localCouncil=new (require('./local-council.cjs').LocalCouncil)(hub);

@@ -1,5 +1,11 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
+
+test('council transport rejects an oversized multibyte prompt before inference',async()=>{
+ const f=await fixture();
+ await assert.rejects(f.local.contribute('franky','p','界'.repeat(12000),new AbortController().signal),/safe input budget/);
+ assert.equal(f.calls.filter(call=>call.route==='chat').length,0);
+});
 const {Growth}=require('../desktop/growth.cjs');
 const {LocalCrew,initialLocalCrew,conversationContext}=require('../desktop/local-crew.cjs');
 const {Hub}=require('../desktop/hub.cjs');

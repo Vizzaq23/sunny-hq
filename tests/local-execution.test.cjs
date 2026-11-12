@@ -10,6 +10,58 @@ function fixture(t,options={}){
  const hub={state:{localCrew:{execution:[]}},gate:new TaskGate(),assertOpenForEffect(){if(this.quiescing)throw Error('Closing');},project(id){if(id!=='p')throw Error('Unknown project');return {id,path:root};},markDirty(){},changed(){},async persist(){saves++;if(options.failSave?.(saves))throw Error('Storage failed');saved=structuredClone(this.state);},localCouncil:{},localCrew:{scope(){},profile(){return {model:'fixture:local',instructions:''};},async models(){return [{name:'fixture:local'}];},async request(route,body,signal){if(route==='show')return {details:{format:'gguf'}};if(options.request)return options.request(route,body,signal);return {done:true,message:{role:'assistant',content:JSON.stringify(options.proposal||proposal)}};}}};
  const local=new LocalExecution(hub,options);return {root,hub,local,saved:()=>saved,prepare:()=>local.prepare({crewId:'franky',projectId:'p',prompt:'Fix addition without changing tests.',paths:['sum.cjs','test.cjs']})};
 }
+const createArgs={crewId:'franky',projectId:'p',prompt:'Create a small project.',paths:[],newPaths:['src/new.cjs']};
+const creation={summary:'Create module.',edits:[{path:'src/new.cjs',before:'',after:'exports.value = 42;\n'}]};
+test('explicit creation has no preparation effects and exclusively creates missing parents after approval',async t=>{
+ const f=fixture(t,{proposal:creation}),r=await f.local.prepare(createArgs);
+ assert.equal(r.edits[0].kind,'create');assert.equal(r.files[0].hash,null);assert.equal(fs.existsSync(path.join(f.root,'src')),false);
+ await f.local.apply({id:r.id});assert.equal(r.status,'applied');assert.equal(require(path.join(f.root,'src/new.cjs')).value,42);
+ assert.deepEqual(r.applied,['src/new.cjs']);assert.equal(restoreExecution([r])[0].files[0].exists,false);
+});
+test('creation refuses files that appear before approval and revalidates after persistence',async t=>{
+ for(const duringSave of [false,true]){
+  const f=fixture(t,{proposal:creation}),r=await f.local.prepare(createArgs);
+  const appear=()=>{fs.mkdirSync(path.join(f.root,'src'),{recursive:true});fs.writeFileSync(path.join(f.root,'src/new.cjs'),'external');};
+  if(duringSave){const persist=f.hub.persist;f.hub.persist=async()=>{await persist();if(r.status==='applying')appear();};}else appear();
+  await assert.rejects(f.local.apply({id:r.id}),/already exists/);assert.equal(fs.readFileSync(path.join(f.root,'src/new.cjs'),'utf8'),'external');
+ }
+});
+test('new-file paths reject Windows aliases, secrets, policies and unsupported types before inference',async t=>{
+ const f=fixture(t,{proposal:creation});
+ for(const p of ['../bad.cjs','/bad.cjs','C:\\bad.cjs','x:bad.cjs','src//bad.cjs','src/./bad.cjs','src./bad.cjs','src /bad.cjs','src/~bad.cjs','.env.json','.git/x.js','node_modules/x.js','src/secrets.json','AGENTS.md','src/SKILL.md','CON.txt','src/LPT1.js','src/COM¹.txt','x?.js','x.exe'])await assert.rejects(f.local.prepare({...createArgs,newPaths:[p]}),undefined,p);
+ await assert.rejects(f.local.prepare({...createArgs,newPaths:['src/new.cjs','SRC\\NEW.CJS']}),/distinct/);
+ await assert.rejects(f.local.prepare({...createArgs,paths:['sum.cjs'],newPaths:['SUM.CJS']}),/distinct/);
+ await assert.rejects(f.local.prepare({...createArgs,newPaths:['sum.cjs']}),/already exists/);
+ await assert.rejects(f.local.prepare({...createArgs,newPaths:['parent.cjs','PARENT.CJS/child.cjs']}),/parent directory/);
+});
+test('new-file ancestors reject links initially and when swapped after proposal',async t=>{
+ const f=fixture(t,{proposal:creation}),outside=fs.mkdtempSync(path.join(os.tmpdir(),'sunny-outside-'));t.after(()=>fs.rmSync(outside,{recursive:true,force:true}));
+ const r=await f.local.prepare(createArgs);fs.symlinkSync(outside,path.join(f.root,'src'),'junction');
+ await assert.rejects(f.local.apply({id:r.id}),/links/);assert.equal(fs.existsSync(path.join(outside,'new.cjs')),false);
+ await assert.rejects(f.local.prepare(createArgs),/links/);
+});
+test('missing existing paths are not implicitly created and create proposals cannot replace existing text',async t=>{
+ const f=fixture(t,{proposal:creation});await assert.rejects(f.local.prepare({...createArgs,paths:['missing.cjs'],newPaths:[]}),/ENOENT/);
+ for(const edit of [{path:'src/new.cjs',before:'something',after:'x'},{path:'src/new.cjs',before:'',after:''},{path:'other.cjs',before:'',after:'x'},{path:'src/new.cjs',before:'',after:'界'.repeat(9000)}]){
+  const g=fixture(t,{proposal:{summary:'bad',edits:[edit]}});await assert.rejects(g.local.prepare(createArgs),/unique replacement/);
+ }
+});
+test('creation persistence failure prevents directories; interrupted effects reserve without replay',async t=>{
+ const f=fixture(t,{proposal:creation,failSave:n=>n===3}),r=await f.local.prepare(createArgs);await assert.rejects(f.local.apply({id:r.id}),/Storage failed/);assert.equal(fs.existsSync(path.join(f.root,'src')),false);
+ const g=fixture(t,{proposal:creation,failSave:n=>n>=4}),s=await g.local.prepare(createArgs);await assert.rejects(g.local.apply({id:s.id}),/Storage failed/);assert.equal(s.status,'unknown');assert.equal(g.hub.gate.active.size,1);assert.equal(restoreExecution([s])[0].status,'unknown');
+});
+test('exclusive create cannot overwrite a late arrival at open',t=>{
+ const {createSource}=require('../desktop/local-create.cjs'),f=fixture(t),open=fs.openSync;
+ fs.openSync=function(file,flags,...rest){if(flags==='wx')fs.writeFileSync(file,'external');return open.call(this,file,flags,...rest);};
+ try{assert.throws(()=>createSource(f.root,'new.cjs','exports.value=42'),/EEXIST/);}finally{fs.openSync=open;}
+ assert.equal(fs.readFileSync(path.join(f.root,'new.cjs'),'utf8'),'external');
+});
+test('empty project creation can generate and run an approved package check',async t=>{
+ const proposal={summary:'new project',edits:[{path:'app.cjs',before:'',after:'exports.sum=(a,b)=>a+b;'}, {path:'app.test.cjs',before:'',after:"require('node:test')('sum',()=>require('node:assert/strict').equal(require('./app.cjs').sum(2,3),5));"},{path:'package.json',before:'',after:JSON.stringify({scripts:{test:'node --test app.test.cjs'}})}]};
+ const f=fixture(t,{proposal});fs.unlinkSync(path.join(f.root,'package.json'));fs.unlinkSync(path.join(f.root,'sum.cjs'));fs.unlinkSync(path.join(f.root,'test.cjs'));
+ const r=await f.local.prepare({...createArgs,newPaths:proposal.edits.map(e=>e.path)});assert.deepEqual(fs.readdirSync(f.root),[]);await f.local.apply({id:r.id});
+ await f.local.check({id:r.id,script:'test'},f.local.checkPlan({id:r.id,script:'test'}));assert.equal(r.status,'checked');assert.match(r.check.output,/pass 1/);
+});
 test('real approved edit and Node check preserve independent test; no model-generated command',async t=>{
  const f=fixture(t),original=fs.readFileSync(path.join(f.root,'test.cjs'),'utf8');const r=await f.prepare();
  assert.equal(r.status,'review');assert.match(fs.readFileSync(path.join(f.root,'sum.cjs'),'utf8'),/a - b/);assert.equal(f.hub.gate.active.size,0);

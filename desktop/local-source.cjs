@@ -19,4 +19,4 @@ function readLocalSource(root,input,startLine=1){
  const endLine=startLine+excerpt.length-1;
  return {...metadata,startLine,endLine,totalLines:lines.length,truncated:startLine>1||endLine<lines.length,text:excerpt.join('\n')};
 }
-module.exports={readLocalSource};
+module.exports={readLocalSource,extensions,protectedParts,secretNames};

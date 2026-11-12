@@ -12,7 +12,10 @@ function fixture(state,emit){
   if(route==='tags')return {models:[{name:'fixture:local',size:1024**3,details:{format:'gguf'}}]};
   if(route==='show')return {details:{format:'gguf'},model_info:{'fixture.context_length':32768}};
   lastChat=_body;
-  if(_body.format?.properties?.edits)return {done:true,message:{role:'assistant',content:JSON.stringify({summary:'Guard empty input.',edits:[{path:'local-review-example.ts',before:'return items[0].trim();',after:'return items[0]?.trim() ?? null;'}]})}};
+  if(_body.format?.properties?.edits){
+   const creating=_body.messages.at(-1).content.includes('"path":"src/created.cjs"');
+   return {done:true,message:{role:'assistant',content:JSON.stringify({summary:creating?'Create a fixture module.':'Guard empty input.',edits:creating?[{path:'src/created.cjs',before:'',after:'exports.answer = 42;\n'}]:[{path:'local-review-example.ts',before:'return items[0].trim();',after:'return items[0]?.trim() ?? null;'}]})}};
+  }
   if(hold)await new Promise((_resolve,reject)=>signal.addEventListener('abort',()=>reject(Error('Fixture cancelled')),{once:true}));
   if(_body.messages.at(-1).content.startsWith('Plan a local advisory council'))return {done:true,message:{role:'assistant',content:JSON.stringify({summary:'Franky drafts a fix; Usopp checks edge cases.',assignments:[{crewId:'franky',objective:'Propose the fix.'},{crewId:'usopp',objective:'Plan regression checks.'}]})}};
   if(_body.format?.properties?.suppliedQuotes){const objective=_body.messages.at(-1).content.split('Captain objective:\n')[1].split('\nActual reports')[0];return {done:true,message:{role:'assistant',content:JSON.stringify({suppliedQuotes:[objective.slice(0,100)],nextSlice:'Add an empty-input guard.',changes:['Return null before accessing the first item.'],acceptanceChecks:['An empty array returns null.'],rejectedClaims:[],unknowns:['No checks executed by this synthetic reply.']})}};}
@@ -84,6 +87,14 @@ async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}
  await js('Array.from(document.querySelectorAll(".local-execution-panel button")).find(b=>b.textContent==="Approve and apply these edits").focus()');win.webContents.sendInputEvent({type:'keyDown',keyCode:'Enter'});win.webContents.sendInputEvent({type:'char',keyCode:'\r'});win.webContents.sendInputEvent({type:'keyUp',keyCode:'Enter'});await wait('document.querySelector(".local-execution-panel").textContent.includes("Status: applied")');
  assert.match(fs.readFileSync(path.join(localFixture.hub.project('studio').path,'local-review-example.ts'),'utf8'),/\?\.trim/,'approved proposal changed fixture file');
  await button('Review and run check');await wait('document.querySelector(".local-execution-panel").textContent.includes("Status: checked")');await screenshot('local-execution-checked.png');
+ await fill('[aria-label="Local execution files"]','');await fill('[aria-label="Local execution new files"]','src/created.cjs');await fill('[aria-label="Local execution objective"]','Create a tiny module.');await button('Prepare local edits');
+ await wait('document.querySelector(".local-execution-panel").textContent.includes("Status: review")');
+ assert.match(await js('document.querySelector(".local-execution-panel").textContent'),/Create · src\/created.cjs/);
+ assert.match(await js('document.querySelector(".local-execution-panel").textContent'),/New file · full contents/);
+ assert.equal(fs.existsSync(path.join(localFixture.hub.project('studio').path,'src/created.cjs')),false,'new file absent before approval');
+ await js('document.querySelector(".local-execution-panel section").scrollIntoView({block:"center"})');await screenshot('local-execution-create-review.png');
+ await button('Approve and apply these edits');await wait('document.querySelector(".local-execution-panel").textContent.includes("Status: applied")');
+ assert.equal(fs.readFileSync(path.join(localFixture.hub.project('studio').path,'src/created.cjs'),'utf8'),'exports.answer = 42;\n');
  await select('[aria-label="Specialist project"]','launch');assert.equal(await js('document.querySelectorAll(".local-crew-messages article").length'),0,'other project does not inherit messages');
  assert.equal(await js(`document.querySelector('[aria-label="Source file path"]').value`),'','project switch resets source selection');
  await fill('[aria-label="Ask Franky"]','Unsent project draft');await fill('[aria-label="Personal instructions"]','Unsent developer guidelines');

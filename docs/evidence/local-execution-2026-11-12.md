@@ -24,3 +24,10 @@ The first package exited before startup. Inspection found its archive package.js
 ## Remaining activation checkpoint
 
 The full npm test run completed: **1,826 passed, 0 failed/cancelled/skipped**, 1,960,807 ms (32.7 minutes), process exit 0. Receipts: `.sunny-full-tests.log` and `.sunny-dev/full-tests-exit.txt`. It began during final implementation; final focused checks above cover the finished source. It is not a pristine final-commit run. Daily Sunny remains `0.11.0-hybrid-9e32ea3`. New package staged at `%LOCALAPPDATA%/Programs/Sunny HQ/versions/0.11.0-ollama-c00b959`; shortcuts and daily profile are unchanged. Activation script `.sunny-dev/activate.ps1` refuses an open Sunny instance or missing passing suite/startup receipts, backs up and hashes the stopped profile, then changes only expected shortcuts. Old binaries are retained.
+
+
+## Activated — 2026-11-12
+
+User explicitly instructed the agent to quit Sunny. Read-only saved state showed no active tasks, councils, local chats or file operations. Stopped only processes whose executable and creation identity matched the installed hybrid version; this was a process stop, not a normal-quit claim. Activation verified 251 package files and backed up/hash-verified 79 profile files at `%LOCALAPPDATA%/Sunny HQ Backups/20261112-001810-before-local-execution`. Backup and daily SQLite quick_check both returned ok.
+
+Updated and verified Start menu and desktop shortcuts to `0.11.0-ollama-c00b959`, retaining old binaries and shortcut backups. Reopened that exact executable; the main window title was Sunny HQ, and fresh startup diagnostics logged clean c00b959 with window-loaded at 2026-11-12T05:18:23Z. Read-only comparison preserved the IDs of all 13 projects, 109 tasks and 15 local profiles. Receipt: `.sunny-dev/install.json`. No new coding task was launched on the daily profile; earlier real-provider and native fixture evidence remains applicable.

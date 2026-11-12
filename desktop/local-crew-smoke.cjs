@@ -12,13 +12,16 @@ function fixture(state,emit){
   if(route==='tags')return {models:[{name:'fixture:local',size:1024**3,details:{format:'gguf'}}]};
   if(route==='show')return {details:{format:'gguf'},model_info:{'fixture.context_length':32768}};
   lastChat=_body;
+  if(_body.format?.properties?.edits)return {done:true,message:{role:'assistant',content:JSON.stringify({summary:'Guard empty input.',edits:[{path:'local-review-example.ts',before:'return items[0].trim();',after:'return items[0]?.trim() ?? null;'}]})}};
   if(hold)await new Promise((_resolve,reject)=>signal.addEventListener('abort',()=>reject(Error('Fixture cancelled')),{once:true}));
   if(_body.messages.at(-1).content.startsWith('Plan a local advisory council'))return {done:true,message:{role:'assistant',content:JSON.stringify({summary:'Franky drafts a fix; Usopp checks edge cases.',assignments:[{crewId:'franky',objective:'Propose the fix.'},{crewId:'usopp',objective:'Plan regression checks.'}]})}};
   if(_body.format?.properties?.suppliedQuotes){const objective=_body.messages.at(-1).content.split('Captain objective:\n')[1].split('\nActual reports')[0];return {done:true,message:{role:'assistant',content:JSON.stringify({suppliedQuotes:[objective.slice(0,100)],nextSlice:'Add an empty-input guard.',changes:['Return null before accessing the first item.'],acceptanceChecks:['An empty array returns null.'],rejectedClaims:[],unknowns:['No checks executed by this synthetic reply.']})}};}
   return {done:true,message:{role:'assistant',content:'Fixture advice: add a null guard and verify the empty-input case. No tests were run.'}};
  }});
- hub.localCrew=service;hub.localCouncil=new (require('./local-council.cjs').LocalCouncil)(hub);
- return {hub,hold(value){hold=value;},delayRecall(value){recallDelay=value;},lastChat:()=>lastChat,invoke(action,args){const method=action.split(':')[1];if(action.startsWith('localCouncil:')){if(!['setup','roster','start','stop','report','stopReport'].includes(method))throw Error('Unknown council fixture action');return hub.localCouncil[method](args);}if(!['models','configure','ask','stop','teach','clear','source','recall'].includes(method))throw Error('Unknown fixture action');const result=service[method](...(method==='models'?[]:[args]));return method==='recall'&&recallDelay?new Promise(resolve=>setTimeout(()=>resolve(result),recallDelay)):result;}};
+ hub.markDirty=()=>{};hub.assertOpenForEffect=()=>{};hub.gate=new (require('./core.cjs').TaskGate)();
+ hub.localCrew=service;hub.localExecution=new (require('./local-execution.cjs').LocalExecution)(hub,{execute:async(_node,_npm,_script,_root,_timeout,deps)=>{deps.onOutput('Synthetic fixture: 1 check passed.');return {exitCode:0,timedOut:false,signal:null};},runtime:()=>({node:'synthetic',npm:'synthetic'})});
+ fs.writeFileSync(path.join(state.projects[0].path,'package.json'),JSON.stringify({scripts:{test:'synthetic fixture only'}}));hub.localCouncil=new (require('./local-council.cjs').LocalCouncil)(hub);
+ return {hub,hold(value){hold=value;},delayRecall(value){recallDelay=value;},lastChat:()=>lastChat,invoke(action,args){const method=action.split(':')[1];if(action.startsWith('localExecution:')){if(method==='check')return hub.localExecution.check(args,hub.localExecution.checkPlan(args));return hub.localExecution[method](args);}if(action.startsWith('localCouncil:')){if(!['setup','roster','start','stop','report','stopReport'].includes(method))throw Error('Unknown council fixture action');return hub.localCouncil[method](args);}if(!['models','configure','ask','stop','teach','clear','source','recall'].includes(method))throw Error('Unknown fixture action');const result=service[method](...(method==='models'?[]:[args]));return method==='recall'&&recallDelay?new Promise(resolve=>setTimeout(()=>resolve(result),recallDelay)):result;}};
 }
 async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}){
  await nav('Crew');
@@ -70,6 +73,17 @@ async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}
  assert.match(await js('document.querySelector(".local-crew-messages").textContent'),/No tests were run/);
  assert.match(JSON.stringify(localFixture.lastChat().messages),/local-review-example.ts/);assert.match(localFixture.lastChat().messages[0].content,/Explain the tradeoffs before proposing a patch/);
  await screenshot(process.argv.includes('--local-crew-only')?'local-crew-developer.png':'local-crew-hidden-capture.png');
+ await js('document.querySelector(".local-execution-panel").open=true');
+ await fill('[aria-label="Local execution files"]','local-review-example.ts');await fill('[aria-label="Local execution objective"]','Guard an empty array.');await button('Prepare local edits');
+ await wait('document.querySelector(".local-execution-panel").textContent.includes("Status: review")');
+ assert.match(fs.readFileSync(path.join(localFixture.hub.project('studio').path,'local-review-example.ts'),'utf8'),/return items\[0\].trim/,'proposal did not write');
+ await js('Array.from(document.querySelectorAll(".local-execution-panel button")).find(b=>b.textContent==="Approve and apply these edits").scrollIntoView({block:"center"})');
+ await screenshot('local-execution-review.png');
+ const executionSize=win.getSize();win.setSize(480,800);await new Promise(resolve=>setTimeout(resolve,150));
+ assert.ok(await js('(()=>{const r=document.querySelector(".local-execution-panel").getBoundingClientRect();return r.left>=0&&r.right<=innerWidth;})()'),'local execution fits compact viewport');await screenshot('local-execution-compact.png');win.setSize(...executionSize);
+ await js('Array.from(document.querySelectorAll(".local-execution-panel button")).find(b=>b.textContent==="Approve and apply these edits").focus()');win.webContents.sendInputEvent({type:'keyDown',keyCode:'Enter'});win.webContents.sendInputEvent({type:'char',keyCode:'\r'});win.webContents.sendInputEvent({type:'keyUp',keyCode:'Enter'});await wait('document.querySelector(".local-execution-panel").textContent.includes("Status: applied")');
+ assert.match(fs.readFileSync(path.join(localFixture.hub.project('studio').path,'local-review-example.ts'),'utf8'),/\?\.trim/,'approved proposal changed fixture file');
+ await button('Review and run check');await wait('document.querySelector(".local-execution-panel").textContent.includes("Status: checked")');await screenshot('local-execution-checked.png');
  await select('[aria-label="Specialist project"]','launch');assert.equal(await js('document.querySelectorAll(".local-crew-messages article").length'),0,'other project does not inherit messages');
  assert.equal(await js(`document.querySelector('[aria-label="Source file path"]').value`),'','project switch resets source selection');
  await fill('[aria-label="Ask Franky"]','Unsent project draft');await fill('[aria-label="Personal instructions"]','Unsent developer guidelines');

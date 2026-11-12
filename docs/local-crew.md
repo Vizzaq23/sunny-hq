@@ -1,5 +1,9 @@
 # Local crew and Luffy conversations
 
+## Approved local edits and checks — 2026-11-11
+
+Crew profiles now include **Work on files locally · Ollama**: select existing source files, prepare a local-model proposal, approve exact replacements, then approve an existing project check script. This path uses Ollama without Codex. It is separate from advisory chat and does not enable automatic supervised crew missions. See [local execution](local-execution.md) for bounds, command authority, recovery and verification. Source implementation does not imply an older installed package has this feature.
+
 ## Start with Luffy — current development build
 
 1. Open `.sunny-dev/Open Sunny Crew.cmd` on the prepared machine. It uses a separate saved development profile; the installed daily app is unchanged.

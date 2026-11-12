@@ -70,7 +70,7 @@ class LocalCouncil{
  async report(args){
   object(args,['id']);const id=text(args.id,'council',100),record=this.record(id);
   if(!record||ACTIVE.has(record.status))throw Error('Choose a settled council to report on.');
-  this.hub.assertOpenForEffect?.();if(this.active||this.reporter||this.hub.localCrew.active||this.hub.localCrew.saving)throw Error('Wait for local work to finish.');
+  this.hub.assertOpenForEffect?.();if(this.active||this.reporter||this.hub.localExecution?.active||this.hub.localCrew.active||this.hub.localCrew.saving)throw Error('Wait for local work to finish.');
   if(!this.hub.state.localCrew.profiles.morgans?.model)throw Error('Prepare Morgans’ local model first.');
   // Fixed metadata only. No goal, source, summaries, private memories, errors or task transcripts.
   const packet={kind:'sanitized-local-council-status-v1',advisoryOnly:true,councilStatus:record.status,contributions:record.contributions.map(item=>({crewId:item.crewId,role:specialties.crew[item.crewId].role,status:item.status})),executionHandoff:record.handoff?.status??'not-requested',acceptanceEvaluated:false};
@@ -90,7 +90,7 @@ class LocalCouncil{
   const acceptanceCriteria=args.acceptanceCriteria.map(value=>text(value,'acceptance check',1000));
   const record=this.record(id);if(!record||!['ready','partial'].includes(record.status))throw Error('Choose a council with reviewable advice.');
   this.hub.project(record.projectId);this.hub.assertOpenForEffect?.();if(record.handoff)throw Error('This council already has an execution handoff. Inspect its mission or uncertain outcome before taking further action.');
-  if(this.active||this.reporter||this.hub.localCrew.active||this.hub.localCrew.saving)throw Error('Wait for local work to settle before starting Codex work.');
+  if(this.active||this.reporter||this.hub.localExecution?.active||this.hub.localCrew.active||this.hub.localCrew.saving)throw Error('Wait for local work to settle before starting Codex work.');
   if(this.hub.state.codex?.status!=='connected')throw Error('Connect Codex in the full Sunny app before starting execution. Local advice remains available.');
   this.hub.assertSupervisedExecutionAdmission?.();
   record.handoff=require('./council-handoff.cjs').create({title,objective,acceptanceCriteria,completionBoundary:'review'});
@@ -123,7 +123,7 @@ class LocalCouncil{
   object(args,['projectId','objective','crewIds','concurrency','parentId']);
   const projectId=text(args.projectId,'project',200),objective=text(args.objective,'objective',6000);this.hub.project(projectId);this.hub.assertOpenForEffect?.();
   if(projectId!==args.projectId)throw Error('Invalid project.');
-  if(this.active||this.reporter||this.hub.localCrew.active||this.hub.localCrew.saving)throw Error('Stop the active local work or wait before starting a council.');
+  if(this.active||this.reporter||this.hub.localExecution?.active||this.hub.localCrew.active||this.hub.localCrew.saving)throw Error('Stop the active local work or wait before starting a council.');
   if(!this.hub.state.localCrew.profiles.luffy?.model)throw Error('Configure Luffy’s local model first.');
   const concurrency=args.concurrency??1;if(![1,2].includes(concurrency))throw Error('Choose one or two simultaneous local replies.');
   const available=new Set(this.roster().filter(item=>item.eligible&&item.configured&&!item.reportOnly&&item.crewId!=='luffy').map(item=>item.crewId));

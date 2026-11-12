@@ -23,7 +23,8 @@ function killTree(child,done){
 }
 function executeCheck(node,npm,script,cwd,timeout=120000,deps={}){
  return new Promise((resolve,reject)=>{
-  const child=(deps.spawn||spawn)(node,[npm,'run',script],{cwd,windowsHide:true,detached:process.platform!=='win32',stdio:['ignore','ignore','ignore'],env:{...process.env,ELECTRON_RUN_AS_NODE:'1'}});
+  const child=(deps.spawn||spawn)(node,[npm,'run',script],{cwd,windowsHide:true,detached:process.platform!=='win32',stdio:deps.onOutput?['ignore','pipe','pipe']:['ignore','ignore','ignore'],env:deps.env||{...process.env,ELECTRON_RUN_AS_NODE:'1'}});
+  if(deps.onOutput){child.stdout?.on('data',chunk=>deps.onOutput(chunk.toString('utf8')));child.stderr?.on('data',chunk=>deps.onOutput(chunk.toString('utf8')));}
   let settled=false,timedOut=false,cleanupDone=false,closedResult,cleanupTimer;
   const finish=(error,result)=>{if(settled)return;settled=true;if(deps.control)deps.control.state=error?'unknown':'completed';clearTimeout(timer);clearTimeout(cleanupTimer);error?reject(error):resolve(result);};
   const uncertain=()=>finish(Object.assign(Error('Check cleanup could not be verified. Inspect the process before starting more work.'),{uncertain:true}));
@@ -85,5 +86,5 @@ class MissionEvidence {
   return {kind:'check',script,command:'npm run '+script,startedAt,recordedAt:Date.now(),durationMs:Date.now()-startedAt,...result,commit:before.commit,branch:before.branch,beforeFingerprint:before.fingerprint,fingerprint:after.fingerprint,status:result.timedOut||result.exitCode!==0?'failed':before.fingerprint!==after.fingerprint?'stale':'passed'};
  }
 }
-module.exports={MissionEvidence,executeCheck,availableChecks,assertCheckAvailable,CheckPreflightError};
+module.exports={npmRuntime,MissionEvidence,executeCheck,availableChecks,assertCheckAvailable,CheckPreflightError};
 

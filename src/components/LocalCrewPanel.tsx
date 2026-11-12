@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {LocalExecutionPanel} from './LocalExecutionPanel';
 import type {Snapshot} from '../shared';
 import {useDraft,clearSubmittedDraft} from '../useDraft';
 import {LocalSourcePicker} from './LocalSourcePicker';
@@ -37,7 +38,7 @@ export function LocalCrewPanel({initialProjectId,crewId,name,snapshot,invoke}:{i
  return <div className="local-crew-panel">
   <h4>{name} · {specialty.role}</h4>
   <p>{specialty.useWhen}</p><p className="local-specialty-output"><b>What to expect:</b> {specialty.deliverable}</p>
-  <small>This profile gives local advice from what you share. It does not edit files, browse or run checks.</small>
+  <small>Ask locally for advice, or open Work on files locally to review and approve real edits and checks.</small>
   <label>Project<select aria-label="Specialist project" disabled={sending} value={projectId} onChange={e=>setProjectId(e.target.value)}><option value="" disabled>Choose a project</option>{snapshot.projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
   <details open={!profile?.model||dirty}>
    <summary>Model and skills{profile?.model?` · ${profile.model}`:''}</summary>
@@ -63,6 +64,7 @@ export function LocalCrewPanel({initialProjectId,crewId,name,snapshot,invoke}:{i
    <div className="local-crew-actions"><button type="submit" disabled={busy||sending||active||!projectId||!prompt.trim()||!profile?.model||dirty}>{sending?'Waiting for reply…':'Ask locally'}</button>{session?.status==='working'?<button type="button" onClick={()=>void perform(async()=>{await invoke('localCrew:stop',{crewId,projectId});})}>Stop local reply</button>:null}<button type="button" disabled={busy||sending||active||!session} onClick={()=>{if(window.confirm('Clear this local conversation? Journal memories remain until you forget them separately.'))void perform(async()=>{await invoke('localCrew:clear',{crewId,projectId});setNotice('Conversation cleared.');});}}>Clear conversation</button></div>
   </form>
   {dirty?<small>Save the model, skills, and guidelines before sending a question.</small>:null}
+  <LocalExecutionPanel crewId={crewId} projectId={projectId} snapshot={snapshot} invoke={invoke} disabled={busy||active||dirty||!profile?.model}/>
   <details className="local-teaching"><summary>Teach a preference or correction</summary><label>Lesson for this project<textarea aria-label="Project lesson" maxLength={2000} value={lesson} onChange={e=>setLesson(e.target.value)} placeholder="A verified fact, project convention or preference you want this member to remember."/></label>
   <button disabled={busy||!projectId||!lesson.trim()} onClick={()=>void perform(async()=>{const submitted=lesson;await invoke('localCrew:teach',{crewId,projectId,text:submitted});clearSubmittedDraft(`${draftKey}:lesson`,submitted);setNotice('Project lesson saved. Edit or forget it in Memories.');})}>Remember correction</button>
   <small>Local lessons stay out of cloud mission recall. Memory changes future context, not model weights. Correct or forget lessons in Memories. Settings → Export includes local profiles and conversations.</small></details>

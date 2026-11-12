@@ -145,6 +145,10 @@ async function handle(action,args={},surface='hub'){
  case 'localCouncil:start':return hub.localCouncil.start(args);
  case 'localCouncil:stop':return hub.localCouncil.stop(args);
  case 'localCouncil:roster':if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).length)throw Error('Invalid roster request.');return hub.localCouncil.roster();
+ case 'localExecution:prepare':return hub.localExecution.prepare(args);
+ case 'localExecution:apply':return hub.localExecution.apply(args);
+ case 'localExecution:stop':return hub.localExecution.stop(args);
+ case 'localExecution:check':{const plan=hub.localExecution.checkPlan(args);const response=await dialog.showMessageBox(win,{type:'warning',title:'Run local project check',message:'Run npm run '+plan.script+'?',detail:'Project: '+plan.record.root+'\nScript: '+plan.command+'\n\nThis executes project code with your Windows account permissions. It is not sandboxed and may access files or the network. Sunny will stop the owned process tree after two minutes.',buttons:['Cancel','Run check'],defaultId:0,cancelId:0,noLink:true});if(response.response!==1)return {cancelled:true};return hub.localExecution.check(args,plan);}
  case 'localCrew:configure':return hub.localCrew.configure(args);
  case 'localCrew:source':return hub.localCrew.source(args);
  case 'localCrew:recall':return hub.localCrew.recall(args);

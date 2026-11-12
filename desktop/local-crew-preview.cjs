@@ -1,4 +1,4 @@
-// Real local inference in a separate profile. No cloud client or command/file-write IPC.
+// Real local inference and explicitly approved local file/check operations in a separate profile. No cloud fallback.
 const {app,BrowserWindow,ipcMain,dialog}=require('electron');
 const fs=require('node:fs'),path=require('node:path');
 const {EventEmitter}=require('node:events');
@@ -26,6 +26,10 @@ ipcMain.handle('sunny:invoke',async(event,action,args={})=>{
   if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).length)throw Error('Invalid model catalog request.');
   return hub.localCrew.models();
  }
+ if(action==='localExecution:prepare')return hub.localExecution.prepare(args);
+ if(action==='localExecution:apply')return hub.localExecution.apply(args);
+ if(action==='localExecution:stop')return hub.localExecution.stop(args);
+ if(action==='localExecution:check'){const plan=hub.localExecution.checkPlan(args);const answer=await dialog.showMessageBox(win,{type:'warning',title:'Run local project check',message:'Run npm run '+plan.script+'?',detail:'Project: '+plan.record.root+'\nScript: '+plan.command+'\n\nRuns project code with your Windows account permissions, not in a sandbox. May access files or the network. Two-minute limit plus cleanup.',buttons:['Cancel','Run check'],defaultId:0,cancelId:0,noLink:true});if(answer.response!==1)return {cancelled:true};return hub.localExecution.check(args,plan);}
  const localActions=new Set(['configure','source','recall','ask','stop','teach','clear']);
  if(typeof action==='string'&&action.startsWith('localCrew:')&&localActions.has(action.slice(10)))return hub.localCrew[action.slice(10)](args);
  if(action==='localCouncil:setup')return hub.localCouncil.setup(args);

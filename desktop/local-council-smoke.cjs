@@ -37,6 +37,10 @@ async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}
  assert.ok(!localFixture.lastChat().messages.at(-1).content.includes('empty-input bug'),'Morgans receives no objective or source');
  const first=localFixture.hub.state.localCrew.councils.at(-1);
  const tasksBeforeDraft=localFixture.hub.state.tasks.length;
+ await button('Open Franky’s local tools');await wait('Boolean(document.querySelector(".local-execution-panel"))');
+ assert.equal(await js(`document.querySelector('[aria-label="Specialist project"]').value`),'studio');
+ assert.equal(localFixture.hub.state.tasks.length,tasksBeforeDraft,'opening local tools starts no task');
+ await click('[aria-label="Close profile"]');await wait('!document.querySelector(".crew-journal")');
  await button('Open Codex coding draft');await wait('Boolean(document.querySelector(".workbench .mission-start"))');
  assert.equal(await js('document.querySelector(".start-fields label:first-child select").value'),'studio');
  assert.equal(await js('document.querySelector(".start-fields label:nth-child(2) select").value'),'franky');

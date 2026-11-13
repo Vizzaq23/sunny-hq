@@ -4,6 +4,10 @@ const specialties=require('./local-specialties.json');
 const providers=['ollama','codex'];
 const jobs=['criteria','tests','implementation','review','specialist','reporter'];
 const required=['criteria','tests','implementation','review'];
+function coordinator(catalog,policy,preferred){
+ const local=catalog.find(m=>m.provider==='ollama'&&m.model===preferred)||catalog.find(m=>m.provider==='ollama');
+ return policy==='hybrid'?(catalog.find(m=>m.provider==='codex')||local):local;
+}
 const specialtyDeliverables={robin:'Explain one concrete API or error-contract decision from the supplied requirements; no external research.',nami:'Provide a concise scope boundary and acceptance checklist.',usopp:'Provide a concrete edge-case table with expected results.',franky:'Provide a small interface or implementation sketch, explicitly a proposal.',zoro:'Identify a specific correctness risk and a check that would detect it.',sanji:'Draft an exact caller-facing usage example and error wording; do not invent a graphical UI.',chopper:'Give concrete invalid-input examples and their expected behavior.',brook:'Write the actual short quickstart text a caller would read; do not merely repeat the crew plan.',jinbe:'Give the exact local verification command and a bounded recovery step; do not claim it ran.',law:'Explain algorithmic complexity and one numerical limitation by reasoning; no benchmark or optimization claim.',ace:'Write an exact minimal usage snippet as a proposed example; no files have been created yet.',vivi:'Give one concrete caller scenario and its expected result from the supplied goal; no survey or invented customer feedback.',perona:'Identify one ambiguity in the requested API or wording and propose exact replacement wording.'};
 function fits(id,job){
  const role=CREW_ROLES.find(r=>r.crewId===id);if(!role||id==='luffy')return false;
@@ -46,4 +50,4 @@ function assertContributions(record){
  const missing=contributions(record).filter(c=>!c.complete).map(c=>c.crewId);
  if(missing.length)throw Error('Required crew contributions are incomplete: '+missing.join(', '));
 }
-module.exports={fits,roster,persona,planFormat,fullPlanFormat,modelPlanFormat,validatePlan,providers,contributions,assertContributions,specialtyDeliverables};
+module.exports={fits,roster,persona,coordinator,planFormat,fullPlanFormat,modelPlanFormat,validatePlan,providers,contributions,assertContributions,specialtyDeliverables};

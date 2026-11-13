@@ -26,13 +26,13 @@ test('all fifteen personalities are distinct and all eligible crew can be assign
 });
 test('Luffy routes full roster, hybrid proposals use normal approvals, reporter receives sanitized facts',async t=>{
  const f=fixture(t,{all:true}),r=await f.p.start(f.args);assert.equal(r.stage,'awaiting-apply');assert.equal(r.plan.assignments.length,14);assert.deepEqual(fs.readdirSync(f.root),[]);
- assert.equal(f.p.execution(r).provider,'codex');assert.equal(f.calls.filter(c=>c.format.properties.edits).find(c=>c.crewId==='franky').provider,'codex');
+ assert.equal(r.coordinator,'codex');assert.equal(r.coordinatorModel,'remote-fixture');assert.equal(f.p.execution(r).provider,'codex');assert.equal(f.calls.filter(c=>c.format.properties.edits).find(c=>c.crewId==='franky').provider,'codex');
  await f.p.apply(ref(r));await f.p.check(ref(r),f.p.checkPlan(ref(r)));assert.equal(r.stage,'awaiting-acceptance');await f.p.accept(ref(r));assert.equal(r.stage,'accepted');assert.equal(new Set(r.events.map(e=>e.crewId)).size,15);
  const morgans=f.calls.find(c=>c.crewId==='morgans');assert.ok(morgans);assert.ok(!JSON.stringify(morgans.messages).includes('PRIVATE_REQUEST_MARKER'));assert.ok(!JSON.stringify(morgans.messages).includes('Personal preference'));assert.ok(!morgans.messages[1].content.includes('app.cjs'));assert.match(morgans.messages[1].content,/awaiting captain acceptance/);
  for(const call of f.calls)assert.match(call.messages[0].content,new RegExp('You are '+call.crewId));assert.equal(restorePipelines([r])[0].stage,'accepted');
 });
 test('hybrid repair reconsiders provider without rewriting independent tests or recipe',async t=>{
- const f=fixture(t,{broken:true}),r=await f.p.start(f.args);await f.p.apply(ref(r));const immutable=['app.test.cjs','package.json'].map(p=>fs.readFileSync(path.join(f.root,p),'utf8'));await f.p.check(ref(r),f.p.checkPlan(ref(r)));assert.equal(r.stage,'needs-repair');await f.p.repair(ref(r));assert.equal(f.p.execution(r).provider,'codex');await f.p.apply(ref(r));await f.p.check(ref(r),f.p.checkPlan(ref(r)));assert.equal(r.stage,'awaiting-acceptance');assert.deepEqual(['app.test.cjs','package.json'].map(p=>fs.readFileSync(path.join(f.root,p),'utf8')),immutable);
+ const f=fixture(t,{broken:true}),r=await f.p.start(f.args);await f.p.apply(ref(r));const immutable=['app.test.cjs','package.json'].map(p=>fs.readFileSync(path.join(f.root,p),'utf8'));await f.p.check(ref(r),f.p.checkPlan(ref(r)));assert.equal(r.stage,'needs-repair');await f.p.repair(ref(r));assert.equal(r.coordinator,'codex');assert.equal(r.coordinatorModel,'remote-fixture');assert.equal(f.p.execution(r).provider,'codex');await f.p.apply(ref(r));await f.p.check(ref(r),f.p.checkPlan(ref(r)));assert.equal(r.stage,'awaiting-acceptance');assert.deepEqual(['app.test.cjs','package.json'].map(p=>fs.readFileSync(path.join(f.root,p),'utf8')),immutable);
 });
 test('local-only rejects remote routing before any proposal or write',async t=>{
  const f=fixture(t);await assert.rejects(f.p.start({...f.args,routingPolicy:'local'}),/provider/);assert.deepEqual(fs.readdirSync(f.root),[]);assert.equal(f.calls.length,1);
@@ -143,4 +143,13 @@ test('routed schema declares every field required for strict Codex output',async
 
 test('worker receives its actual current model before and after an approved switch',async t=>{
  let turn=0;t.mock.method(model,'generate',async(_h,o)=>{const expected=turn++?{provider:'codex',model:'second'}:{provider:'ollama',model:'first'};assert.ok(o.messages[0].content.includes('Current model binding: '+JSON.stringify(expected)));return {done:true,message:{role:'assistant',content:JSON.stringify({summary:'Brief',modelRequest:turn===1?{provider:'codex',model:'second',reason:'Concrete model limitation'}:null})}};});await model.routedGenerate({},{provider:'ollama',model:'first',format:{type:'object',required:['summary'],properties:{summary:{type:'string'}}},messages:[{role:'system',content:'Brook persona'}]},async()=>({provider:'codex',model:'second'}));assert.equal(turn,2);
+});
+
+test('hybrid coordination starts on available Codex while local-only never selects it',()=>{
+ const catalog=[{provider:'ollama',model:'configured-local'},{provider:'ollama',model:'other-local'},{provider:'codex',model:'live-remote'}];
+ assert.deepEqual(routing.coordinator(catalog,'hybrid','configured-local'),catalog[2]);
+ assert.deepEqual(routing.coordinator(catalog,'local','configured-local'),catalog[0]);
+ assert.deepEqual(routing.coordinator(catalog.slice(0,2),'hybrid','other-local'),catalog[1]);
+ assert.equal(routing.coordinator([catalog[2]],'local','configured-local'),undefined);
+ assert.equal(routing.coordinator([],'hybrid',''),undefined);
 });

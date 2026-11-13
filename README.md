@@ -34,7 +34,7 @@ Read the [start-to-finish AI pipeline guide](docs/SUNNY-AI-PIPELINE.md) for miss
 
 Open the installed **Sunny HQ** Start Menu or desktop shortcut. Closing the window hides it to the tray; use the tray's **Quit** action to exit before an update. Local data is kept in %LOCALAPPDATA%/Sunny HQ. Keep a stopped-profile backup when changing builds.
 
-Start with **Talk to Luffy**, choose an imported project, and describe the task. **Ask crew for advice** produces a council response. **Build and test with the crew** starts the bounded file-work pipeline: Luffy assigns the crew, you review proposed files, approve the test command, and accept the checked result. Choose **Ollama only** or **Ollama + Codex when needed**. See the [pipeline runbook](docs/local-pipeline.md#use-it) for setup, limits and approvals.
+Start with **Talk to Luffy**, choose an imported project, and describe the task. **Ask crew for advice** produces a council response. **Build and test with the crew** starts the bounded file-work pipeline: Luffy assigns the crew, you review proposed files, approve the test command, and accept the checked result. Choose **Ollama only** or **Ollama + Codex when needed**. Luffy assigns all fifteen meaningful responsibilities and selects available starting models; crewmates can request a reasoned model change for his approval. See the [pipeline runbook](docs/local-pipeline.md#use-it) for setup, limits and approvals.
 
 Ollama runs separately with downloaded models. Codex uses the installed CLI and your existing sign-in; Settings shows the account's available models and connection. The pipeline does not open the separate supervised mission admission gate. Development preview launchers use separate profiles and are not substitutes for the daily installed app.
 
@@ -42,7 +42,7 @@ Current verification and open issues are recorded in the [stabilization audit](d
 
 ## Included
 
-- Ten Straw Hat specialist roles with distinct conversation personalities, clickable deck characters, in-scene chat, real task status, saved conversations, approval prompts and explicit handoffs.
+- Fifteen crew roles with distinct persona instructions, including ten Straw Hats on deck, clickable deck characters, in-scene chat, real task status, saved conversations, approval prompts and explicit handoffs.
 - Codex app-server integration, streaming assistant output, tool activity records, interrupt and uncertain-connection recovery.
 - Local project discovery/import, file tree, Monaco editor with stale-save protection, file search service, Git diff and selected-file commits. Selecting a file for commit includes its whole working contents; unrelated staged files remain outside that commit.
 - Real PowerShell terminals and isolated localhost preview windows.
@@ -55,7 +55,7 @@ Current verification and open issues are recorded in the [stabilization audit](d
 
 ## Current boundaries
 
-The source now includes an optional **Crew → Journal → Local developer** workspace. Each crewmate can use a downloaded Ollama model with its own saved engineering skills, editable developer guidelines, project conversations and pinned project lessons. Start with Franky for senior developer-style advice. Local chat supplies advice; reviewed local execution and the Luffy-led pipeline can apply exact file proposals and run approved package tests. Existing Codex missions remain a separate work path. Ollama must be running separately on this computer. Memories affect recall, not model weights. A separate-profile preview launcher and live-runtime check are included; setup, data scope and rollback: [local crew developer](docs/local-crew.md). This source feature is not automatically installed into an existing packaged Sunny app.
+The source now includes an optional **Crew → Journal → Local developer** workspace. Each crewmate can use a downloaded Ollama model with its own saved engineering skills, editable developer guidelines, project conversations and pinned project lessons. Start with Franky for senior developer-style advice. Local chat supplies advice; reviewed local execution and the Luffy-led pipeline can apply exact file proposals and run approved package tests. Existing Codex missions remain a separate work path. Ollama must be running separately on this computer. Memories affect recall, not model weights. A separate-profile preview launcher and live-runtime check are included; setup, data scope and rollback: [local crew developer](docs/local-crew.md). The current verified installation includes this workspace; see the stabilization audit for the exact installed revision.
 
 Sunny supports existing Codex tasks and bounded Ollama/Codex crew pipelines. Continuous unattended work, voice conversation, mobile access, embedding-based semantic memory and free rearrangement of deck stations are not implemented. The crew walks along fixed deck paths and uses animated idle/work sprites; Chopper reuses the original animated pet atlas. Other crew sprites are game assets, not separately installed Codex pets. Existing Codex tasks remain managed in the original app. History is a bounded recent list from Codex plus imported ChatGPT conversations.
 
@@ -68,7 +68,7 @@ Data lives in `%LOCALAPPDATA%\Sunny HQ`; it includes local task transcripts and 
 Use Node 24.18.0 x64 for complete validation: playable acceptance verifies that exact executable's bytes. See [Windows validation and M0 evidence](docs/windows-validation.md). This machine has a broken global npm shim; invoke the bundled npm CLI directly:
 
 ```powershell
-& 'C:\Program Files\nodejs\node.exe' 'C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js' install
+& 'C:\Program Files\nodejs\node.exe' 'C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js' ci
 & 'C:\Program Files\nodejs\node.exe' node_modules/typescript/bin/tsc --noEmit
 & 'C:\Program Files\nodejs\node.exe' node_modules/vite/bin/vite.js build
 & 'C:\Program Files\nodejs\node.exe' --test tests/*.test.cjs

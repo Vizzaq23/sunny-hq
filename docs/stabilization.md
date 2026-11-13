@@ -8,6 +8,10 @@ Installed and verified runtime f55e70a. Durable inputs, explicit work controls a
 
 The table below records the original findings and closure requirements; blank-window root cause and personality evaluation remain open.
 
+## Full-roster follow-up
+
+Runtime1221787 supersedes selective participation: all15 completed meaningful assignments in both a live service test and an accepted installed native demo. Clean1,864-test validation passed. See [full-roster evidence](evidence/full-roster-2026-11-12.md). The blank startup condition recurred and recovered through native interaction; its root cause and systematic personality evaluation remain open.
+
 ## Original audit and priorities
 
 | Priority | Finding | Evidence / closure requirement |

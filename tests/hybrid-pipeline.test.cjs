@@ -136,3 +136,7 @@ test('saved model switch provenance and unfinished decisions fail closed without
 test('catalog excludes Codex for local policy and validates explicit Ollama model at dispatch',async t=>{
  let remote=0;const h={home:os.homedir(),client:{connected:true,async request(method){remote++;return method==='account/read'?{account:{}}:{data:[{model:'visible'},{model:'hidden',hidden:true}]};}},localCrew:{async models(){return [{name:'local'}];},profile(){return {model:'local'};}}};assert.deepEqual((await realCatalog(h,'local',new AbortController().signal)).map(m=>m.model),['local']);assert.equal(remote,0);assert.deepEqual((await realCatalog(h,'hybrid',new AbortController().signal)).map(m=>m.model),['local','visible']);await assert.rejects(realGenerate(h,{crewId:'brook',model:'missing',messages:[],signal:new AbortController().signal}),/downloaded model/);
 });
+
+test('routed schema declares every field required for strict Codex output',async t=>{
+ t.mock.method(model,'generate',async(_h,o)=>{assert.deepEqual([...o.format.required].sort(),Object.keys(o.format.properties).sort());assert.deepEqual(o.format.properties.modelRequest.anyOf[0],{type:'null'});return {done:true,message:{role:'assistant',content:'{"summary":"Complete","modelRequest":null}'}};});const result=await model.routedGenerate({},{format:{type:'object',additionalProperties:false,required:['summary'],properties:{summary:{type:'string'}}},messages:[{role:'system',content:'Persona'}]},async()=>assert.fail('No request'));assert.deepEqual(JSON.parse(result.message.content),{summary:'Complete'});
+});

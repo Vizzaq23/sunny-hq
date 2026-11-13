@@ -45,3 +45,5 @@ Focused regression:30 passing tests,0failed/skipped/cancelled (stabilization-foc
 - Personality evaluation: compare blinded real outputs for all15 characters across planning, disagreement, failure and success. Score distinct voice, useful role behavior and factual restraint; revise personas only against observed weaknesses. Current live Luffy/Ace outputs were generic, while Robin/Nami/Zoro supplied more role-specific details.
 - Keep tracked Codex tasks, advice councils and the bounded pipeline separately labelled. Broader project/dependency installation remains outside this three-to-six-file workflow.
 - Review/integrate the feature branch only with explicit merge authorization. Primary roadmap edits remain untouched.
+
+Model-routing follow-up installed 2026-11-13: runtime567cff0 adds exact starting models and bounded Luffy-reviewed requests. Full1,877-test validation and real15-person switch demo passed; see [evidence](evidence/model-routing-2026-11-13.md). Startup root-cause and personality-quality follow-ups above remain open.

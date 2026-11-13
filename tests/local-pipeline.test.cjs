@@ -3,16 +3,16 @@ const {LocalPipeline,restorePipelines}=require('../desktop/local-pipeline.cjs'),
 function fixture(t,{broken=false}={}){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'sunny-pipeline-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));let builds=0;const calls=[];
  const hub={state:{localCrew:{}},gate:new TaskGate(),localCouncil:{},assertOpenForEffect(){},project(){return {id:'p',path:root};},markDirty(){},changed(){},async persist(){},localCrew:{scope(){},profile(){return {model:'fixture'};},async models(){return [{name:'fixture'}];},async request(route,b){if(route==='show')return {details:{format:'gguf'}};calls.push(b.messages);let reply;
-  if(b.format.properties.edits){const tester=b.messages[0].content.includes('You are usopp'),repair=b.messages[1].content.includes('Repair implementation');builds+=tester?0:1;
+  if(b.format.properties.assignments){const jobs={robin:'criteria',usopp:'tests',franky:'implementation',zoro:'review'};reply={summary:'Full roster fixture plan',assignments:require('../desktop/pipeline-routing.cjs').roster().filter(r=>r.crewId!=='luffy').map(r=>({crewId:r.crewId,job:jobs[r.crewId]||(r.crewId==='morgans'?'reporter':'specialist'),provider:'ollama',objective:'Specific '+r.specialty+' guidance',reason:'Local specialty'}))};}else if(b.format.properties.edits){const tester=b.messages[0].content.includes('You are usopp'),repair=b.messages[1].content.includes('Repair implementation');builds+=tester?0:1;
    const files=tester?[{path:'app.test.cjs',after:"const test=require('node:test'),assert=require('node:assert/strict');test('sum',()=>assert.equal(require('./app.cjs').sum(2,3),5));"}]:repair?[{path:'app.cjs',before:'a-b',after:'a+b'}]:[{path:'app.cjs',after:'exports.sum=(a,b)=>'+(broken&&builds===1?'a-b':'a+b')+';'}, {path:'package.json',after:JSON.stringify({scripts:{test:'node --test app.test.cjs'}})}];reply={summary:'fixture',edits:files.map(f=>({before:'',...f}))};
-  }else reply={summary:'Sum adds two finite numbers. Verify 2 + 3 = 5.',...(b.format.properties.approved?{approved:true}:{})};
+  }else if(b.format.properties.provider)reply={summary:'Local repair',provider:'ollama'};else reply={summary:'Sum adds two finite numbers. Verify 2 + 3 = 5.',...(b.format.properties.deliverable?{deliverable:'Concrete fixture example: sum(2,3) returns 5.',application:'Use the example in acceptance criteria.',limitations:'Planning example only; no execution observed.'}:{}),...(b.format.properties.approved?{approved:true}:{})};
   return {done:true,message:{role:'assistant',content:JSON.stringify(reply)}};
  }}};
  hub.localExecution=new LocalExecution(hub);hub.localPipeline=new LocalPipeline(hub);const pipeline=hub.localPipeline,args={projectId:'p',objective:'Build a CommonJS sum project.',paths:[],newPaths:['app.cjs','app.test.cjs','package.json'],testPaths:['app.test.cjs']};return {hub,pipeline,args,root,calls};
 }
 const ref=r=>({id:r.id,revision:r.revision});
-test('five-role pipeline has real handoffs, approved writes/check and explicit acceptance',async t=>{
- const f=fixture(t),r=await f.pipeline.start(f.args);assert.equal(r.stage,'awaiting-apply');assert.deepEqual(fs.readdirSync(f.root),[]);assert.deepEqual(r.events.map(e=>e.crewId),['luffy','robin','usopp','franky','zoro']);assert.ok(f.calls.find(m=>m[0].content.includes('You are franky'))[1].content.includes('app.test.cjs'));
+test('full-roster pipeline has real handoffs, approved writes/check and explicit acceptance',async t=>{
+ const f=fixture(t),r=await f.pipeline.start(f.args);assert.equal(r.stage,'awaiting-apply');assert.deepEqual(fs.readdirSync(f.root),[]);assert.equal(new Set(r.events.map(e=>e.crewId)).size,14);assert.ok(f.calls.find(m=>m[0].content.includes('You are franky'))[1].content.includes('app.test.cjs'));
  await assert.rejects(f.hub.localExecution.apply({id:r.executionId}),/owning/);await assert.rejects(f.pipeline.accept(ref(r)),/review and checks/);
  const staticReview=f.calls.find(m=>m[0].content.includes('You are zoro'));
  assert.match(staticReview[1].content,/PRE-APPLY STATIC SOURCE REVIEW/);assert.match(staticReview[1].content,/Do not require a test receipt/);

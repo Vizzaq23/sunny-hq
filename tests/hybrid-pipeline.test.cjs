@@ -3,14 +3,14 @@ const {EventEmitter}=require('node:events');
 const routing=require('../desktop/pipeline-routing.cjs'),model=require('../desktop/pipeline-model.cjs');
 const {LocalPipeline,restorePipelines}=require('../desktop/local-pipeline.cjs'),{LocalExecution}=require('../desktop/local-execution.cjs'),{TaskGate}=require('../desktop/core.cjs');
 function plan(all=false){const assigned={robin:'criteria',usopp:'tests',franky:'implementation',zoro:'review'};return {summary:'Luffy selects useful specialists and an independent reviewer.',assignments:routing.roster().filter(r=>r.crewId!=='luffy'&&(all||assigned[r.crewId])).map(r=>({crewId:r.crewId,job:assigned[r.crewId]||(r.crewId==='morgans'?'reporter':'specialist'),provider:r.crewId==='franky'?'codex':'ollama',objective:'Contribute '+r.specialty,reason:r.crewId==='franky'?'Codex for implementation complexity':'Local specialty for this bounded task'}))};}
-function fixture(t,{all=false,broken=false}={}){
+function fixture(t,{all=true,broken=false}={}){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'sunny-hybrid-test-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));const calls=[];
  const hub={home:os.homedir(),state:{localCrew:{},settings:{}},gate:new TaskGate(),localCouncil:{},assertOpenForEffect(){},project(){return {id:'p',path:root};},markDirty(){},changed(){},async persist(){},localCrew:{scope(){},profile(){return {model:'fixture',instructions:'Personal preference: explain concrete tradeoffs.'};},async models(){return [{name:'fixture'}];}}};
  t.mock.method(model,'generate',async(_hub,o)=>{calls.push(o);await o.onModel({model:o.provider==='codex'?'remote-fixture':'fixture',provider:o.provider||'ollama'});let value;
   if(o.format.properties.assignments)value=plan(all);
   else if(o.format.properties.provider)value={summary:'Use Codex to repair the failing implementation.',provider:'codex'};
   else if(o.format.properties.edits){const files=JSON.parse(o.messages[1].content.split('Selected source files:\n')[1]);value={summary:'Concrete proposal.',edits:files.map(f=>({path:f.path,before:f.exists?f.text:'',after:f.path==='package.json'?'{"scripts":{"test":"node --test app.test.cjs"}}':f.path==='app.test.cjs'?"require('node:test')('sum',()=>require('node:assert/strict').equal(require('./app.cjs').sum(2,3),5));":'exports.sum=(a,b)=>'+(broken&&!f.exists?'a-b':'a+b')+';'}))};}
-  else value={summary:'Concrete bounded contribution, with no invented actions.',...(o.format.properties.approved?{approved:true}:{})};
+  else value={summary:'Concrete bounded contribution, with no invented actions.',...(o.format.properties.deliverable?{deliverable:'Concrete fixture example: sum(2,3) returns 5.',application:'Use the example in acceptance criteria.',limitations:'Planning example only; no execution observed.'}:{}),...(o.format.properties.approved?{approved:true}:{})};
   return {done:true,message:{role:'assistant',content:JSON.stringify(value)}};
  });
  hub.localExecution=new LocalExecution(hub);hub.localPipeline=new LocalPipeline(hub);return {hub,p:hub.localPipeline,calls,root,args:{projectId:'p',objective:'Create a tiny CommonJS project. PRIVATE_REQUEST_MARKER',paths:[],newPaths:['app.cjs','app.test.cjs','package.json'],testPaths:['app.test.cjs'],routingPolicy:'hybrid'}};
@@ -67,4 +67,27 @@ test('long independent test handoff reaches builder intact without expanding use
 });
 test('Codex pre-aborted request closes owned client without dispatch',async t=>{
  const f=codexFactory(t),controller=new AbortController();controller.abort();await assert.rejects(model.codexReply({state:{}},{signal:controller.signal},f.factory),/abort/i);assert.equal(f.calls.length,0);assert.equal(f.closed(),true);
+});
+
+
+test('new pipelines reject partial plans before proposals; historical partial plans remain readable',async t=>{
+ const f=fixture(t,{all:false});await assert.rejects(f.p.start(f.args),/every crewmate/);assert.deepEqual(fs.readdirSync(f.root),[]);assert.equal(f.calls.length,1);
+ assert.doesNotThrow(()=>routing.validatePlan(plan(),'hybrid'));
+});
+
+test('every completed assignment requires actual stage evidence and blocks acceptance if removed',async t=>{
+ const f=fixture(t),r=await f.p.start(f.args);await f.p.apply(ref(r));await f.p.check(ref(r),f.p.checkPlan(ref(r)));
+ const ui=require('../src/pipelineContributions.ts').pipelineContributions;assert.equal(routing.contributions(r).filter(c=>c.complete).length,15);assert.deepEqual(ui(r),routing.contributions(r));
+ for(const id of routing.roster().map(a=>a.crewId)){
+  const partial=structuredClone(r);partial.events=partial.events.filter(e=>e.crewId!==id);
+  assert.throws(()=>routing.assertContributions(partial),/incomplete/);assert.equal(ui(partial).find(c=>c.crewId===id).complete,false);assert.throws(()=>restorePipelines([partial]),/recovery/);
+ }
+ const historical=structuredClone(r);delete historical.participation;historical.plan=plan();historical.events=historical.events.filter(e=>['luffy','robin','usopp','franky','zoro'].includes(e.crewId));assert.equal(restorePipelines([historical])[0].stage,'interrupted');
+ r.events=r.events.filter(e=>e.crewId!=='brook');await assert.rejects(f.p.accept(ref(r)),/brook/);assert.notEqual(r.stage,'accepted');
+});
+
+test('roster completion rejects mismatched provider, failed review and unlinked file proposals',async t=>{
+ const f=fixture(t),r=await f.p.start(f.args);await f.p.apply(ref(r));await f.p.check(ref(r),f.p.checkPlan(ref(r)));
+ for(const alter of [x=>x.events.find(e=>e.crewId==='brook').provider='codex',x=>x.events.find(e=>e.stage==='evidence-review').approved=false,x=>delete x.events.find(e=>e.stage==='preparing-tests').executionId,x=>delete x.events.find(e=>e.crewId==='brook').contribution]){const bad=structuredClone(r);alter(bad);assert.throws(()=>routing.assertContributions(bad),/incomplete/);}
+ const spec=f.calls.find(c=>c.messages[0].content.includes('Perform specifying'));for(const a of r.plan.assignments.filter(a=>a.job==='specialist'))assert.ok(spec.messages[1].content.includes(a.crewId+':'));
 });

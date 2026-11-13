@@ -1,6 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {EventEmitter}=require('node:events');
 const routing=require('../desktop/pipeline-routing.cjs'),model=require('../desktop/pipeline-model.cjs');
+const realCatalog=model.catalog,realGenerate=model.generate;
 const {LocalPipeline,restorePipelines}=require('../desktop/local-pipeline.cjs'),{LocalExecution}=require('../desktop/local-execution.cjs'),{TaskGate}=require('../desktop/core.cjs');
 function plan(all=false){const assigned={robin:'criteria',usopp:'tests',franky:'implementation',zoro:'review'};return {summary:'Luffy selects useful specialists and an independent reviewer.',assignments:routing.roster().filter(r=>r.crewId!=='luffy'&&(all||assigned[r.crewId])).map(r=>({crewId:r.crewId,job:assigned[r.crewId]||(r.crewId==='morgans'?'reporter':'specialist'),provider:r.crewId==='franky'?'codex':'ollama',model:r.crewId==='franky'?'remote-fixture':'fixture',objective:'Contribute '+r.specialty,reason:r.crewId==='franky'?'Codex for implementation complexity':'Local specialty for this bounded task'}))};}
 function fixture(t,{all=true,broken=false}={}){
@@ -133,5 +134,5 @@ test('saved model switch provenance and unfinished decisions fail closed without
 });
 
 test('catalog excludes Codex for local policy and validates explicit Ollama model at dispatch',async t=>{
- let remote=0;const h={home:os.homedir(),client:{connected:true,async request(method){remote++;return method==='account/read'?{account:{}}:{data:[{model:'visible'},{model:'hidden',hidden:true}]};}},localCrew:{async models(){return [{name:'local'}];},profile(){return {model:'local'};}}};assert.deepEqual((await model.catalog(h,'local',new AbortController().signal)).map(m=>m.model),['local']);assert.equal(remote,0);assert.deepEqual((await model.catalog(h,'hybrid',new AbortController().signal)).map(m=>m.model),['local','visible']);await assert.rejects(model.generate(h,{crewId:'brook',model:'missing',messages:[],signal:new AbortController().signal}),/downloaded model/);
+ let remote=0;const h={home:os.homedir(),client:{connected:true,async request(method){remote++;return method==='account/read'?{account:{}}:{data:[{model:'visible'},{model:'hidden',hidden:true}]};}},localCrew:{async models(){return [{name:'local'}];},profile(){return {model:'local'};}}};assert.deepEqual((await realCatalog(h,'local',new AbortController().signal)).map(m=>m.model),['local']);assert.equal(remote,0);assert.deepEqual((await realCatalog(h,'hybrid',new AbortController().signal)).map(m=>m.model),['local','visible']);await assert.rejects(realGenerate(h,{crewId:'brook',model:'missing',messages:[],signal:new AbortController().signal}),/downloaded model/);
 });

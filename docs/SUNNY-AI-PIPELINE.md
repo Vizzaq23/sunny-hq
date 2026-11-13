@@ -1,5 +1,7 @@
 # How Sunny's AI pipeline works
 
+For the current **Luffy → Ollama/Codex crew → reviewed file changes → tests** entry, use the [bounded crew pipeline runbook](local-pipeline.md#use-it). This document also describes the separate tracked Codex mission controls; advice councils do not execute file work.
+
 Sunny is the place where you give your crew a goal, watch the work, inspect the results and decide whether it is finished. The crew characters help you follow the work. The saved mission, actual files, tests and GitHub records determine what really happened.
 
 This guide describes the current Codex-backed implementation. It is for the captain and anyone helping operate Sunny. A provider finishing its reply is only one step; it does not automatically complete a mission.

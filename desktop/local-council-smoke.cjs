@@ -23,7 +23,7 @@ async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}
  await fill('[aria-label="Source file path"]','local-review-example.ts');await button('Preview source');
  await wait('Boolean(document.querySelector(".local-source-picker textarea"))');
  await button('Add preview to question');assert.match(await js('document.querySelector("#luffy-objective").value'),/2:   return items\[0\].trim/);
- await fill('#luffy-objective','Synthetic fixture: review an empty-input bug and propose checks.');await button('Ask Luffy & crew');
+ await fill('#luffy-objective','Synthetic fixture: review an empty-input bug and propose checks.');await button('Ask crew for advice');
  await wait('document.querySelector(".local-council-progress").textContent.includes("Crew advice is ready")');
  assert.equal(await js('document.querySelectorAll(".local-council-members>details").length'),2);
  assert.match(await js('document.querySelector(".local-council-progress").textContent'),/Franky.*Usopp/s);
@@ -55,13 +55,13 @@ async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}
  assert.equal(localFixture.hub.state.tasks.length,tasksBeforeDraft);
  await screenshot('local-council-codex-draft.png');
  await click('.workbench-head .round-button');await wait('Boolean(document.querySelector(".local-captain"))');
- await fill('#luffy-objective','Follow up: make the proposal keyboard accessible.');await button('Ask Luffy & crew');
+ await fill('#luffy-objective','Follow up: make the proposal keyboard accessible.');await button('Ask crew for advice');
  await wait('document.querySelector(".local-council-progress").textContent.includes("Crew advice is ready")');
  assert.equal(localFixture.hub.state.localCrew.councils.at(-1).parentId,first.id);
  await fill('.local-council-progress [aria-label="Council project lesson"]','Fixture preference: use small accessible changes.');await button('Remember this lesson');
  await wait('document.querySelector(".local-council-lesson").textContent.includes("Saved for this member")');
  assert.ok(localFixture.hub.growth.data.profiles.luffy.memories.some(note=>note.text==='Fixture preference: use small accessible changes.'&&note.source.projectId==='studio'&&note.source.localOnly));
- await button('New topic');await fill('#luffy-objective','A separate synthetic topic.');await button('Ask Luffy & crew');
+ await button('New topic');await fill('#luffy-objective','A separate synthetic topic.');await button('Ask crew for advice');
  await wait('document.querySelector(".local-council-progress").textContent.includes("Crew advice is ready")');
  assert.equal(localFixture.hub.state.localCrew.councils.at(-1).parentId,undefined);
  await nav('The Island');await nav('Home');await wait('Boolean(document.querySelector(".local-captain"))');
@@ -88,7 +88,7 @@ async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}
  const state=localFixture.hub.state,oldTasks=state.tasks,oldApprovals=state.approvals,oldContext=state.workspace.context;
  state.tasks=[];state.approvals=[];state.workspace.context=null;localFixture.hub.changed();
  try{
-  localFixture.hold(true);await fill('#luffy-objective','Synthetic cancellation check.');await button('Ask Luffy & crew');await wait('document.querySelector(".local-council-progress").textContent.includes("Luffy is choosing")');
+  localFixture.hold(true);await fill('#luffy-objective','Synthetic cancellation check.');await button('Ask crew for advice');await wait('document.querySelector(".local-council-progress").textContent.includes("Luffy is choosing")');
   await nav('The Island');await wait('Boolean(document.querySelector(".local-crew-live"))');
   assert.match(await js('document.querySelector(".local-crew-live").textContent'),/Luffy is choosing/);await screenshot('local-council-island-working.png');
   await js('document.querySelector(".island-scene").scrollIntoView({block:"start",behavior:"instant"})');
@@ -101,14 +101,14 @@ async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}
   await button('Stop crew');await wait('document.querySelector(".local-council-progress").textContent.includes("Council stopped")');
   await nav('Home');await wait('document.querySelector(".local-council-progress").textContent.includes("Council stopped")');
   assert.equal(state.localCrew.councils.at(-1).status,'interrupted');
-  await wait('Array.from(document.querySelectorAll(".local-captain button")).some(b=>b.textContent==="Ask Luffy & crew"&&!b.disabled)');
+  await wait('Array.from(document.querySelectorAll(".local-captain button")).some(b=>b.textContent==="Ask crew for advice"&&!b.disabled)');
   assert.equal(await js('document.querySelector("#luffy-objective").value'),'Synthetic cancellation check.','intentional Stop retains the draft');
   assert.ok(!await js('document.body.textContent.includes("Fixture cancelled")'),'intentional Stop is not a failure toast');
   // Explicit fixture transport holds two actual local requests at once.
   await js(`(()=>{const details=Array.from(document.querySelectorAll('.local-captain>details')).find(d=>d.querySelector('summary')?.textContent==='Crew setup and controls');details.open=true;details.querySelector('input[type=checkbox]').click();})()`);
   await click('[aria-label="Assign Franky"]');await click('[aria-label="Assign Usopp"]');
   await select('.local-captain-setup label:last-of-type select','2');
-  await fill('#luffy-objective','Synthetic two-member visual and cancellation check.');await button('Ask Luffy & crew');
+  await fill('#luffy-objective','Synthetic two-member visual and cancellation check.');await button('Ask crew for advice');
   await wait('document.querySelectorAll(".local-council-dot.working").length===2');
   await nav('The Sunny');await wait('document.querySelectorAll(".crew-deck .deck-crew.working").length===2');
   assert.match(await js('document.querySelector(".helm-station").textContent'),/Local crew council.*Synthetic two-member visual and cancellation check/s);

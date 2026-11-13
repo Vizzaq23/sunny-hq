@@ -14,7 +14,18 @@ const ref=r=>({id:r.id,revision:r.revision});
 test('five-role pipeline has real handoffs, approved writes/check and explicit acceptance',async t=>{
  const f=fixture(t),r=await f.pipeline.start(f.args);assert.equal(r.stage,'awaiting-apply');assert.deepEqual(fs.readdirSync(f.root),[]);assert.deepEqual(r.events.map(e=>e.crewId),['luffy','robin','usopp','franky','zoro']);assert.ok(f.calls.find(m=>m[0].content.includes('You are franky'))[1].content.includes('app.test.cjs'));
  await assert.rejects(f.hub.localExecution.apply({id:r.executionId}),/owning/);await assert.rejects(f.pipeline.accept(ref(r)),/review and checks/);
+ const staticReview=f.calls.find(m=>m[0].content.includes('You are zoro'));
+ assert.match(staticReview[1].content,/PRE-APPLY STATIC SOURCE REVIEW/);assert.match(staticReview[1].content,/Do not require a test receipt/);
  const stale=ref(r);await f.pipeline.apply(ref(r));await assert.rejects(f.pipeline.accept(stale),/changed/);const plan=f.pipeline.checkPlan(ref(r));await f.pipeline.check(ref(r),plan);assert.equal(r.stage,'awaiting-acceptance');assert.match(f.pipeline.execution(r).check.output,/pass 1/);await f.pipeline.accept(ref(r));assert.equal(r.stage,'accepted');
+});
+
+test('evidence review receives the actual applied file hashes and guarded execution context',async t=>{
+ const f=fixture(t),r=await f.pipeline.start(f.args);await f.pipeline.apply(ref(r));await f.pipeline.check(ref(r),f.pipeline.checkPlan(ref(r)));
+ const review=f.calls.find(m=>m[0].content.includes('Perform evidence-review'));
+ assert.match(review[0].content,/Sunny verified the applied file hashes before and after this check/);
+ assert.match(review[1].content,/Actual check receipt/);assert.match(review[1].content,/pass 1/);
+ for(const file of r.checkedFiles)assert.ok(review[1].content.includes(file.hash));
+ assert.ok(review[1].content.includes(r.executionId));assert.equal(r.acceptance,undefined);
 });
 test('failed independent test enters bounded repair and test bytes remain unchanged',async t=>{
  const f=fixture(t,{broken:true}),r=await f.pipeline.start(f.args);await f.pipeline.apply(ref(r));const before=fs.readFileSync(path.join(f.root,'app.test.cjs'));await f.pipeline.check(ref(r),f.pipeline.checkPlan(ref(r)));assert.equal(r.stage,'needs-repair');await f.pipeline.repair(ref(r));assert.equal(r.stage,'awaiting-apply');await f.pipeline.apply(ref(r));await f.pipeline.check(ref(r),f.pipeline.checkPlan(ref(r)));assert.equal(r.stage,'awaiting-acceptance');assert.deepEqual(fs.readFileSync(path.join(f.root,'app.test.cjs')),before);

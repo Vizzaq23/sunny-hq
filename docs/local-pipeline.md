@@ -1,6 +1,6 @@
 # Local crew pipeline — 2026-11-12
 
-Status: implemented in the local candidate; final regression and installation verification pending. Supersedes the two-person demonstration as the acceptance scope. Existing local execution remains usable independently.
+Status: implemented, verified and installed on 2026-11-12 (runtime ab58b7d). Full clean validation passed; a real five-role Ollama run through the installed UI created an empty-folder project, passed six tests and reached explicit acceptance. Separate real-model repair evidence preserves independent tests and package.json. See [verification evidence](evidence/local-pipeline-2026-11-12.md). Existing local execution remains usable independently.
 
 ## Required outcome
 

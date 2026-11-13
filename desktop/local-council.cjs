@@ -66,7 +66,7 @@ class LocalCouncil{
   try{await this.hub.localCrew.save();}catch(error){if(!error.durable&&!error.uncertain)this.hub.state.localCrew.profiles=before;throw error;}
   return {configured:15,reporter:'Morgans remains on the sanitized reporting route.'};
  }
- async save(){this.hub.assertOpenForEffect?.();this.hub.markDirty?.();await this.hub.persist();this.hub.changed();}
+ async save(){if(this.hub.localPipeline?.active)throw Error('Wait for or stop the local pipeline.');this.hub.assertOpenForEffect?.();this.hub.markDirty?.();await this.hub.persist();this.hub.changed();}
  async report(args){
   object(args,['id']);const id=text(args.id,'council',100),record=this.record(id);
   if(!record||ACTIVE.has(record.status))throw Error('Choose a settled council to report on.');

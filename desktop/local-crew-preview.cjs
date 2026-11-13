@@ -26,6 +26,8 @@ ipcMain.handle('sunny:invoke',async(event,action,args={})=>{
   if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).length)throw Error('Invalid model catalog request.');
   return hub.localCrew.models();
  }
+ if(action==='localPipeline:check'){const plan=hub.localPipeline.checkPlan(args);const answer=await dialog.showMessageBox(win,{type:'warning',title:'Run crew pipeline tests',message:'Run npm run test?',detail:'Project: '+plan.record.root+'\nScript: '+plan.command+'\n\nRuns project code with your account permissions, not in a sandbox.',buttons:['Cancel','Run check'],defaultId:0,cancelId:0,noLink:true});if(answer.response!==1)return {cancelled:true};return hub.localPipeline.check(args,plan);}
+ if(typeof action==='string'&&['localPipeline:start','localPipeline:apply','localPipeline:repair','localPipeline:accept','localPipeline:stop','localPipeline:cancel'].includes(action))return hub.localPipeline[action.split(':')[1]](args);
  if(action==='localExecution:prepare')return hub.localExecution.prepare(args);
  if(action==='localExecution:apply')return hub.localExecution.apply(args);
  if(action==='localExecution:stop')return hub.localExecution.stop(args);

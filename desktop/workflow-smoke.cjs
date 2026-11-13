@@ -34,7 +34,7 @@ ipcMain.handle('sunny:invoke',async(_event,action,args)=>{
  if(action==='mission:checks'){if(!state.missions.some(m=>m.id===args.missionId))throw Error('Fixture mission unavailable');return [];}
  if(action==='diagnostics:timeline'||action==='diagnostics:copy'){const report=require('./diagnostic-timeline.cjs').timeline(state,args,{persistence:state.persistence.state});if(action==='diagnostics:copy'){diagnosticCopy=JSON.stringify(report);return {copied:true};}return report;}
  if(action==='tools:open'){toolLaunches.push({...args});return;}
- if(action.startsWith('localExecution:')||action.startsWith('localCrew:')||action.startsWith('localCouncil:'))return localFixture.invoke(action,args);
+ if(action.startsWith('localPipeline:')||action.startsWith('localExecution:')||action.startsWith('localCrew:')||action.startsWith('localCouncil:'))return localFixture.invoke(action,args);
  if(action==='transcript:page')return projection.page(state,args);
  if(action==='workspace:get')return structuredClone(state.workspace);
  if(action==='workspace:update'){state.workspace=applyWorkspaceUpdate(state.workspace,structuredClone(args),structuredClone(state));emit();return structuredClone(state.workspace);}
@@ -179,6 +179,7 @@ app.whenReady().then(async()=>{
   Object.assign(state.tasks[0],originalDeckTask);emit();await nav('Home');await wait('Boolean(document.querySelector(".home-page"))');await revealConversations();await delay(250);
   if(process.argv.includes('--crew-usability-only')){await require('./crew-usability-smoke.cjs').check({js,wait,fill,select,click,nav,screenshot,win,localFixture});fs.writeFileSync(path.join(output,'crew-usability-result.json'),JSON.stringify({passed:true,syntheticModel:true}));console.log('SUNNY_CREW_USABILITY passed (synthetic model)');return;}
   if(process.argv.includes('--local-council-only')){await require('./local-council-smoke.cjs').check({js,wait,fill,select,click,nav,screenshot,win,localFixture});fs.writeFileSync(path.join(output,'local-council-result.json'),JSON.stringify({passed:true,syntheticModel:true}));console.log('SUNNY_LOCAL_COUNCIL_UI passed (synthetic model)');return;}
+  if(process.argv.includes('--local-pipeline-only')){await require('./local-pipeline-smoke.cjs').check({js,wait,fill,select,click,nav,screenshot,win,localFixture});fs.writeFileSync(path.join(output,'local-pipeline-result.json'),JSON.stringify({passed:true,syntheticModel:true}));return;}
   if(process.argv.includes('--local-crew-only')){await require('./local-crew-smoke.cjs').check({js,wait,fill,select,click,nav,screenshot,win,localFixture});fs.writeFileSync(path.join(output,'local-crew-result.json'),JSON.stringify({passed:true,syntheticModel:true}));console.log('SUNNY_LOCAL_CREW passed (synthetic model)');return;}
   assert.equal(await js('document.querySelectorAll(".home-task").length'),4,'newer snapshot wins over stale initial response');
   // Captain's watch follows streamed facts and only navigates to the guarded request.

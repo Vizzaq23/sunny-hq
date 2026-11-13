@@ -46,7 +46,7 @@ function requestOllama(route,body,signal){return new Promise((resolve,reject)=>{
 });}
 
 function initialLocalCrew(saved){
- const result={version:1,profiles:{},...(saved?.execution?{execution:require('./local-execution.cjs').restoreExecution(saved.execution)}:{}),...(Array.isArray(saved?.councils)?{councils:require('./local-council.cjs').initialCouncils(saved.councils)}:{})};
+ const result={version:1,profiles:{},...(saved?.pipelines!==undefined?{pipelines:require('./local-pipeline.cjs').restorePipelines(saved.pipelines)}:{}),...(saved?.execution?{execution:require('./local-execution.cjs').restoreExecution(saved.execution)}:{}),...(Array.isArray(saved?.councils)?{councils:require('./local-council.cjs').initialCouncils(saved.councils)}:{})};
  if(!saved||saved.version!==1||!saved.profiles)return result;
  for(const id of [...ids,'morgans']){const p=saved.profiles[id];if(!p||typeof p!=='object')continue;
   let model='',skills=defaults(id).skills;try{if(p.model)model=modelName(p.model);skills=validSkills(p.skills);}catch{/* Retain valid conversations even if configuration needs repair. */}
@@ -68,7 +68,7 @@ class LocalCrew{
  constructor(hub,{request=requestOllama,timeoutMs=120000}={}){this.hub=hub;this.request=request;this.timeoutMs=timeoutMs;this.active=null;this.saving=0;}
  profile(id){if(!ids.includes(id)&&id!=='morgans')throw Error('Choose a crewmate with a journal.');return this.hub.state.localCrew.profiles[id]??={model:'',...defaults(id),sessions:[]};}
  scope(args,keys){object(args,keys);text(args.crewId,'crewmate',100);if(!ids.includes(args.crewId)&&!(args.crewId==='morgans'&&!keys.includes('projectId')))throw Error('Choose a crewmate with a journal. Morgans uses sanitized reports only.');if(keys.includes('projectId')){const id=text(args.projectId,'project',200);if(id!==args.projectId)throw Error('Invalid project.');this.hub.project(id);}}
- assertWritable(){this.hub.assertOpenForEffect?.();if(this.hub.localExecution?.active)throw Error('Wait for or stop local file work first.');if(this.saving)throw Error('A local change is still being saved. Wait before trying again.');}
+ assertWritable(){if(this.hub.localPipeline?.active)throw Error('Wait for or stop the local pipeline.');this.hub.assertOpenForEffect?.();if(this.hub.localExecution?.active)throw Error('Wait for or stop local file work first.');if(this.saving)throw Error('A local change is still being saved. Wait before trying again.');}
  async save(){this.saving++;try{this.hub.markDirty?.();await this.hub.persist();this.hub.changed();}finally{this.saving--;}}
  async models(signal=AbortSignal.timeout(10000)){
   this.hub.assertOpenForEffect?.();

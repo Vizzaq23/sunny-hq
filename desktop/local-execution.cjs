@@ -33,7 +33,8 @@ class LocalExecution{
  async save(){this.hub.markDirty();await this.hub.persist();this.hub.changed();}
  guard(record){this.hub.assertOpenForEffect();const project=this.hub.project(record.projectId);if(fs.realpathSync(project.path)!==record.root)throw Error('Project root changed.');if(this.hub.gate.active.get(record.id)!==this.hub.gate.root(record.root))throw Error('Local execution lost its checkout reservation.');this.active?.controller.signal.throwIfAborted();}
  record(args){exact(args,['id']);const record=this.records.find(r=>r.id===args.id);if(!record)throw Error('Local work record is unavailable.');return record;}
- async prepare(args){
+ async prepare(args,token,pipelineId){
+  this.hub.localPipeline?.assertOwner(token);
   exact(args,['crewId','projectId','prompt','paths','newPaths']);this.hub.assertOpenForEffect();
   if(this.active||this.hub.localCrew.active||this.hub.localCouncil.active||this.hub.localCouncil.reporter)throw Error('Wait for or stop the current local work.');
   this.hub.localCrew.scope({crewId:args.crewId,projectId:args.projectId},['crewId','projectId']);
@@ -44,16 +45,16 @@ class LocalExecution{
   if(selected.some(p=>typeof p!=='string')||new Set(selected.map(p=>p.replaceAll('\\','/').toLowerCase())).size!==selected.length)throw Error('Choose distinct source paths.');
   const normalized=selected.map(p=>p.replaceAll('\\','/').toLowerCase());
   if(normalized.some(p=>normalized.some(other=>other.startsWith(p+'/'))))throw Error('A selected file cannot also be a parent directory.');
-  if(this.records.filter(r=>r.status==='unknown').length>=20)throw Error('Reconcile earlier local work first.');
+  if(this.records.length>=20&&!this.records.some(r=>r.status!=='unknown'&&!r.pipelineId&&!this.hub.localPipeline?.retained(r.id)))throw Error('Reconcile earlier local work first.');
   const project=this.hub.project(args.projectId),root=fs.realpathSync(project.path),profile=this.hub.localCrew.profile(args.crewId);
-  const record={id:'local-execution:'+randomUUID(),projectId:project.id,root,crewId:args.crewId,model:profile.model,prompt:args.prompt,status:'planning',files:[],edits:[],createdAt:Date.now()};
+  const record={id:'local-execution:'+randomUUID(),...(pipelineId?{pipelineId}:{}),projectId:project.id,root,crewId:args.crewId,model:profile.model,prompt:args.prompt,status:'planning',files:[],edits:[],createdAt:Date.now()};
   this.hub.gate.acquire(record.id,root,{projectId:project.id});
   const controller=new AbortController(),active={record,controller};active.finished=new Promise(resolve=>{active.finish=resolve;});this.active=active;
   try{
    record.files=[...paths.map(file=>source(root,file)),...newPaths.map(file=>({path:newFilePath(root,file).path,exists:false,text:'',hash:null}))];
    const context=JSON.stringify(record.files.map(f=>({path:f.path,exists:f.exists!==false,text:f.text})));
    if(Buffer.byteLength(context+args.prompt+(profile.instructions||''))>10000)throw Error('Selected source exceeds the local context budget. Choose fewer or smaller files.');
-   this.hub.state.localCrew.execution=this.records;this.records.push(record);while(this.records.length>20){const index=this.records.findIndex(r=>r!==record&&r.status!=='unknown');if(index<0)throw Error('Local work history is full.');this.records.splice(index,1);}
+   this.hub.state.localCrew.execution=this.records;this.records.push(record);while(this.records.length>20){const index=this.records.findIndex(r=>r!==record&&r.status!=='unknown'&&!this.hub.localPipeline?.retained(r.id)&&!r.pipelineId);if(index<0)throw Error('Local work history is full.');this.records.splice(index,1);}
    await this.save();this.guard(record);
    const catalog=await this.hub.localCrew.models(controller.signal);if(!catalog.some(m=>m.name===record.model))throw Error('Select a downloaded local model in this profile first.');
    const info=await this.hub.localCrew.request('show',{model:record.model},controller.signal);this.guard(record);
@@ -77,7 +78,8 @@ class LocalExecution{
   }catch(error){record.status=controller.signal.aborted?'interrupted':'failed';record.error=String(error.message).slice(0,1000);try{await this.save();}catch{}throw error;}
   finally{this.hub.gate.release(record.id);if(this.active===active)this.active=null;active.finish();}
  }
- async apply(args){
+ async apply(args,token){
+  this.hub.localPipeline?.assertOwner(token,this.record(args));
   const record=this.record(args);if(record.status!=='review'||this.active)throw Error('Prepare and review a fresh proposal first.');
   this.hub.assertOpenForEffect();this.hub.gate.acquire(record.id,record.root,{projectId:record.projectId});
   const active={record,controller:new AbortController()};active.finished=new Promise(resolve=>{active.finish=resolve;});this.active=active;let dispatched=false;
@@ -95,16 +97,17 @@ class LocalExecution{
   finally{if(record.status!=='unknown')this.hub.gate.release(record.id);if(this.active===active)this.active=null;active.finish();}
  }
  validateFiles(record){for(const file of record.files){if(file.exists===false)newFilePath(record.root,file.path);else if(source(record.root,file.path).hash!==file.hash)throw Error('Selected source changed. Prepare a fresh proposal before applying.');}}
- checkPlan(args){
+ checkPlan(args,token){
   exact(args,['id','script']);const record=this.record({id:args.id});
+  this.hub.localPipeline?.assertOwner(token,record);
   if(!checks.includes(args.script)||!['applied','checked','check-failed'].includes(record.status))throw Error('Apply a reviewed change and choose an available project check.');
   const pkg=source(record.root,'package.json'),data=JSON.parse(pkg.text),script=data.scripts?.[args.script];
   if(typeof script!=='string'||!script.trim())throw Error('That package.json check script is unavailable.');
   const lifecycle=['pre'+args.script,args.script,'post'+args.script].filter(name=>typeof data.scripts?.[name]==='string'&&data.scripts[name].trim()).map(name=>name+': '+data.scripts[name]);
   return {record,script:args.script,command:lifecycle.join('\n'),hash:pkg.hash};
  }
- async check(args,approvedPlan){
-  if(this.active)throw Error('Local work is already running.');const plan=this.checkPlan(args),record=plan.record;
+ async check(args,approvedPlan,token){
+  if(this.active)throw Error('Local work is already running.');const plan=this.checkPlan(args,token),record=plan.record;
   if(!approvedPlan||plan.hash!==approvedPlan.hash||plan.script!==approvedPlan.script||plan.command!==approvedPlan.command||record.id!==approvedPlan.record.id)throw Error('Check definition changed since approval.');
   this.hub.assertOpenForEffect();this.hub.gate.acquire(record.id,record.root,{projectId:record.projectId});
   const active={record,controller:new AbortController(),control:{}};active.finished=new Promise(resolve=>{active.finish=resolve;});this.active=active;let dispatched=false;
@@ -117,7 +120,7 @@ class LocalExecution{
   }catch(error){record.status=dispatched?'unknown':'failed';record.error=String(error.message).slice(0,1000);try{await this.save();}catch{record.status='unknown';}throw error;}
   finally{if(record.status!=='unknown')this.hub.gate.release(record.id);if(this.active===active)this.active=null;active.finish();}
  }
- stop(args){const record=this.record(args);if(this.active?.record!==record)throw Error('This local work is not running.');this.active.controller.abort();this.active.control?.cancel?.();}
+ stop(args,token){const record=this.record(args);this.hub.localPipeline?.assertOwner(token,record);if(this.active?.record!==record)throw Error('This local work is not running.');this.active.controller.abort();this.active.control?.cancel?.();}
  close(){const active=this.active;active?.controller.abort();active?.control?.cancel?.();return active?.finished;}
 }
 module.exports={LocalExecution,restoreExecution,source};

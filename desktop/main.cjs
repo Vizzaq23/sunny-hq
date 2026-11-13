@@ -40,7 +40,7 @@ async function invalidateWorkspaceSource(project){if(project.executionWorkspace.
 async function manualWrite(project){await assertExecution(project);if(hub.gate.blocked(project.path,{projectId:project.id}))throw Error('An agent is writing in this project. Finish or interrupt it first.');}
 function assertProjectRemoval(project){
  const active=task=>['starting','working','waiting','unknown'].includes(task.status)||hub.hasTaskRecoveryIntent(task)||hub.launchingTasks.has(task.id)||hub.preparingTurns.has(task.id)||hub.pendingDispatches?.has(task.id)||hub.providerCalls?.has(task.id);
- if(hub.localCouncil.active?.record.projectId===project.id||hub.localCouncil.reporter?.record.projectId===project.id||hub.localCrew.active?.projectId===project.id||hub.gate.blocked(project.path,{projectId:project.id})||hub.state.tasks.some(task=>task.projectId===project.id&&active(task))||hub.state.runs.filter(run=>run.projectId===project.id).some(run=>run.controlIntent?.state==='pending'||require('./run-control.cjs').report(hub,run.id).unknownEffects.length))throw Error('Reconcile active tasks and owned effects before removing this project.');
+ if(hub.localPipeline.active?.record.projectId===project.id||hub.localCouncil.active?.record.projectId===project.id||hub.localCouncil.reporter?.record.projectId===project.id||hub.localCrew.active?.projectId===project.id||hub.gate.blocked(project.path,{projectId:project.id})||hub.state.tasks.some(task=>task.projectId===project.id&&active(task))||hub.state.runs.filter(run=>run.projectId===project.id).some(run=>run.controlIntent?.state==='pending'||require('./run-control.cjs').report(hub,run.id).unknownEffects.length))throw Error('Reconcile active tasks and owned effects before removing this project.');
 }
 async function withManualFileWrite(project,args){
  await assertExecution(project);const id='manual-file:'+randomUUID();
@@ -145,6 +145,13 @@ async function handle(action,args={},surface='hub'){
  case 'localCouncil:start':return hub.localCouncil.start(args);
  case 'localCouncil:stop':return hub.localCouncil.stop(args);
  case 'localCouncil:roster':if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).length)throw Error('Invalid roster request.');return hub.localCouncil.roster();
+ case 'localPipeline:start':return hub.localPipeline.start(args);
+ case 'localPipeline:apply':return hub.localPipeline.apply(args);
+ case 'localPipeline:repair':return hub.localPipeline.repair(args);
+ case 'localPipeline:accept':return hub.localPipeline.accept(args);
+ case 'localPipeline:cancel':return hub.localPipeline.cancel(args);
+ case 'localPipeline:stop':return hub.localPipeline.stop(args);
+ case 'localPipeline:check':{const plan=hub.localPipeline.checkPlan(args);const answer=await dialog.showMessageBox(win,{type:'warning',title:'Run crew pipeline tests',message:'Run npm run test?',detail:'Project: '+plan.record.root+'\nScript: '+plan.command+'\n\nThis runs project code with your Windows account permissions, not in a sandbox. Two-minute limit plus cleanup.',buttons:['Cancel','Run check'],defaultId:0,cancelId:0,noLink:true});if(answer.response!==1)return {cancelled:true};return hub.localPipeline.check(args,plan);}
  case 'localExecution:prepare':return hub.localExecution.prepare(args);
  case 'localExecution:apply':return hub.localExecution.apply(args);
  case 'localExecution:stop':return hub.localExecution.stop(args);

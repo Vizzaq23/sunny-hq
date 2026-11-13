@@ -9,7 +9,7 @@ export function LocalExecutionPanel({crewId,projectId,snapshot,invoke,disabled}:
  const [newPaths,setNewPaths]=useDraft(key+':new-paths');
  const [prompt,setPrompt]=useDraft(key+':prompt');
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[script,setScript]=useState('test');
- const records=(snapshot.localCrew?.execution??[]).filter(r=>r.crewId===crewId&&r.projectId===projectId);
+ const records=(snapshot.localCrew?.execution??[]).filter(r=>!r.pipelineId&&r.crewId===crewId&&r.projectId===projectId);
  const record=records.at(-1);
  const running=record&&['planning','applying','checking'].includes(record.status);
  const perform=async(action:string,args:unknown)=>{setBusy(true);setError('');try{await invoke(action,args);}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}};

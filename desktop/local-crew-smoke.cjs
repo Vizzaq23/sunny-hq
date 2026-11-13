@@ -12,6 +12,12 @@ function fixture(state,emit){
   if(route==='tags')return {models:[{name:'fixture:local',size:1024**3,details:{format:'gguf'}}]};
   if(route==='show')return {details:{format:'gguf'},model_info:{'fixture.context_length':32768}};
   lastChat=_body;
+  if(_body.format?.properties?.summary&&!_body.format?.properties?.edits)return {done:true,message:{role:'assistant',content:JSON.stringify({summary:'Synthetic pipeline: add two numbers and verify with independent tests.',...(_body.format.properties.approved?{approved:true}:{})})}};
+  if(_body.format?.properties?.edits&&_body.messages.at(-1).content.includes('pipeline.test.cjs')){
+   const selected=JSON.parse(_body.messages.at(-1).content.split('Selected source files:\n').at(-1));
+   const contents={'pipeline.cjs':'exports.sum=(a,b)=>a+b;','pipeline.test.cjs':"require('node:test')('sum',()=>require('node:assert/strict').equal(require('./pipeline.cjs').sum(2,3),5));",'package.json':JSON.stringify({scripts:{test:'node --test pipeline.test.cjs'}})};
+   return {done:true,message:{role:'assistant',content:JSON.stringify({summary:'Synthetic pipeline files',edits:selected.map(f=>({path:f.path,before:f.exists?f.text:'',after:contents[f.path]}))})}};
+  }
   if(_body.format?.properties?.edits){
    const creating=_body.messages.at(-1).content.includes('"path":"src/created.cjs"');
    return {done:true,message:{role:'assistant',content:JSON.stringify({summary:creating?'Create a fixture module.':'Guard empty input.',edits:creating?[{path:'src/created.cjs',before:'',after:'exports.answer = 42;\n'}]:[{path:'local-review-example.ts',before:'return items[0].trim();',after:'return items[0]?.trim() ?? null;'}]})}};
@@ -23,8 +29,8 @@ function fixture(state,emit){
  }});
  hub.markDirty=()=>{};hub.assertOpenForEffect=()=>{};hub.gate=new (require('./core.cjs').TaskGate)();
  hub.localCrew=service;hub.localExecution=new (require('./local-execution.cjs').LocalExecution)(hub,{execute:async(_node,_npm,_script,_root,_timeout,deps)=>{deps.onOutput('Synthetic fixture: 1 check passed.');return {exitCode:0,timedOut:false,signal:null};},runtime:()=>({node:'synthetic',npm:'synthetic'})});
- fs.writeFileSync(path.join(state.projects[0].path,'package.json'),JSON.stringify({scripts:{test:'synthetic fixture only'}}));hub.localCouncil=new (require('./local-council.cjs').LocalCouncil)(hub);
- return {hub,hold(value){hold=value;},delayRecall(value){recallDelay=value;},lastChat:()=>lastChat,invoke(action,args){const method=action.split(':')[1];if(action.startsWith('localExecution:')){if(method==='check')return hub.localExecution.check(args,hub.localExecution.checkPlan(args));return hub.localExecution[method](args);}if(action.startsWith('localCouncil:')){if(!['setup','roster','start','stop','report','stopReport'].includes(method))throw Error('Unknown council fixture action');return hub.localCouncil[method](args);}if(!['models','configure','ask','stop','teach','clear','source','recall'].includes(method))throw Error('Unknown fixture action');const result=service[method](...(method==='models'?[]:[args]));return method==='recall'&&recallDelay?new Promise(resolve=>setTimeout(()=>resolve(result),recallDelay)):result;}};
+ fs.writeFileSync(path.join(state.projects[0].path,'package.json'),JSON.stringify({scripts:{test:'synthetic fixture only'}}));hub.localCouncil=new (require('./local-council.cjs').LocalCouncil)(hub);hub.localPipeline=new (require('./local-pipeline.cjs').LocalPipeline)(hub);
+ return {hub,hold(value){hold=value;},delayRecall(value){recallDelay=value;},lastChat:()=>lastChat,invoke(action,args){const method=action.split(':')[1];if(action.startsWith('localPipeline:')){if(method==='check')return hub.localPipeline.check(args,hub.localPipeline.checkPlan(args));return hub.localPipeline[method](args);}if(action.startsWith('localExecution:')){if(method==='check')return hub.localExecution.check(args,hub.localExecution.checkPlan(args));return hub.localExecution[method](args);}if(action.startsWith('localCouncil:')){if(!['setup','roster','start','stop','report','stopReport'].includes(method))throw Error('Unknown council fixture action');return hub.localCouncil[method](args);}if(!['models','configure','ask','stop','teach','clear','source','recall'].includes(method))throw Error('Unknown fixture action');const result=service[method](...(method==='models'?[]:[args]));return method==='recall'&&recallDelay?new Promise(resolve=>setTimeout(()=>resolve(result),recallDelay)):result;}};
 }
 async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}){
  await nav('Crew');

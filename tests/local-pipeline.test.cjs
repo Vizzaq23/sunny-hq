@@ -1,0 +1,51 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {LocalPipeline,restorePipelines}=require('../desktop/local-pipeline.cjs'),{LocalExecution}=require('../desktop/local-execution.cjs'),{TaskGate}=require('../desktop/core.cjs');
+function fixture(t,{broken=false}={}){
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'sunny-pipeline-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));let builds=0;const calls=[];
+ const hub={state:{localCrew:{}},gate:new TaskGate(),localCouncil:{},assertOpenForEffect(){},project(){return {id:'p',path:root};},markDirty(){},changed(){},async persist(){},localCrew:{scope(){},profile(){return {model:'fixture'};},async models(){return [{name:'fixture'}];},async request(route,b){if(route==='show')return {details:{format:'gguf'}};calls.push(b.messages);let reply;
+  if(b.format.properties.edits){const tester=b.messages[0].content.includes('You are usopp'),repair=b.messages[1].content.includes('Repair implementation');builds+=tester?0:1;
+   const files=tester?[{path:'app.test.cjs',after:"const test=require('node:test'),assert=require('node:assert/strict');test('sum',()=>assert.equal(require('./app.cjs').sum(2,3),5));"}]:repair?[{path:'app.cjs',before:'a-b',after:'a+b'}]:[{path:'app.cjs',after:'exports.sum=(a,b)=>'+(broken&&builds===1?'a-b':'a+b')+';'}, {path:'package.json',after:JSON.stringify({scripts:{test:'node --test app.test.cjs'}})}];reply={summary:'fixture',edits:files.map(f=>({before:'',...f}))};
+  }else reply={summary:'Sum adds two finite numbers. Verify 2 + 3 = 5.',...(b.format.properties.approved?{approved:true}:{})};
+  return {done:true,message:{role:'assistant',content:JSON.stringify(reply)}};
+ }}};
+ hub.localExecution=new LocalExecution(hub);hub.localPipeline=new LocalPipeline(hub);const pipeline=hub.localPipeline,args={projectId:'p',objective:'Build a CommonJS sum project.',paths:[],newPaths:['app.cjs','app.test.cjs','package.json'],testPaths:['app.test.cjs']};return {hub,pipeline,args,root,calls};
+}
+const ref=r=>({id:r.id,revision:r.revision});
+test('five-role pipeline has real handoffs, approved writes/check and explicit acceptance',async t=>{
+ const f=fixture(t),r=await f.pipeline.start(f.args);assert.equal(r.stage,'awaiting-apply');assert.deepEqual(fs.readdirSync(f.root),[]);assert.deepEqual(r.events.map(e=>e.crewId),['luffy','robin','usopp','franky','zoro']);assert.ok(f.calls.find(m=>m[0].content.includes('You are franky'))[1].content.includes('app.test.cjs'));
+ await assert.rejects(f.hub.localExecution.apply({id:r.executionId}),/owning/);await assert.rejects(f.pipeline.accept(ref(r)),/review and checks/);
+ const stale=ref(r);await f.pipeline.apply(ref(r));await assert.rejects(f.pipeline.accept(stale),/changed/);const plan=f.pipeline.checkPlan(ref(r));await f.pipeline.check(ref(r),plan);assert.equal(r.stage,'awaiting-acceptance');assert.match(f.pipeline.execution(r).check.output,/pass 1/);await f.pipeline.accept(ref(r));assert.equal(r.stage,'accepted');
+});
+test('failed independent test enters bounded repair and test bytes remain unchanged',async t=>{
+ const f=fixture(t,{broken:true}),r=await f.pipeline.start(f.args);await f.pipeline.apply(ref(r));const before=fs.readFileSync(path.join(f.root,'app.test.cjs'));await f.pipeline.check(ref(r),f.pipeline.checkPlan(ref(r)));assert.equal(r.stage,'needs-repair');await f.pipeline.repair(ref(r));assert.equal(r.stage,'awaiting-apply');await f.pipeline.apply(ref(r));await f.pipeline.check(ref(r),f.pipeline.checkPlan(ref(r)));assert.equal(r.stage,'awaiting-acceptance');assert.deepEqual(fs.readFileSync(path.join(f.root,'app.test.cjs')),before);
+});
+test('source drift prevents command approval and acceptance; restart never replays',async t=>{
+ const f=fixture(t),r=await f.pipeline.start(f.args);assert.equal(restorePipelines([r])[0].stage,'interrupted');await f.pipeline.apply(ref(r));await f.pipeline.check(ref(r),f.pipeline.checkPlan(ref(r)));fs.appendFileSync(path.join(f.root,'app.cjs'),'\n// external change');await assert.rejects(f.pipeline.accept(ref(r)),/source changed/);assert.notEqual(r.stage,'accepted');assert.throws(()=>restorePipelines([{}]),/recovery/);
+});
+test('new target appearing during planning is never adopted as an editable existing file',async t=>{
+ const f=fixture(t),request=f.hub.localCrew.request;f.hub.localCrew.request=async(route,b)=>{if(route==='chat'&&b.messages[0].content.includes('You are robin'))fs.writeFileSync(path.join(f.root,'app.test.cjs'),'external');return request(route,b);};
+ await assert.rejects(f.pipeline.start(f.args),/already exists/);assert.equal(fs.readFileSync(path.join(f.root,'app.test.cjs'),'utf8'),'external');assert.equal(fs.existsSync(path.join(f.root,'app.cjs')),false);
+});
+test('stop owns pending inference, rejects direct execution, and makes no file changes',async t=>{
+ const f=fixture(t),request=f.hub.localCrew.request;let entered;const ready=new Promise(resolve=>entered=resolve);
+ f.hub.localCrew.request=async(route,b,signal)=>{if(route!=='chat')return request(route,b);entered();return new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(Error('aborted')),{once:true}));};
+ const pending=f.pipeline.start(f.args);await ready;const r=f.pipeline.records.at(-1);
+ await assert.rejects(f.hub.localExecution.prepare({crewId:'franky',projectId:'p',paths:[],newPaths:['other.cjs'],prompt:'other'}),/owning/);
+ f.pipeline.stop(ref(r));await assert.rejects(pending,/aborted/);assert.equal(r.stage,'interrupted');assert.equal(f.pipeline.active,null);assert.deepEqual(fs.readdirSync(f.root),[]);
+});
+test('effect-intent persistence failure writes nothing and retains an uncertain reservation',async t=>{
+ const f=fixture(t),r=await f.pipeline.start(f.args);f.hub.persist=async()=>{throw Error('Storage failed');};await assert.rejects(f.pipeline.apply(ref(r)),/Storage failed/);assert.deepEqual(fs.readdirSync(f.root),[]);assert.equal(r.stage,'unknown');assert.equal(f.hub.gate.active.has(r.id),true);assert.equal(restorePipelines([r])[0].stage,'unknown');
+});
+test('test recipe is selected explicitly and stale command approval cannot dispatch',async t=>{
+ const f=fixture(t);await assert.rejects(f.pipeline.start({...f.args,newPaths:['app.cjs','app.test.cjs']}),/Choose/);const r=await f.pipeline.start(f.args);await f.pipeline.apply(ref(r));const plan=f.pipeline.checkPlan(ref(r));let dispatched=false;f.hub.localExecution.execute=async()=>{dispatched=true;return {exitCode:0};};fs.writeFileSync(path.join(f.root,'package.json'),'{}');await assert.rejects(f.pipeline.check(ref(r),plan),/source changed/);assert.equal(dispatched,false);
+});
+test('linked execution history cannot overflow its restart-readable limit',async t=>{
+ const f=fixture(t);f.hub.localExecution.records=Array.from({length:20},(_,i)=>({id:'retained'+i,pipelineId:'pipeline',status:'review'}));await assert.rejects(f.pipeline.start(f.args),/Reconcile earlier/);assert.equal(f.hub.localExecution.records.length,20);assert.deepEqual(fs.readdirSync(f.root),[]);
+});
+test('failed-check repairs cannot modify package.json or independent test paths',async t=>{
+ const f=fixture(t,{broken:true}),r=await f.pipeline.start(f.args);await f.pipeline.apply(ref(r));await f.pipeline.check(ref(r),f.pipeline.checkPlan(ref(r)));const request=f.hub.localCrew.request;f.hub.localCrew.request=async(route,b)=>{if(route==='chat'&&b.format.properties.edits)return {done:true,message:{role:'assistant',content:JSON.stringify({summary:'bad repair',edits:[{path:'package.json',before:fs.readFileSync(path.join(f.root,'package.json'),'utf8'),after:'{"scripts":{"test":"echo passed"}}'}]})}};return request(route,b);};await assert.rejects(f.pipeline.repair(ref(r)),/selected file/);assert.match(fs.readFileSync(path.join(f.root,'package.json'),'utf8'),/node --test/);
+});
+test('settled cancellation retains files and prevents later approval; malformed history fails closed',async t=>{
+ const f=fixture(t),r=await f.pipeline.start(f.args);await f.pipeline.apply(ref(r));const bytes=fs.readFileSync(path.join(f.root,'app.cjs'));await assert.rejects(f.pipeline.start(f.args),/existing pipeline/);await f.pipeline.cancel(ref(r));assert.equal(r.stage,'interrupted');assert.deepEqual(fs.readFileSync(path.join(f.root,'app.cjs')),bytes);assert.throws(()=>f.pipeline.checkPlan(ref(r)),/Apply/);
+ for(const patch of [{events:[null]},{stage:'invented'},{repairs:99},{executions:['foreign']},{checkedFiles:[{path:'app.cjs',text:'',hash:'bad'}]}])assert.throws(()=>restorePipelines([{...r,...patch}]),/recovery/);
+});

@@ -2,11 +2,12 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const {EventEmitter}=require('node:events');
 const routing=require('../desktop/pipeline-routing.cjs'),model=require('../desktop/pipeline-model.cjs');
 const {LocalPipeline,restorePipelines}=require('../desktop/local-pipeline.cjs'),{LocalExecution}=require('../desktop/local-execution.cjs'),{TaskGate}=require('../desktop/core.cjs');
-function plan(all=false){const assigned={robin:'criteria',usopp:'tests',franky:'implementation',zoro:'review'};return {summary:'Luffy selects useful specialists and an independent reviewer.',assignments:routing.roster().filter(r=>r.crewId!=='luffy'&&(all||assigned[r.crewId])).map(r=>({crewId:r.crewId,job:assigned[r.crewId]||(r.crewId==='morgans'?'reporter':'specialist'),provider:r.crewId==='franky'?'codex':'ollama',objective:'Contribute '+r.specialty,reason:r.crewId==='franky'?'Codex for implementation complexity':'Local specialty for this bounded task'}))};}
+function plan(all=false){const assigned={robin:'criteria',usopp:'tests',franky:'implementation',zoro:'review'};return {summary:'Luffy selects useful specialists and an independent reviewer.',assignments:routing.roster().filter(r=>r.crewId!=='luffy'&&(all||assigned[r.crewId])).map(r=>({crewId:r.crewId,job:assigned[r.crewId]||(r.crewId==='morgans'?'reporter':'specialist'),provider:r.crewId==='franky'?'codex':'ollama',model:r.crewId==='franky'?'remote-fixture':'fixture',objective:'Contribute '+r.specialty,reason:r.crewId==='franky'?'Codex for implementation complexity':'Local specialty for this bounded task'}))};}
 function fixture(t,{all=true,broken=false}={}){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'sunny-hybrid-test-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));const calls=[];
  const hub={home:os.homedir(),state:{localCrew:{},settings:{}},gate:new TaskGate(),localCouncil:{},assertOpenForEffect(){},project(){return {id:'p',path:root};},markDirty(){},changed(){},async persist(){},localCrew:{scope(){},profile(){return {model:'fixture',instructions:'Personal preference: explain concrete tradeoffs.'};},async models(){return [{name:'fixture'}];}}};
- t.mock.method(model,'generate',async(_hub,o)=>{calls.push(o);await o.onModel({model:o.provider==='codex'?'remote-fixture':'fixture',provider:o.provider||'ollama'});let value;
+ t.mock.method(model,'catalog',async(h,policy)=>[{provider:'ollama',model:'fixture'},...(policy==='hybrid'?[{provider:'codex',model:'remote-fixture'}]:[])]);
+ t.mock.method(model,'generate',async(_hub,o)=>{calls.push(o);await o.onModel({model:o.model||(o.provider==='codex'?'remote-fixture':'fixture'),provider:o.provider||'ollama'});let value;
   if(o.format.properties.assignments)value=plan(all);
   else if(o.format.properties.provider)value={summary:'Use Codex to repair the failing implementation.',provider:'codex'};
   else if(o.format.properties.edits){const files=JSON.parse(o.messages[1].content.split('Selected source files:\n')[1]);value={summary:'Concrete proposal.',edits:files.map(f=>({path:f.path,before:f.exists?f.text:'',after:f.path==='package.json'?'{"scripts":{"test":"node --test app.test.cjs"}}':f.path==='app.test.cjs'?"require('node:test')('sum',()=>require('node:assert/strict').equal(require('./app.cjs').sum(2,3),5));":'exports.sum=(a,b)=>'+(broken&&!f.exists?'a-b':'a+b')+';'}))};}
@@ -30,7 +31,7 @@ test('Luffy routes full roster, hybrid proposals use normal approvals, reporter 
  for(const call of f.calls)assert.match(call.messages[0].content,new RegExp('You are '+call.crewId));assert.equal(restorePipelines([r])[0].stage,'accepted');
 });
 test('hybrid repair reconsiders provider without rewriting independent tests or recipe',async t=>{
- const f=fixture(t,{broken:true}),r=await f.p.start(f.args);await f.p.apply(ref(r));const immutable=['app.test.cjs','package.json'].map(p=>fs.readFileSync(path.join(f.root,p),'utf8'));await f.p.check(ref(r),f.p.checkPlan(ref(r)));assert.equal(r.stage,'needs-repair');await f.p.repair(ref(r));assert.equal(r.repairRoute.provider,'codex');await f.p.apply(ref(r));await f.p.check(ref(r),f.p.checkPlan(ref(r)));assert.equal(r.stage,'awaiting-acceptance');assert.deepEqual(['app.test.cjs','package.json'].map(p=>fs.readFileSync(path.join(f.root,p),'utf8')),immutable);
+ const f=fixture(t,{broken:true}),r=await f.p.start(f.args);await f.p.apply(ref(r));const immutable=['app.test.cjs','package.json'].map(p=>fs.readFileSync(path.join(f.root,p),'utf8'));await f.p.check(ref(r),f.p.checkPlan(ref(r)));assert.equal(r.stage,'needs-repair');await f.p.repair(ref(r));assert.equal(f.p.execution(r).provider,'codex');await f.p.apply(ref(r));await f.p.check(ref(r),f.p.checkPlan(ref(r)));assert.equal(r.stage,'awaiting-acceptance');assert.deepEqual(['app.test.cjs','package.json'].map(p=>fs.readFileSync(path.join(f.root,p),'utf8')),immutable);
 });
 test('local-only rejects remote routing before any proposal or write',async t=>{
  const f=fixture(t);await assert.rejects(f.p.start({...f.args,routingPolicy:'local'}),/provider/);assert.deepEqual(fs.readdirSync(f.root),[]);assert.equal(f.calls.length,1);
@@ -82,7 +83,7 @@ test('every completed assignment requires actual stage evidence and blocks accep
   const partial=structuredClone(r);partial.events=partial.events.filter(e=>e.crewId!==id);
   assert.throws(()=>routing.assertContributions(partial),/incomplete/);assert.equal(ui(partial).find(c=>c.crewId===id).complete,false);assert.throws(()=>restorePipelines([partial]),/recovery/);
  }
- const historical=structuredClone(r);delete historical.participation;historical.plan=plan();historical.events=historical.events.filter(e=>['luffy','robin','usopp','franky','zoro'].includes(e.crewId));assert.equal(restorePipelines([historical])[0].stage,'interrupted');
+ const historical=structuredClone(r);delete historical.participation;delete historical.modelRouting;delete historical.modelDecisions;delete historical.coordinatorModel;historical.plan=plan();historical.events=historical.events.filter(e=>['luffy','robin','usopp','franky','zoro'].includes(e.crewId));assert.equal(restorePipelines([historical])[0].stage,'interrupted');
  r.events=r.events.filter(e=>e.crewId!=='brook');await assert.rejects(f.p.accept(ref(r)),/brook/);assert.notEqual(r.stage,'accepted');
 });
 
@@ -90,4 +91,47 @@ test('roster completion rejects mismatched provider, failed review and unlinked 
  const f=fixture(t),r=await f.p.start(f.args);await f.p.apply(ref(r));await f.p.check(ref(r),f.p.checkPlan(ref(r)));
  for(const alter of [x=>x.events.find(e=>e.crewId==='brook').provider='codex',x=>x.events.find(e=>e.stage==='evidence-review').approved=false,x=>delete x.events.find(e=>e.stage==='preparing-tests').executionId,x=>delete x.events.find(e=>e.crewId==='brook').contribution]){const bad=structuredClone(r);alter(bad);assert.throws(()=>routing.assertContributions(bad),/incomplete/);}
  const spec=f.calls.find(c=>c.messages[0].content.includes('Perform specifying'));for(const a of r.plan.assignments.filter(a=>a.job==='specialist'))assert.ok(spec.messages[1].content.includes(a.crewId+':'));
+});
+
+test('approved specialist and builder model requests preserve all fifteen completion evidence',async t=>{
+ const f=fixture(t),base=model.generate;t.mock.method(model,'catalog',async()=>[{provider:'ollama',model:'fixture'},{provider:'codex',model:'remote-fixture'},{provider:'codex',model:'alternate'}]);
+ const requested=new Set();t.mock.method(model,'generate',async(h,o)=>{const answer=await base(h,o);if(['brook','franky'].includes(o.crewId)&&!requested.has(o.crewId)){requested.add(o.crewId);const value=JSON.parse(answer.message.content);value.modelRequest={provider:'codex',model:'alternate',reason:'Need stronger reasoning for this precise assignment.'};answer.message.content=JSON.stringify(value);}return answer;});
+ const r=await f.p.start(f.args);assert.equal(r.modelDecisions.length,2);assert.ok(r.modelDecisions.every(d=>d.status==='approved'));assert.equal(f.p.execution(r).model,'alternate');assert.equal(r.plan.assignments.find(a=>a.crewId==='brook').provider,'ollama');assert.equal(r.events.find(e=>e.crewId==='brook').model,'alternate');
+ await f.p.apply(ref(r));await f.p.check(ref(r),f.p.checkPlan(ref(r)));routing.assertContributions(r);assert.deepEqual(require('../src/pipelineContributions.ts').pipelineContributions(r),routing.contributions(r));await f.p.accept(ref(r));assert.equal(restorePipelines([r])[0].stage,'accepted');
+ const bad=structuredClone(r);bad.modelDecisions[0].status='denied';assert.throws(()=>routing.assertContributions(bad),/incomplete/);
+});
+
+test('denied request stops without alternate dispatch or file effects',async t=>{
+ const f=fixture(t),base=model.generate;let asked=false;t.mock.method(model,'generate',async(h,o)=>{if(o.messages[0].content.includes('Review this model-switch request')){await o.onModel({provider:o.provider,model:o.model});return {done:true,message:{role:'assistant',content:JSON.stringify({approved:false,summary:'The current model is sufficient for this bounded brief.'})}};}const answer=await base(h,o);if(o.crewId==='brook'&&!asked){asked=true;const value=JSON.parse(answer.message.content);value.modelRequest={provider:'codex',model:'remote-fixture',reason:'Request a different reasoning model for this brief.'};answer.message.content=JSON.stringify(value);}return answer;});
+ await assert.rejects(f.p.start(f.args),/declined/);const r=f.p.records[0];assert.equal(r.modelDecisions[0].status,'denied');assert.equal(f.calls.filter(c=>c.crewId==='brook').length,1);assert.deepEqual(fs.readdirSync(f.root),[]);assert.equal(restorePipelines([r])[0].stage,'failed');
+});
+
+test('local-only model requests cannot cross provider policy',async t=>{
+ const f=fixture(t),base=model.generate;t.mock.method(model,'generate',async(h,o)=>{const answer=await base(h,o),v=JSON.parse(answer.message.content);if(v.assignments)for(const a of v.assignments){a.provider='ollama';a.model='fixture';}if(o.crewId==='brook')v.modelRequest={provider:'codex',model:'remote-fixture',reason:'Request a remote model despite local-only policy.'};answer.message.content=JSON.stringify(v);return answer;});await assert.rejects(f.p.start({...f.args,routingPolicy:'local'}),/Invalid model-switch/);assert.ok(f.calls.every(c=>c.provider==='ollama'));assert.deepEqual(fs.readdirSync(f.root),[]);
+});
+
+test('each character gets one request and each pipeline at most three, with no retry on failure',async t=>{
+ const f=fixture(t),base=model.generate;const requested=new Set();t.mock.method(model,'generate',async(h,o)=>{const answer=await base(h,o);if(['nami','sanji','chopper','brook'].includes(o.crewId)&&!requested.has(o.crewId)){requested.add(o.crewId);const v=JSON.parse(answer.message.content);v.modelRequest={provider:'codex',model:'remote-fixture',reason:'A stronger reasoning model is needed for this assignment.'};answer.message.content=JSON.stringify(v);}return answer;});await assert.rejects(f.p.start(f.args),/limit reached/);assert.equal(f.p.records[0].modelDecisions.length,3);assert.deepEqual(fs.readdirSync(f.root),[]);
+});
+
+test('unavailable requests and failed decision persistence never dispatch replacement',async t=>{
+ for(const storageFailure of [false,true]){await t.test(String(storageFailure),async t=>{const f=fixture(t),base=model.generate;t.mock.method(model,'generate',async(h,o)=>{const a=await base(h,o);if(o.crewId==='brook'){const v=JSON.parse(a.message.content);v.modelRequest={provider:'codex',model:storageFailure?'remote-fixture':'not-in-catalog',reason:'Need more reasoning capacity for this bounded brief.'};a.message.content=JSON.stringify(v);}return a;});if(storageFailure)f.hub.persist=async()=>{if(f.p.records[0]?.modelDecisions.some(d=>d.status==='approved'))throw Error('decision storage failure');};await assert.rejects(f.p.start(f.args),storageFailure?/storage failure/:/unavailable/);assert.equal(f.calls.filter(c=>c.crewId==='brook').length,1);assert.deepEqual(fs.readdirSync(f.root),[]);});}
+});
+
+test('routed adapter rejects chained requests and does not retry transport errors',async t=>{
+ let calls=0;t.mock.method(model,'generate',async()=>{calls++;return {done:true,message:{role:'assistant',content:JSON.stringify({summary:'provisional',modelRequest:{provider:'codex',model:'second',reason:'Need reasoning'}})}};});const options={format:{type:'object',properties:{summary:{type:'string'}},required:['summary']},messages:[{role:'system',content:'Persona'}]};await assert.rejects(model.routedGenerate({},options,async()=>({provider:'codex',model:'second'})),/Repeated/);assert.equal(calls,2);calls=0;t.mock.method(model,'generate',async()=>{calls++;throw Error('transport uncertain');});await assert.rejects(model.routedGenerate({},options,async()=>{throw Error('must not switch');}),/transport uncertain/);assert.equal(calls,1);
+});
+
+test('explicit Codex model is validated against live catalog before dispatch',async t=>{
+ const f=codexFactory(t);await assert.rejects(model.codexReply({home:os.homedir(),state:{settings:{}}},{model:'invented-model',messages:[{content:'persona'}],format:{type:'object'},signal:new AbortController().signal,onModel:async()=>{}},f.factory),/current Codex catalog/);assert.ok(!f.calls.some(c=>c.method==='thread/start'));
+});
+
+test('saved model switch provenance and unfinished decisions fail closed without replay',async t=>{
+ const f=fixture(t),r=await f.p.start(f.args);const base={crewId:'brook',stage:'consulting',from:{provider:'ollama',model:'fixture'},to:{provider:'codex',model:'remote-fixture'},reason:'Need more reasoning for this bounded brief.',status:'pending',revision:r.revision};const pending=structuredClone(r);pending.stage='consulting';pending.modelDecisions=[base];assert.equal(restorePipelines([pending])[0].stage,'interrupted');
+ for(const change of [d=>d.from.model='invented',d=>d.to.provider='unknown',d=>d.revision=r.revision+1,d=>d.stage='applying',d=>d.to.extra='untrusted',d=>d.status='approved']){const bad=structuredClone(pending);change(bad.modelDecisions[0]);assert.throws(()=>restorePipelines([bad]),/recovery/);}
+ const duplicate=structuredClone(pending);duplicate.modelDecisions.push({...base});assert.throws(()=>restorePipelines([duplicate]),/recovery/);
+});
+
+test('catalog excludes Codex for local policy and validates explicit Ollama model at dispatch',async t=>{
+ let remote=0;const h={home:os.homedir(),client:{connected:true,async request(method){remote++;return method==='account/read'?{account:{}}:{data:[{model:'visible'},{model:'hidden',hidden:true}]};}},localCrew:{async models(){return [{name:'local'}];},profile(){return {model:'local'};}}};assert.deepEqual((await model.catalog(h,'local',new AbortController().signal)).map(m=>m.model),['local']);assert.equal(remote,0);assert.deepEqual((await model.catalog(h,'hybrid',new AbortController().signal)).map(m=>m.model),['local','visible']);await assert.rejects(model.generate(h,{crewId:'brook',model:'missing',messages:[],signal:new AbortController().signal}),/downloaded model/);
 });

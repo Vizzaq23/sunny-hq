@@ -1,14 +1,24 @@
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {CrewChat,discussionConfig}=require('./crew-chat.cjs');
 const {selectExecution}=require('./model-routing.cjs');
-async function codexReply(hub,{messages,format,signal,onModel},factory=()=>new CrewChat()){
+async function catalog(hub,policy,signal){
+ const local=await hub.localCrew.models(signal).catch(e=>{signal.throwIfAborted();return [];});
+ const result=local.map(m=>({provider:'ollama',model:m.name,description:['Downloaded local model',m.details?.family,m.details?.parameter_size,m.details?.quantization_level].filter(Boolean).join(' ').slice(0,150)}));
+ if(policy==='hybrid'){
+  const client=hub.client;
+  if(client&&!client.connected){await client.connect(hub.home);signal.throwIfAborted();}
+  if(client?.connected){const account=await client.request('account/read',{refreshToken:false});if(account.account){const response=await client.request('model/list',{});for(const m of response.data||[])if(!m.hidden)result.push({provider:'codex',model:m.model||m.id,description:String(m.description||m.displayName||'').slice(0,300)});}}
+ }
+ signal.throwIfAborted();return result.filter(m=>typeof m.model==='string'&&m.model.length>0&&m.model.length<=200).slice(0,100);
+}
+async function codexReply(hub,{messages,format,signal,onModel,model},factory=()=>new CrewChat()){
  const chat=factory(),client=chat.client,root=fs.mkdtempSync(path.join(os.tmpdir(),'sunny-proposal-'));
  const cancel=()=>chat.cancel();
  try{
   signal.throwIfAborted();signal.addEventListener('abort',cancel,{once:true});
   await client.connect(hub.home);signal.throwIfAborted();
   const account=await client.request('account/read',{refreshToken:false});if(!account.account)throw Error('Sign in to Codex before using the hybrid pipeline.');
-  const catalog=await client.request('model/list',{}),choice=selectExecution(catalog.data||[],{model:hub.state.settings?.model},hub.state.settings?.routingPolicy||'balanced');
+  const catalog=await client.request('model/list',{}),choice=selectExecution(catalog.data||[],{model:model||hub.state.settings?.model},hub.state.settings?.routingPolicy||'balanced');
   if(!choice.model)throw Error('No Codex model is available in the live catalog.');
   const effective=await client.request('config/read',{cwd:root,includeLayers:false});signal.throwIfAborted();
   await onModel({provider:'codex',model:choice.model});signal.throwIfAborted();
@@ -19,11 +29,11 @@ async function codexReply(hub,{messages,format,signal,onModel},factory=()=>new C
   signal.throwIfAborted();return {done:true,message:{role:'assistant',content}};
  }finally{signal.removeEventListener('abort',cancel);chat.cancel();fs.rmSync(root,{recursive:true,force:true});}
 }
-async function generate(hub,{crewId,provider='ollama',messages,format,signal,onModel=async()=>{},maxOutput=2048}){
+async function generate(hub,{crewId,provider='ollama',model:selectedModel,messages,format,signal,onModel=async()=>{},maxOutput=2048}){
  if(!['ollama','codex'].includes(provider))throw Error('Unsupported pipeline provider.');
  if(Buffer.byteLength(JSON.stringify(messages))>24000)throw Error('Pipeline evidence exceeds its bounded input budget.');
- if(provider==='codex')return codexReply(hub,{messages,format,signal,onModel});
- const crew=hub.localCrew,model=crew.profile(crewId).model;
+ if(provider==='codex')return codexReply(hub,{messages,format,signal,onModel,model:selectedModel});
+ const crew=hub.localCrew,model=selectedModel||crew.profile(crewId).model;
  if(!(await crew.models(signal)).some(m=>m.name===model))throw Error('Configure a downloaded model for '+crewId);
  const info=await crew.request('show',{model},signal);if(info?.remote_host||info?.remote_model||info?.details?.format!=='gguf')throw Error('Verified local GGUF model required.');
  const contexts=Object.entries(info.model_info||{}).filter(([k,v])=>k.endsWith('.context_length')&&Number.isSafeInteger(v)&&v>0).map(([,v])=>v),contextTokens=Math.min(16384,...contexts);
@@ -31,4 +41,15 @@ async function generate(hub,{crewId,provider='ollama',messages,format,signal,onM
  signal.throwIfAborted();await onModel({provider,model});signal.throwIfAborted();
  return crew.request('chat',{model,stream:false,format,...(info.thinking?.values?.includes(false)?{think:false}:{}),messages,options:{num_ctx:contextTokens,num_predict:maxOutput,temperature:0},keep_alive:'5m'},signal);
 }
-module.exports={generate,codexReply};
+async function routedGenerate(hub,options,onSwitch){
+ if(!onSwitch)return module.exports.generate(hub,options);
+ const request={type:'object',additionalProperties:false,required:['provider','model','reason'],properties:{provider:{type:'string',enum:['ollama','codex']},model:{type:'string',minLength:1,maxLength:200},reason:{type:'string',minLength:10,maxLength:300}}};
+ const format={...options.format,properties:{...options.format.properties,modelRequest:{anyOf:[{type:'null'},request]}}};
+ const messages=options.messages.map((m,i)=>i?m:{...m,content:m.content+' You may add modelRequest: {provider,model,reason} if this assignment requires a different model. Explain a specific limitation and request an exact model; Luffy must approve. Otherwise omit modelRequest or set null. Keep other required fields valid; a requested switch discards this provisional answer. No tools, spending or scope change is authorized.'});
+ let answer=await module.exports.generate(hub,{...options,format,messages});
+ if(answer?.done!==true||answer.done_reason==='length'||answer.message?.role!=='assistant'||answer.message?.tool_calls?.length)throw Error('Incomplete pipeline response.');
+ let value=JSON.parse(answer.message.content);
+ if(value.modelRequest!=null){const route=await onSwitch(value.modelRequest);answer=await module.exports.generate(hub,{...options,...route,format,messages});if(answer?.done!==true||answer.done_reason==='length'||answer.message?.role!=='assistant'||answer.message?.tool_calls?.length)throw Error('Incomplete pipeline response.');value=JSON.parse(answer.message.content);if(value.modelRequest!=null)throw Error('Repeated model-switch request is not allowed.');}
+ delete value.modelRequest;return {...answer,message:{...answer.message,content:JSON.stringify(value)}};
+}
+module.exports={generate,codexReply,catalog,routedGenerate};

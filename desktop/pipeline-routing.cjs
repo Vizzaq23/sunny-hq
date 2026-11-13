@@ -20,10 +20,13 @@ const item={type:'object',additionalProperties:false,required:['crewId','job','p
 const planFormat={type:'object',additionalProperties:false,required:['summary','assignments'],properties:{summary:{type:'string',maxLength:1800},assignments:{type:'array',minItems:4,maxItems:14,items:item}}};
 const fullPlanFormat=structuredClone(planFormat);
 fullPlanFormat.properties.assignments.minItems=14;
+const modelPlanFormat=structuredClone(fullPlanFormat);
+modelPlanFormat.properties.assignments.items.properties.model={type:"string",minLength:1,maxLength:200};
+modelPlanFormat.properties.assignments.items.required.push("model");
 function validatePlan(plan,policy,full=false){
  if(!plan||Object.keys(plan).some(k=>!['summary','assignments'].includes(k))||typeof plan.summary!=='string'||!plan.summary.trim()||plan.summary.length>1800||!Array.isArray(plan.assignments)||plan.assignments.length<4||plan.assignments.length>14)throw Error('Luffy returned an invalid crew plan.');
  const seen=new Set();for(const a of plan.assignments){
-  if(!a||Object.keys(a).length!==5||Object.keys(a).some(k=>!item.required.includes(k))||!fits(a.crewId,a.job)||seen.has(a.crewId)||!providers.includes(a.provider)||policy==='local'&&a.provider!=='ollama'||['objective','reason'].some(k=>typeof a[k]!=='string'||!a[k].trim()||a[k].length>300))throw Error('Invalid crew assignment, provider or independent role separation.');
+  if(!a||![5,6].includes(Object.keys(a).length)||Object.keys(a).some(k=>![...item.required,"model"].includes(k))||a.model!==undefined&&(typeof a.model!=="string"||!a.model.trim()||a.model.length>200)||!fits(a.crewId,a.job)||seen.has(a.crewId)||!providers.includes(a.provider)||policy==='local'&&a.provider!=='ollama'||['objective','reason'].some(k=>typeof a[k]!=='string'||!a[k].trim()||a[k].length>300))throw Error('Invalid crew assignment, provider or independent role separation.');
   seen.add(a.crewId);
  }
  for(const job of required)if(plan.assignments.filter(a=>a.job===job).length!==1)throw Error('Luffy must assign one distinct criteria author, tester, builder and reviewer.');
@@ -32,8 +35,8 @@ function validatePlan(plan,policy,full=false){
 }
 const jobStages={criteria:['specifying'],tests:['preparing-tests'],implementation:['preparing-implementation'],review:['reviewing','evidence-review'],specialist:['consulting'],reporter:['reporting'],coordinator:['planning','summarizing']};
 function contributions(record){
- const assignments=[{crewId:'luffy',job:'coordinator',objective:'Coordinate all assignments and summarize verified results.',provider:record.coordinator},...(record.plan?.assignments||[])];
- return assignments.map(a=>{const events=(record.events||[]).filter(e=>e.crewId===a.crewId&&e.provider===a.provider&&e.model&&e.text?.trim());const required=jobStages[a.job]||[];
+ const assignments=[{crewId:'luffy',job:'coordinator',objective:'Coordinate all assignments and summarize verified results.',provider:record.coordinator,...(record.coordinatorModel?{model:record.coordinatorModel}:{})},...(record.plan?.assignments||[])];
+ return assignments.map(a=>{const events=(record.events||[]).filter(e=>e.crewId===a.crewId&&require("./pipeline-model-policy.cjs").matches(record,e,a)&&e.model&&e.text?.trim());const required=jobStages[a.job]||[];
   const complete=required.length>0&&required.every(stage=>{const event=events.findLast(e=>e.stage===stage);return event&&(stage!=='consulting'||!record.participation||['deliverable','application','limitations'].every(k=>typeof event.contribution?.[k]==='string'&&event.contribution[k].trim()))&&(!['reviewing','evidence-review'].includes(stage)||event.approved===true)&&(!['preparing-tests','preparing-implementation'].includes(stage)||record.executions?.includes(event.executionId));});
   return {...a,complete,events:events.filter(e=>required.includes(e.stage))};
  });
@@ -43,4 +46,4 @@ function assertContributions(record){
  const missing=contributions(record).filter(c=>!c.complete).map(c=>c.crewId);
  if(missing.length)throw Error('Required crew contributions are incomplete: '+missing.join(', '));
 }
-module.exports={fits,roster,persona,planFormat,fullPlanFormat,validatePlan,providers,contributions,assertContributions,specialtyDeliverables};
+module.exports={fits,roster,persona,planFormat,fullPlanFormat,modelPlanFormat,validatePlan,providers,contributions,assertContributions,specialtyDeliverables};

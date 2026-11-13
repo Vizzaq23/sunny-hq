@@ -1,0 +1,70 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {EventEmitter}=require('node:events');
+const routing=require('../desktop/pipeline-routing.cjs'),model=require('../desktop/pipeline-model.cjs');
+const {LocalPipeline,restorePipelines}=require('../desktop/local-pipeline.cjs'),{LocalExecution}=require('../desktop/local-execution.cjs'),{TaskGate}=require('../desktop/core.cjs');
+function plan(all=false){const assigned={robin:'criteria',usopp:'tests',franky:'implementation',zoro:'review'};return {summary:'Luffy selects useful specialists and an independent reviewer.',assignments:routing.roster().filter(r=>r.crewId!=='luffy'&&(all||assigned[r.crewId])).map(r=>({crewId:r.crewId,job:assigned[r.crewId]||(r.crewId==='morgans'?'reporter':'specialist'),provider:r.crewId==='franky'?'codex':'ollama',objective:'Contribute '+r.specialty,reason:r.crewId==='franky'?'Codex for implementation complexity':'Local specialty for this bounded task'}))};}
+function fixture(t,{all=false,broken=false}={}){
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'sunny-hybrid-test-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));const calls=[];
+ const hub={home:os.homedir(),state:{localCrew:{},settings:{}},gate:new TaskGate(),localCouncil:{},assertOpenForEffect(){},project(){return {id:'p',path:root};},markDirty(){},changed(){},async persist(){},localCrew:{scope(){},profile(){return {model:'fixture',instructions:'Personal preference: explain concrete tradeoffs.'};},async models(){return [{name:'fixture'}];}}};
+ t.mock.method(model,'generate',async(_hub,o)=>{calls.push(o);await o.onModel({model:o.provider==='codex'?'remote-fixture':'fixture',provider:o.provider||'ollama'});let value;
+  if(o.format.properties.assignments)value=plan(all);
+  else if(o.format.properties.provider)value={summary:'Use Codex to repair the failing implementation.',provider:'codex'};
+  else if(o.format.properties.edits){const files=JSON.parse(o.messages[1].content.split('Selected source files:\n')[1]);value={summary:'Concrete proposal.',edits:files.map(f=>({path:f.path,before:f.exists?f.text:'',after:f.path==='package.json'?'{"scripts":{"test":"node --test app.test.cjs"}}':f.path==='app.test.cjs'?"require('node:test')('sum',()=>require('node:assert/strict').equal(require('./app.cjs').sum(2,3),5));":'exports.sum=(a,b)=>'+(broken&&!f.exists?'a-b':'a+b')+';'}))};}
+  else value={summary:'Concrete bounded contribution, with no invented actions.',...(o.format.properties.approved?{approved:true}:{})};
+  return {done:true,message:{role:'assistant',content:JSON.stringify(value)}};
+ });
+ hub.localExecution=new LocalExecution(hub);hub.localPipeline=new LocalPipeline(hub);return {hub,p:hub.localPipeline,calls,root,args:{projectId:'p',objective:'Create a tiny CommonJS project. PRIVATE_REQUEST_MARKER',paths:[],newPaths:['app.cjs','app.test.cjs','package.json'],testPaths:['app.test.cjs'],routingPolicy:'hybrid'}};
+}
+const ref=r=>({id:r.id,revision:r.revision});
+test('all fifteen personalities are distinct and all eligible crew can be assigned',()=>{
+ const roster=routing.roster();assert.equal(roster.length,15);assert.equal(new Set(roster.map(r=>routing.persona(r.crewId))).size,15);assert.equal(routing.validatePlan(plan(true),'hybrid').assignments.length,14);
+ for(const r of roster)assert.match(routing.persona(r.crewId),new RegExp(r.crewId));
+ for(const bad of [{...plan(),assignments:plan().assignments.map(a=>({...a,crewId:'franky'}))},{...plan(),assignments:[...plan().assignments,{crewId:'morgans',job:'implementation',provider:'ollama',reason:'x',objective:'x'}]}])assert.throws(()=>routing.validatePlan(bad,'hybrid'),/assignment|distinct/);
+ assert.throws(()=>routing.validatePlan(plan(),'local'),/provider/);
+});
+test('Luffy routes full roster, hybrid proposals use normal approvals, reporter receives sanitized facts',async t=>{
+ const f=fixture(t,{all:true}),r=await f.p.start(f.args);assert.equal(r.stage,'awaiting-apply');assert.equal(r.plan.assignments.length,14);assert.deepEqual(fs.readdirSync(f.root),[]);
+ assert.equal(f.p.execution(r).provider,'codex');assert.equal(f.calls.filter(c=>c.format.properties.edits).find(c=>c.crewId==='franky').provider,'codex');
+ await f.p.apply(ref(r));await f.p.check(ref(r),f.p.checkPlan(ref(r)));assert.equal(r.stage,'awaiting-acceptance');await f.p.accept(ref(r));assert.equal(r.stage,'accepted');assert.equal(new Set(r.events.map(e=>e.crewId)).size,15);
+ const morgans=f.calls.find(c=>c.crewId==='morgans');assert.ok(morgans);assert.ok(!JSON.stringify(morgans.messages).includes('PRIVATE_REQUEST_MARKER'));assert.ok(!JSON.stringify(morgans.messages).includes('Personal preference'));assert.ok(!morgans.messages[1].content.includes('app.cjs'));assert.match(morgans.messages[1].content,/awaiting captain acceptance/);
+ for(const call of f.calls)assert.match(call.messages[0].content,new RegExp('You are '+call.crewId));assert.equal(restorePipelines([r])[0].stage,'accepted');
+});
+test('hybrid repair reconsiders provider without rewriting independent tests or recipe',async t=>{
+ const f=fixture(t,{broken:true}),r=await f.p.start(f.args);await f.p.apply(ref(r));const immutable=['app.test.cjs','package.json'].map(p=>fs.readFileSync(path.join(f.root,p),'utf8'));await f.p.check(ref(r),f.p.checkPlan(ref(r)));assert.equal(r.stage,'needs-repair');await f.p.repair(ref(r));assert.equal(r.repairRoute.provider,'codex');await f.p.apply(ref(r));await f.p.check(ref(r),f.p.checkPlan(ref(r)));assert.equal(r.stage,'awaiting-acceptance');assert.deepEqual(['app.test.cjs','package.json'].map(p=>fs.readFileSync(path.join(f.root,p),'utf8')),immutable);
+});
+test('local-only rejects remote routing before any proposal or write',async t=>{
+ const f=fixture(t);await assert.rejects(f.p.start({...f.args,routingPolicy:'local'}),/provider/);assert.deepEqual(fs.readdirSync(f.root),[]);assert.equal(f.calls.length,1);
+});
+test('missing local Luffy uses explicit hybrid coordinator binding for later stages',async t=>{
+ const f=fixture(t);f.hub.localCrew.profile=id=>({model:id==='luffy'?'missing':'fixture'});const r=await f.p.start(f.args);assert.equal(r.coordinator,'codex');await f.p.apply(ref(r));await f.p.check(ref(r),f.p.checkPlan(ref(r)));assert.ok(f.calls.filter(c=>c.crewId==='luffy').every(c=>c.provider==='codex'));
+});
+test('saved hybrid policy and pending model metadata fail closed when malformed',async t=>{
+ const f=fixture(t),r=await f.p.start(f.args);for(const patch of [{routingPolicy:'unknown'},{plan:{summary:'x',assignments:[]}},{pendingProvider:{provider:'other'}},{events:{}},{routingPolicy:'local'}])assert.throws(()=>restorePipelines([{...r,...patch}]),/recovery/);
+});
+function codexFactory(t,{tool=false,hold=false}={}){
+ const {CrewChat}=require('../desktop/crew-chat.cjs'),chat=new CrewChat(),client=new EventEmitter(),calls=[];let closed=false;
+ client.connect=async()=>{};client.close=()=>{closed=true;client.emit('disconnected','closed');};client.rejectRequest=()=>{};
+ client.request=async(method,args)=>{calls.push({method,args});if(method==='account/read')return {account:{type:'chatgpt'}};if(method==='model/list')return {data:[{model:'catalog-model',isDefault:true,supportedReasoningEfforts:[{reasoningEffort:'low'}]}]};if(method==='config/read')return {config:{mcp_servers:{private:{}},apps:{mail:{}}}};if(method==='thread/start')return {thread:{id:'t'}};if(method==='turn/start'){if(!hold)setImmediate(()=>{client.emit('notification',{method:'item/started',params:{threadId:'t',item:{type:tool?'fileChange':'userMessage'}}});if(!tool){client.emit('notification',{method:'item/completed',params:{threadId:'t',item:{type:'agentMessage',text:'{"summary":"Ready"}'}}});client.emit('notification',{method:'turn/completed',params:{threadId:'t',turn:{status:'completed'}}});}});return {turn:{id:'turn'}};}};
+ chat.client=client;return {factory:()=>chat,calls,client,closed:()=>closed};
+}
+test('Codex adapter uses live catalog, isolated ephemeral read-only no-tool session and structured output',async t=>{
+ const f=codexFactory(t),bindings=[];const result=await model.codexReply({home:os.homedir(),state:{settings:{}}},{messages:[{content:'persona'},{content:'bounded evidence'}],format:{type:'object'},signal:new AbortController().signal,onModel:async b=>bindings.push(b)},f.factory);
+ assert.equal(result.message.content,'{"summary":"Ready"}');assert.equal(bindings[0].model,'catalog-model');const thread=f.calls.find(c=>c.method==='thread/start').args;assert.equal(thread.ephemeral,true);assert.equal(thread.sandbox,'read-only');assert.equal(thread.approvalPolicy,'never');assert.equal(thread.config.features.shell_tool,false);assert.equal(thread.config.mcp_servers.private.enabled,false);assert.equal(thread.config.apps.mail.enabled,false);assert.equal(thread.config.project_doc_max_bytes,0);assert.deepEqual(thread.dynamicTools,[]);assert.ok(!fs.existsSync(thread.cwd));assert.equal(f.closed(),true);assert.deepEqual(f.calls.find(c=>c.method==='turn/start').args.outputSchema,{type:'object'});
+});
+test('Codex tool attempts and cancellation fail before accepting a reply',async t=>{
+ const options={messages:[{content:'persona'},{content:'evidence'}],format:{type:'object'},onModel:async()=>{}};
+ const tool=codexFactory(t,{tool:true});await assert.rejects(model.codexReply({home:os.homedir(),state:{}},{...options,signal:new AbortController().signal},tool.factory),/non-message/);assert.equal(tool.closed(),true);
+ const held=codexFactory(t,{hold:true}),controller=new AbortController();const pending=model.codexReply({home:os.homedir(),state:{}},{...options,signal:controller.signal},held.factory);while(!held.calls.some(c=>c.method==='turn/start'))await new Promise(r=>setImmediate(r));controller.abort();await assert.rejects(pending,/cancelled|abort/i);assert.equal(held.client.listenerCount('notification'),0);
+});
+test('provider intent persistence failure prevents remote dispatch',async t=>{
+ const f=codexFactory(t);await assert.rejects(model.codexReply({home:os.homedir(),state:{}},{messages:[{content:'persona'},{content:'evidence'}],format:{type:'object'},signal:new AbortController().signal,onModel:async()=>{throw Error('storage failed');}},f.factory),/storage failed/);assert.ok(!f.calls.some(c=>c.method==='thread/start'));assert.equal(f.closed(),true);
+});
+
+test('long independent test handoff reaches builder intact without expanding user prompt limit',async t=>{
+ const f=fixture(t);const original=model.generate;let expected;
+ t.mock.method(model,'generate',async(h,o)=>{const result=await original(h,o);if(o.crewId==='usopp'&&o.format.properties.edits){const value=JSON.parse(result.message.content);value.edits[0].after+='\n/*'+('independent-evidence '.repeat(210))+'END_INDEPENDENT_TESTS*/';expected=value.edits[0].after;result.message.content=JSON.stringify(value);}return result;});
+ const r=await f.p.start(f.args);assert.equal(r.stage,'awaiting-apply');const builder=f.calls.find(c=>c.crewId==='franky'&&c.format.properties.edits);assert.ok(builder.messages[1].content.includes(JSON.stringify(expected)));assert.ok(f.p.execution(r).edits.some(e=>e.after===expected));
+});
+test('Codex pre-aborted request closes owned client without dispatch',async t=>{
+ const f=codexFactory(t),controller=new AbortController();controller.abort();await assert.rejects(model.codexReply({state:{}},{signal:controller.signal},f.factory),/abort/i);assert.equal(f.calls.length,0);assert.equal(f.closed(),true);
+});

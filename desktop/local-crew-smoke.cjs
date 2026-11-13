@@ -12,6 +12,7 @@ function fixture(state,emit){
   if(route==='tags')return {models:[{name:'fixture:local',size:1024**3,details:{format:'gguf'}}]};
   if(route==='show')return {details:{format:'gguf'},model_info:{'fixture.context_length':32768}};
   lastChat=_body;
+  if(_body.format?.properties?.assignments?.items?.properties?.job)return {done:true,message:{role:'assistant',content:JSON.stringify({summary:'Synthetic Luffy plan: Nami scopes the work; Robin specifies, Usopp tests, Franky builds and Zoro reviews.',assignments:Object.entries({nami:'specialist',robin:'criteria',usopp:'tests',franky:'implementation',zoro:'review'}).map(([crewId,job])=>({crewId,job,provider:'ollama',objective:'Bounded '+job+' contribution.',reason:'Relevant specialty; local fixture provider.'}))})}};
   if(_body.format?.properties?.summary&&!_body.format?.properties?.edits)return {done:true,message:{role:'assistant',content:JSON.stringify({summary:'Synthetic pipeline: add two numbers and verify with independent tests.',...(_body.format.properties.approved?{approved:true}:{})})}};
   if(_body.format?.properties?.edits&&_body.messages.at(-1).content.includes('pipeline.test.cjs')){
    const selected=JSON.parse(_body.messages.at(-1).content.split('Selected source files:\n').at(-1));

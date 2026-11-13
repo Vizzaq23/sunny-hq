@@ -1,6 +1,6 @@
 # Sunny loose-end closeout — 2026-11-13
 
-Scope: remaining startup, voice-quality and routing reliability issues in the installed bounded crew workflow. Existing mission admission, merge authority and historical evidence remain separate. Candidate branch: codex/close-loose-ends-20261113. Validation/installation pending at this checkpoint.
+Scope: remaining startup, voice-quality and routing reliability issues in the installed bounded crew workflow. Existing mission admission, merge authority and historical evidence remain separate. Runtime 0607461 is installed and its native launch verified. Branch: codex/close-loose-ends-20261113. Local-model prose quality remains a documented limitation, not a completed quality claim.
 
 ## Startup investigation and decision
 
@@ -10,7 +10,7 @@ A controlled probe disabled background throttling before navigation; ready-to-sh
 
 Bounded startup diagnostics now record shown/hidden/minimized/restored states and first-paint outcome, with booleans only. No page text, titles, URLs, coordinates or profile contents enter logs. Existing rotation/redaction remains. No persistence schema migration.
 
-Reproducible isolated check: run desktop/first-paint-smoke.cjs with the checkout's Electron and --output=<new absolute directory>. It asserts initial paint before interaction, normal throttling restored, nonempty frame, and hide/show recovery. It deliberately stubs provider connection and never represents live-provider work. Focused60 tests passed; first-paint-final-1 passed. Full candidate validation is still required.
+Reproducible isolated check: run desktop/first-paint-smoke.cjs with the checkout's Electron and --output=<new absolute directory>. It asserts initial paint before interaction, normal throttling restored, nonempty frame, and hide/show recovery. It deliberately stubs provider connection and never represents live-provider work. All 60 focused tests and three cold startup checks (first-paint-final-1 through first-paint-final-3) passed; actual harbor screenshots were inspected. Full validation results follow below.
 
 ## Model reliability and character voices
 
@@ -20,10 +20,45 @@ The same grouped exercise on installed Ollama qwen2.5-coder:14b produced generic
 
 Decision: new hybrid runs bootstrap Luffy on available Codex for full-roster coordination, consistent with the successful prior demo and failed local plan evidence. Local-only always chooses a downloaded local model. If Codex is absent from the pre-dispatch catalog, hybrid may use the configured available local model; provider errors after dispatch never trigger a silent retry. Luffy still assigns exact available models. Guidance prefers local models for routine bounded code and Codex for complex reasoning, independent review and voice-sensitive writing. This is a preference, not invented per-model capability metadata. Personas remain independent of bindings. No account/purchase changes or dollar-budget promise. Historical runs retain their recorded coordinator and decisions.
 
-## Closure criteria
+## Verified validation and activation
 
-- Exact candidate: clean Node24 install, full tests, build/typecheck and fixture UI.
-- Repeat cold first-paint checks with screenshots and normal throttling restored.
-- Complete and review both isolated60-response voice sets; report failures honestly.
-- Verify package/source identity, stopped-profile backup, installed launch and preserved records.
-- Update current runbook and Obsidian; preserve primary roadmap edits, no push or merge.
+Both supported CI shards ran against clean runtime 0607461 on Node 24 with npm ci: 960 + 922 = **1,882 passing tests**, zero failures, cancellations, skips or todos. Both build/typecheck and fixture Electron workflows passed. Receipts: .sunny-dev/pr-validation/2026-11-13T05-28-30.424Z/summary.json and sibling ../loose-ends-validation-shard2/.sunny-dev/pr-validation/2026-11-13T05-28-30.425Z/summary.json; aggregate .sunny-dev/loose-ends-validation-summary.json. No lint command or screen-reader certification is claimed.
+
+Package verification matched 349 archive source/build files and 251 installed package files. Contained startup passed with cleanup observed. ASAR SHA256: 5d739c1d9742b7d07065326f742eb1637bd9918348b5a1e08859718b6d2611e1. Build ID: e5689a7604144cbea47b88fe120fffa0508a89c0b041e532808cddd8139be074. Receipts: .sunny-dev/loose-ends-package-integrity.json and loose-ends-contained/output/supervisor-result.json.
+
+After verifying the profile idle, the exact previous-version processes were stopped. This was a process stop, not a normal app Quit. The first activation guard refused while exiting processes remained; the successful attempt then backed up and hash-verified 85 profile files at C:/Users/Quintin/AppData/Local/Sunny HQ Backups/20261113-005539-before-loose-ends. Desktop and Start Menu shortcuts now target C:/Users/Quintin/AppData/Local/Programs/Sunny HQ/versions/0.11.0-loose-ends-0607461/Sunny HQ.exe. The previous 0.11.0-model-routing-567cff0 package remains available.
+
+The installed app was launched and its actual native window inspected. Startup diagnostics identify clean source 0607461 and record window-loaded at 2026-11-13T05:57:37.135Z and first-paint-ready at 05:57:37.532Z. Saved project/work content rendered without a hide/show workaround. Read-only SQLite quick_check returned ok; all baseline IDs remain: 19 projects, 109 tasks, 15 profiles and 18 executions. No new mission was started during launch verification. Receipts: .sunny-dev/loose-ends-install.json and loose-ends-post-launch.json.
+
+Rollback: stop Sunny and preserve the latest profile first, then restore shortcut targets to the retained previous version after checking compatibility. Do not restore the old backup over subsequent work. No table/schema migration or mission admission change occurred. The primary checkout's pre-existing roadmap edit is preserved; no push or main merge was performed.
+
+## Real crew closeout evidence — 2026-11-13
+
+Verified runtime: 0607461. Evidence: real providers through production services, isolated demo profile. This was not an installed native full-run test.
+
+Pipeline: local-pipeline:8c3ec3c6-3781-41cc-9bb7-0fb342c3455d
+Execution: local-execution:fb2b9fdb-92c8-44a4-8ae6-9bb6ea05aba7
+
+| Character | Responsibility | Provider / model | Completed |
+| --- | --- | --- | --- |
+| luffy | coordinator | codex / gpt-6.1-sol | True |
+| nami | criteria | codex / gpt-6-luna | True |
+| franky | implementation | ollama / qwen2.5-coder:14b | True |
+| zoro | review | codex / gpt-6.1-sol | True |
+| usopp | tests | ollama / qwen2.5-coder:14b | True |
+| robin | specialist | codex / gpt-6-luna | True |
+| sanji | specialist | codex / gpt-6-luna | True |
+| chopper | specialist | codex / gpt-6-luna | True |
+| brook | specialist | codex / gpt-6-luna | True |
+| jinbe | specialist | codex / gpt-6-luna | True |
+| law | specialist | codex / gpt-6-luna | True |
+| ace | specialist | codex / gpt-6-luna | True |
+| vivi | specialist | codex / gpt-6-luna | True |
+| perona | specialist | codex / gpt-6-luna | True |
+| morgans | reporter | codex / gpt-6-luna | True |
+
+All15 completion was checked through the production contribution gate; each assigned stage has an actual attributed result. Three disk hashes match checked source. Six tests passed, exit0, no repairs, explicit acceptance and restore parser verified.
+
+Source project: C:/Users/Quintin/Documents/Sunny HQ Demo/2026-11-13/crew-closeout. Raw bounded receipt: .sunny-dev/loose-ends-live-proof.json.
+
+Voice qualification:60 separate turns on each of Codex gpt-6.1-sol and local qwen2.5-coder:14b. Both returned schema-valid responses for all15; content quality differed. Codex preserved facts and pending acceptance in all60,13/15 identities matched in anonymized assessment (Robin/Jinbe confused). Local outputs were generic and at least nine visibly truncated/garbled despite valid JSON; some suggestions weakened test interpretation or invented constraints. This is a limited assistant assessment, not independent human certification or a guarantee for future tasks. Exact responses, shuffled sets, prediction-before-key records and keys remain in .sunny-dev/voice-isolated-{codex,ollama}-20261113.

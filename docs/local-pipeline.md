@@ -1,6 +1,8 @@
 # Local crew pipeline — 2026-11-12
 
-Status: implemented, verified and installed on 2026-11-12 (runtime ab58b7d). Full clean validation passed; a real five-role Ollama run through the installed UI created an empty-folder project, passed six tests and reached explicit acceptance. Separate real-model repair evidence preserves independent tests and package.json. See [verification evidence](evidence/local-pipeline-2026-11-12.md). Existing local execution remains usable independently.
+Current installed runtime: f55e70a, with hybrid roster routing, durable drafts and corrected review handoffs. Clean 1,861-test validation and actual native mixed-provider acceptance passed; see [stabilization evidence](evidence/stabilization-2026-11-12.md).
+
+Original local-only baseline: implemented, verified and installed on 2026-11-12 (runtime ab58b7d). Full clean validation passed; a real five-role Ollama run through the installed UI created an empty-folder project, passed six tests and reached explicit acceptance. Separate real-model repair evidence preserves independent tests and package.json. See [verification evidence](evidence/local-pipeline-2026-11-12.md). Existing local execution remains usable independently.
 
 ## Hybrid roster extension — 2026-11-12 decision (implemented; clean validation passed for4655a28)
 

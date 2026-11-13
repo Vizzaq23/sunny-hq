@@ -2,7 +2,13 @@
 
 Scope: stabilize the installed Luffy → crew → reviewed files → tests → captain acceptance workflow. No new providers or speculative features. Runtime baseline4655a28; isolated checkout .sunny-dev/ollama-execution, branch codex/stabilize-sunny-20261112. Primary checkout roadmap edits are unrelated and preserved.
 
-## Verified audit and priorities
+## Closeout
+
+Installed and verified runtime f55e70a. Durable inputs, explicit work controls and review handoff fixes are complete. Clean validation passed 1,861 tests, build/typecheck and full fixture workflow. The installed mixed-provider demo created three files, passed six actual tests and reached native acceptance with six contributors. Restart restored saved inputs without replay. Profile IDs preserved; backup and previous package retained. See [final evidence](evidence/stabilization-2026-11-12.md).
+
+The table below records the original findings and closure requirements; blank-window root cause and personality evaluation remain open.
+
+## Original audit and priorities
 
 | Priority | Finding | Evidence / closure requirement |
 | --- | --- | --- |
@@ -27,7 +33,7 @@ The real installed demo exposed two distinct review contexts. Pre-apply review m
 
 ## Candidate verification
 
-Focused regression:30 passing tests,0failed/skipped/cancelled (stabilization-focused-final.log). Hidden pipeline fixture restored request, paths, test subset and local-only policy after clearing session storage and reloading the renderer, then completed synthetic reviewed apply/check/accept. Draft hook tests cover migrated seeds, late replies versus newer saved/unsaved input, storage failure and explicit retry. Final clean full validation and updated installed proof are pending; earlier1855-test baseline is not credited to these changes.
+Focused regression:30 passing tests,0failed/skipped/cancelled (stabilization-focused-final.log). Hidden pipeline fixture restored request, paths, test subset and local-only policy after clearing session storage and reloading the renderer, then completed synthetic reviewed apply/check/accept. Draft hook tests cover migrated seeds, late replies versus newer saved/unsaved input, storage failure and explicit retry. Final clean validation passed 1,861 tests, build/typecheck and full fixture workflow; installed proof accepted six actual tests. See final evidence above; earlier 1,855-test baseline is not credited to these changes.
 
 ## Remaining follow-up
 

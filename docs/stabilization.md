@@ -2,7 +2,11 @@
 
 Scope: stabilize the installed Luffy → crew → reviewed files → tests → captain acceptance workflow. No new providers or speculative features. Runtime baseline4655a28; isolated checkout .sunny-dev/ollama-execution, branch codex/stabilize-sunny-20261112. Primary checkout roadmap edits are unrelated and preserved.
 
-## Current closeout — 2026-11-13
+## Current closeout — 2026-11-14
+
+Runtime0f274e0 is installed and native launch verified. Shared character guidance achieved15/15 blind attribution on the Codex voice set; all15 passed four adversarial review cases each (60/60). Reviews now require grounded contract/test/execution judgments; hybrid requires available Codex for independent review. The local coder scored31/60 and is not quality-certified. A real complete crew run created three files and passed six tests; clean full validation passed1,889 tests, build/typecheck and fixture UI. All saved profile IDs remain. See [authoritative evidence and limitations](loose-ends-2026-11-13.md#verified-voice-and-review-results--2026-11-14).
+
+## Previous closeout — 2026-11-13
 
 Runtime 0607461 is installed and native launch verified. The reproduced first-frame failure has a bounded fix, with three isolated cold-start checks and installed first-paint evidence. Clean validation passed all 1,882 tests, both builds/typechecks and fixture workflows; all saved profile IDs remain. A new real-provider service run completed all15 contributions and six actual tests. Independent-turn voice evaluation is complete, but local-model distinctive prose/reviewer quality remains limited. See the authoritative [loose-end closeout](loose-ends-2026-11-13.md) for evidence, limitations and rollback. Earlier entries below are historical.
 

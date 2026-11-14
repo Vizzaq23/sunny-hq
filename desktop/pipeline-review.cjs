@@ -7,7 +7,7 @@ function exact(value,keys){return value&&typeof value==='object'&&!Array.isArray
 function validate(value,stage,evidence){
  if(!exact(value,['summary','approved','checks'])||typeof value.approved!=='boolean'||typeof value.summary!=='string'||value.summary.trim().length<10||value.summary.length>600||!exact(value.checks,dimensions))throw Error('Review needs a complete evidence checklist.');
  for(const key of dimensions){const c=value.checks[key];if(!exact(c,['status','evidence','reason'])||!['pass','fail','unknown'].includes(c.status)||typeof c.evidence!=='string'||c.evidence.length>200||typeof c.reason!=='string'||c.reason.trim().length<10||c.reason.length>250)throw Error('Invalid review evidence.');
-  if((c.status!=='unknown'&&!c.evidence.trim())||(c.evidence&&!evidence.includes(c.evidence)))throw Error('Review cites missing evidence.');
+  if((c.status!=='unknown'&&!c.evidence.trim())||(c.evidence&&!evidence.includes(c.evidence)&&!evidence.includes(JSON.stringify(c.evidence).slice(1,-1))))throw Error('Review cites missing evidence.');
  }
  if(stage==='reviewing'&&value.checks.execution.status!=='unknown')throw Error('Static review cannot claim execution.');
  if(value.approved&&(value.checks.contract.status!=='pass'||value.checks.tests.status!=='pass'||value.checks.execution.status!==(stage==='reviewing'?'unknown':'pass')))throw Error('Review approval contradicts its evidence checklist.');

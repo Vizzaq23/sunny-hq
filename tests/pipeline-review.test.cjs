@@ -24,6 +24,12 @@ test('uncertain review may block with no evidence but cannot turn uncertainty in
  const value=result();value.approved=false;value.checks.contract={status:'unknown',evidence:'',reason:'The error contract was not supplied.'};assert.equal(review.validate(value,'reviewing',evidence).approved,false);
  value.checks.contract.status='fail';assert.throws(()=>review.validate(value,'reviewing',evidence),/missing evidence/);
 });
+test('exact citations can use decoded newlines and quotes from JSON source/receipts without accepting altered content',()=>{
+ const value=result('evidence-review'),receipt='pass 6\nfail 0\nmessage "done"';value.checks.execution.evidence=receipt;
+ const supplied=evidence+'\n'+JSON.stringify({output:receipt});
+ assert.equal(review.validate(value,'evidence-review',supplied).approved,true);
+ value.checks.execution.evidence='pass 7\nfail 0\nmessage "done"';assert.throws(()=>review.validate(value,'evidence-review',supplied),/missing evidence/);
+});
 test('voice contract is shared by pipeline, local advice and Codex conversations for every role',()=>{
  const {persona}=require('../desktop/pipeline-routing.cjs'),{characterInstructions}=require('../desktop/crew.cjs'),{voiceInstructions}=require('../desktop/crew-voice.cjs');
  for(const {crewId} of require('../desktop/crew-registry.cjs').CREW_ROLES){const voice=voiceInstructions(crewId);assert.ok(persona(crewId).includes(voice));if(crewId!=='morgans')assert.ok(characterInstructions(crewId,'fixture').includes(voice));}

@@ -3,7 +3,7 @@ const {EventEmitter}=require('node:events');
 const routing=require('../desktop/pipeline-routing.cjs'),model=require('../desktop/pipeline-model.cjs');
 const realCatalog=model.catalog,realGenerate=model.generate;
 const {LocalPipeline,restorePipelines}=require('../desktop/local-pipeline.cjs'),{LocalExecution}=require('../desktop/local-execution.cjs'),{TaskGate}=require('../desktop/core.cjs');
-function plan(all=false){const assigned={robin:'criteria',usopp:'tests',franky:'implementation',zoro:'review'};return {summary:'Luffy selects useful specialists and an independent reviewer.',assignments:routing.roster().filter(r=>r.crewId!=='luffy'&&(all||assigned[r.crewId])).map(r=>({crewId:r.crewId,job:assigned[r.crewId]||(r.crewId==='morgans'?'reporter':'specialist'),provider:r.crewId==='franky'?'codex':'ollama',model:r.crewId==='franky'?'remote-fixture':'fixture',objective:'Contribute '+r.specialty,reason:r.crewId==='franky'?'Codex for implementation complexity':'Local specialty for this bounded task'}))};}
+function plan(all=false){const assigned={robin:'criteria',usopp:'tests',franky:'implementation',zoro:'review'};return {summary:'Luffy selects useful specialists and an independent reviewer.',assignments:routing.roster().filter(r=>r.crewId!=='luffy'&&(all||assigned[r.crewId])).map(r=>({crewId:r.crewId,job:assigned[r.crewId]||(r.crewId==='morgans'?'reporter':'specialist'),provider:['franky','zoro'].includes(r.crewId)?'codex':'ollama',model:['franky','zoro'].includes(r.crewId)?'remote-fixture':'fixture',objective:'Contribute '+r.specialty,reason:r.crewId==='franky'?'Codex for implementation complexity':'Local specialty for this bounded task'}))};}
 function fixture(t,{all=true,broken=false}={}){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'sunny-hybrid-test-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));const calls=[];
  const hub={home:os.homedir(),state:{localCrew:{},settings:{}},gate:new TaskGate(),localCouncil:{},assertOpenForEffect(){},project(){return {id:'p',path:root};},markDirty(){},changed(){},async persist(){},localCrew:{scope(){},profile(){return {model:'fixture',instructions:'Personal preference: explain concrete tradeoffs.'};},async models(){return [{name:'fixture'}];}}};
@@ -12,12 +12,20 @@ function fixture(t,{all=true,broken=false}={}){
   if(o.format.properties.assignments)value=plan(all);
   else if(o.format.properties.provider)value={summary:'Use Codex to repair the failing implementation.',provider:'codex'};
   else if(o.format.properties.edits){const files=JSON.parse(o.messages[1].content.split('Selected source files:\n')[1]);value={summary:'Concrete proposal.',edits:files.map(f=>({path:f.path,before:f.exists?f.text:'',after:f.path==='package.json'?'{"scripts":{"test":"node --test app.test.cjs"}}':f.path==='app.test.cjs'?"require('node:test')('sum',()=>require('node:assert/strict').equal(require('./app.cjs').sum(2,3),5));":'exports.sum=(a,b)=>'+(broken&&!f.exists?'a-b':'a+b')+';'}))};}
-  else value={summary:'Concrete bounded contribution, with no invented actions.',...(o.format.properties.deliverable?{deliverable:'Concrete fixture example: sum(2,3) returns 5.',application:'Use the example in acceptance criteria.',limitations:'Planning example only; no execution observed.'}:{}),...(o.format.properties.approved?{approved:true}:{})};
+  else value={summary:'Concrete bounded contribution, with no invented actions.',...(o.format.properties.deliverable?{deliverable:'Concrete fixture example: sum(2,3) returns 5.',application:'Use the example in acceptance criteria.',limitations:'Planning example only; no execution observed.'}:{}),...(o.format.properties.approved?{approved:true}:{}),...(o.format.properties.checks?{checks:Object.fromEntries(['contract','tests','execution'].map(key=>[key,{status:key==='execution'&&o.messages[0].content.includes('Perform reviewing')?'unknown':'pass',evidence:key==='execution'&&o.messages[0].content.includes('Perform reviewing')?'':o.messages[1].content.slice(0,40),reason:'Explicit fixture judgment for integration coverage.'}]))}:{})};
   return {done:true,message:{role:'assistant',content:JSON.stringify(value)}};
  });
  hub.localExecution=new LocalExecution(hub);hub.localPipeline=new LocalPipeline(hub);return {hub,p:hub.localPipeline,calls,root,args:{projectId:'p',objective:'Create a tiny CommonJS project. PRIVATE_REQUEST_MARKER',paths:[],newPaths:['app.cjs','app.test.cjs','package.json'],testPaths:['app.test.cjs'],routingPolicy:'hybrid'}};
 }
 const ref=r=>({id:r.id,revision:r.revision});
+test('contradictory model review cannot approve file application',async t=>{
+ const f=fixture(t),generate=model.generate;
+ t.mock.method(model,'generate',async(...args)=>{const answer=await generate(...args);if(args[1].format.properties.checks){const value=JSON.parse(answer.message.content);value.checks.tests.status='fail';answer.message.content=JSON.stringify(value);}return answer;});
+ await assert.rejects(f.p.start(f.args),/contradicts/);
+ const r=f.p.records.at(-1);assert.equal(r.stage,'failed');assert.equal(fs.existsSync(path.join(f.root,'app.cjs')),false);
+ assert.equal(r.events.some(e=>e.stage==='reviewing'&&e.approved),false);
+ await assert.rejects(f.p.apply(ref(r)),/Review this pipeline/);
+});
 test('all fifteen personalities are distinct and all eligible crew can be assigned',()=>{
  const roster=routing.roster();assert.equal(roster.length,15);assert.equal(new Set(roster.map(r=>routing.persona(r.crewId))).size,15);assert.equal(routing.validatePlan(plan(true),'hybrid').assignments.length,14);
  for(const r of roster)assert.match(routing.persona(r.crewId),new RegExp(r.crewId));

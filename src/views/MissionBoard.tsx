@@ -4,7 +4,7 @@ import {MissionImages} from '../components/MissionImages';
 import {projectEvidence} from '../projectEvidence';
 import {DeploymentObservation} from '../components/DeploymentObservation';
 import {useEffect,useRef,useState} from 'react';
-import type {Mission,SkillChoice,Snapshot,TaskSummary as Task} from '../shared';
+import type {Mission,MissionArtifact,SkillChoice,Snapshot,TaskSummary as Task} from '../shared';
 import {SkillPicker} from '../components/SkillPicker';
 import {CREW} from '../data';
 import {updateWorkspace,useWorkspaceDraft} from '../useDraft';
@@ -15,6 +15,41 @@ import {requestMissionResultStatus} from '../useMissionResultStatus';
 import './mission-board.css';
 type Invoke=<T=unknown>(action:string,args?:unknown)=>Promise<T>;
 const labels:Record<string,string>={DRAFT:'Draft',RUNNING:'Running',NEEDS_USER:'Needs your attention',WAITING_FOR_REVIEW:'Ready for review',FAILED:'Failed',CANCELLED:'Stopped',BLOCKED:'Blocked',COMPLETE:'Complete'};
+function reaEvidenceIds(result:unknown){
+ const ids=new Set<string>();let remaining=2000;
+ const visit=(value:unknown,depth=0)=>{
+  if(depth>16||remaining--<=0||!value||typeof value!=='object')return;
+  for(const [key,item] of Object.entries(value)){
+   if((key==='evidence_id'||key==='parent_evidence_id')&&typeof item==='string'&&item.length<=200)ids.add(item);
+   else if(key==='text'&&typeof item==='string'&&item.length<=512*1024){try{visit(JSON.parse(item),depth+1);}catch{/* Plain text is not a structured evidence reference. */}}
+   else if(typeof item==='object')visit(item,depth+1);
+   if(remaining<=0||ids.size>=100)break;
+  }
+ };
+ visit(result);return [...ids];
+}
+function ReaRecordDetails({artifact}:{artifact:MissionArtifact}){
+ return <details><summary>Saved evidence details</summary><p style={{overflowWrap:'anywhere'}}>SHA-256: <code>{artifact.sha256??'Unavailable'}</code></p><small>Recorded {new Date(artifact.recordedAt).toLocaleString()} · {artifact.bytes??0} bytes</small></details>;
+}
+function ReaInvestigationEvidence({mission}:{mission:Mission}){
+ const records=mission.artifacts.filter(artifact=>artifact.kind==='rea-evidence');
+ if(!records.length)return null;
+ return <section className="mission-evidence" aria-label="REA investigation findings"><h4>REA investigation findings</h4>
+  <p>Mappings describe the evidence available to this investigation. Implementation proposals do not change the target.</p>
+  {records.map(artifact=>{
+   const evidence=artifact.evidence;
+   return <article key={artifact.id} className="mission-attempt">
+    {artifact.attemptId!==mission.activeAttemptId?<small>Earlier attempt</small>:null}
+    {evidence?.type==='feature-to-code-mapping'?<><h4>Feature-to-code mapping</h4>{evidence.findings.map((finding,index)=><section key={index}>
+     <h5>{finding.feature}</h5><p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{finding.code}</p>
+     <p><b>Confidence:</b> {finding.confidence}</p><p><b>Limitations:</b> {finding.limitations}</p>
+     <p style={{overflowWrap:'anywhere'}}><b>Evidence references:</b> {finding.evidenceIds.join(' · ')}</p>
+    </section>)}</>:evidence?.type==='rea-analysis'?<><h4>REA analysis · {evidence.tool}</h4><p style={{overflowWrap:'anywhere'}}>Evidence references: {reaEvidenceIds(evidence.result).join(' · ')||'See the saved task receipt for evidence and coverage.'}</p></>:<p>REA evidence is saved. Open the producing task to inspect its receipt.</p>}
+    <ReaRecordDetails artifact={artifact}/>
+   </article>;
+  })}
+ </section>;
+}
 export function MissionBoard({snapshot,invoke,onOpen,focusMission,onSelectMission,briefOnly=false}:{snapshot:Snapshot;invoke:Invoke;onOpen:(taskId:string,selection?:{projectId:string;missionId:string;attemptId:string})=>void;focusMission?:{id:string;sequence:number};onSelectMission?:(mission:Mission)=>void;briefOnly?:boolean}){
  const [projectId,setProjectId]=useState(snapshot.workspace?.context?.projectId??'');
  const brief=useWorkspaceDraft('brief:'+projectId,{kind:'brief',projectId,title:'',text:'',criteria:[],completionBoundary:'review'},snapshot.workspace,invoke);
@@ -74,6 +109,7 @@ export function MissionBoard({snapshot,invoke,onOpen,focusMission,onSelectMissio
      {['DRAFT','FAILED','CANCELLED','WAITING_FOR_REVIEW'].includes(selected.status)?<><label className="mission-launch-confirmation"><input type="checkbox" checked={confirmedLaunch} disabled={busy} onChange={e=>setConfirmedLaunch(e.target.checked)}/>I confirm starting a new coordinator attempt with the saved brief and selected skills.</label><div className="mission-launch-controls"><label>Lead role<select aria-label="Mission lead" disabled value={snapshot.missionRoles?.length?roleId:crewId} onChange={e=>snapshot.missionRoles?.length?setRoleId(e.target.value):setCrewId(e.target.value)}>{snapshot.missionRoles?.length?snapshot.missionRoles.map(r=><option key={r.id} value={r.id}>{r.label} · {CREW.find(c=>c.id===r.crewId)?.name??r.crewId}</option>):CREW.map(c=><option key={c.id} value={c.id}>{c.name} · {c.role}</option>)}</select></label><button className="small-button mission-launch" disabled={busy||!skillsReady||!confirmedLaunch||Boolean(selected.checkExecution)||selected.connection==='reconciling'||snapshot.tasks.some(t=>selected.taskIds.includes(t.id)&&taskIsBusy(t))} onClick={()=>void launch()}>{selected.attempts.length?'Start a new attempt':'Send the crew'}</button></div><SkillPicker key={selected.id} projectId={selected.projectId} brief={`${selected.title}\n${selected.objective}\n${selected.acceptanceCriteria.join('\n')}\n${changes.draft.text}`} roleId={snapshot.missionRoles?.length?roleId:crewId} disabled={busy} invoke={invoke} value={selectedSkills} onChange={setSelectedSkills} onReadyChange={setSkillsReady}/></>:null}
      {selected.attempts.map((attempt,index)=><section className="mission-attempt" key={attempt.id}><b>Attempt {index+1} · {attempt.status}</b>{attempt.routing?<p>{attempt.routing.roleId} · {attempt.routing.provider}<small>{attempt.routing.reason}</small></p>:null}{attempt.selectedSkills?.length?<p>Confirmed skills: {attempt.selectedSkills.map(skill=>skill.name).join(', ')}</p>:null}{attempt.workflow?<ol aria-label="Coordinated stages">{attempt.workflow.stages.map(stage=><li key={stage.id}>{stage.id} · {stage.status}{stage.taskId?<button className="text-button" onClick={()=>onOpen(stage.taskId!)}>Inspect result</button>:null}</li>)}</ol>:null}{attempt.error?<p role="alert">{attempt.error}</p>:null}<div>{attempt.taskIds.map(id=>{const task=snapshot.tasks.find(t=>t.id===id);return task?<button className="text-button" key={id} onClick={()=>onOpen(id)}>{task.title} · {task.status} →</button>:null;})}</div></section>)}
      {selected.status==='WAITING_FOR_REVIEW'?<section className="mission-request-changes"><h4>Request a new attempt</h4><p>Describe bounded changes. Starting requires the confirmation and skills review above.</p><textarea aria-label="Requested changes" maxLength={50000} value={changes.draft.text} disabled={busy} onChange={e=>changes.edit({text:e.target.value})}/><DraftStatus draft={changes}/></section>:null}
+     <ReaInvestigationEvidence mission={selected}/>
      <MissionResultSelection onOpen={onOpen} mission={selected} snapshot={snapshot} busy={busy} invoke={invoke} run={run}/>
      <details className="mission-engineering"><summary>Engineering checks, publishing and merge review</summary>
      {selected.status==='WAITING_FOR_REVIEW'?<MissionPublish key={publicationKey} mission={selected} busy={busy} invoke={invoke} run={run}/>:null}
@@ -84,7 +120,7 @@ export function MissionBoard({snapshot,invoke,onOpen,focusMission,onSelectMissio
      <section className="mission-evidence"><h4>Source, checks & pull request</h4>
       {selected.status==='WAITING_FOR_REVIEW'?<><p>Run the project’s existing npm scripts in its mission execution workspace. Results belong to this attempt and this version of the source.</p><p className="mission-check-capabilities" role="status">{!checksReady?"Checking available project scripts...":checkCapabilities?.error?`Project checks unavailable: ${checkCapabilities.error}`:`Unavailable scripts: ${(["test","build","typecheck","lint"]).filter(script=>!checkCapabilities?.scripts.includes(script)).join(", ")||"none"}. Disabled checks do not count as failed evidence.`}</p><div className="mission-evidence-actions"><button disabled={busy} onClick={()=>void collect({})}>Inspect Git</button>{(['test','build','typecheck','lint'] as const).map(script=><button className={`mission-run-${script}`} key={script} disabled={busy||!checksReady||!checkCapabilities?.scripts.includes(script)} title={checksReady&&!checkCapabilities?.scripts.includes(script)?`The ${script} script is unavailable in this project.`:undefined} onClick={()=>void collect({script})}>Run npm {script}</button>)}</div><label>Pull-request number<input aria-label="Pull-request number" type="number" min="1" value={prNumber} disabled={busy} onChange={e=>setPrNumber(e.target.value)}/></label><button className="mission-inspect-pr" disabled={busy||!Number.isSafeInteger(Number(prNumber))||Number(prNumber)<1} onClick={()=>void collect({prNumber:Number(prNumber)})}>Inspect pull request</button></>:null}
       {busy?<p role="status">Working…</p>:null}
-      {selected.artifacts.some(a=>a.kind!=='deliverable'&&a.kind!=='deployment'&&a.kind!=='image'&&a.kind!=='playable')?<ul>{selected.artifacts.filter(a=>a.kind!=='deliverable'&&a.kind!=='deployment'&&a.kind!=='image'&&a.kind!=='playable').map(artifact=><li key={artifact.id}><strong>{artifact.kind==='check'?`${artifact.command} · ${artifact.status}`:artifact.kind==='pull-request'?`PR #${artifact.number} · ${artifact.state}`:`Git · ${artifact.branch}`}</strong><small>{artifact.commit?.slice(0,12)} · {new Date(artifact.recordedAt).toLocaleString()}{artifact.attemptId!==selected.activeAttemptId?' · Earlier attempt':''}{artifact.kind==='check'?` · exit ${artifact.exitCode??'unavailable'}`:''}</small>{artifact.kind==='pull-request'?<span>Checks: {artifact.checkStatus} · Review: {artifact.reviewDecision}<button className="text-button" onClick={()=>void run(async()=>{await invoke('dialog:openExternal',{url:artifact.url});})}>Open pull request →</button></span>:null}{artifact.kind==='git'?<span>{artifact.dirty?`${artifact.paths?.length??0} changed files`:'Clean working tree'}</span>:null}</li>)}</ul>:<p>No check evidence collected yet.</p>}
+      {selected.artifacts.some(a=>a.kind!=='deliverable'&&a.kind!=='deployment'&&a.kind!=='image'&&a.kind!=='playable'&&a.kind!=='rea-evidence')?<ul>{selected.artifacts.filter(a=>a.kind!=='deliverable'&&a.kind!=='deployment'&&a.kind!=='image'&&a.kind!=='playable'&&a.kind!=='rea-evidence').map(artifact=><li key={artifact.id}><strong>{artifact.kind==='check'?`${artifact.command} · ${artifact.status}`:artifact.kind==='pull-request'?`PR #${artifact.number} · ${artifact.state}`:`Git · ${artifact.branch}`}</strong><small>{artifact.commit?.slice(0,12)} · {new Date(artifact.recordedAt).toLocaleString()}{artifact.attemptId!==selected.activeAttemptId?' · Earlier attempt':''}{artifact.kind==='check'?` · exit ${artifact.exitCode??'unavailable'}`:''}</small>{artifact.kind==='pull-request'?<span>Checks: {artifact.checkStatus} · Review: {artifact.reviewDecision}<button className="text-button" onClick={()=>void run(async()=>{await invoke('dialog:openExternal',{url:artifact.url});})}>Open pull request →</button></span>:null}{artifact.kind==='git'?<span>{artifact.dirty?`${artifact.paths?.length??0} changed files`:'Clean working tree'}</span>:null}</li>)}</ul>:<p>No check evidence collected yet.</p>}
      </section>
      </details>
      {selected.reviewDecisions?.length?<section aria-label="Captain review history"><h4>Captain review history</h4>{selected.reviewDecisions.map(d=><p key={d.id}>{d.decision} · {d.note||'Criteria accepted'} · {new Date(d.time).toLocaleString()}</p>)}</section>:null}{selected.status==='COMPLETE'?<AcceptedResultSave onOpen={onOpen} mission={selected} snapshot={snapshot} invoke={invoke}/>:null}

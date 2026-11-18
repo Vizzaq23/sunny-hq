@@ -202,3 +202,7 @@ The [upstream integration](crew-components-upstream.md) supersedes the custom re
 Home now presents Sunny beside the selected project's island. The island opens that registered project's quarters and returns to the harbor with focus restored. Crew open wanted profiles; the station list retains direct work access. The captain desk opens on demand and a direct attention control reaches real pending work. Existing chart districts and the command deck remain accessible.
 
 The handoff panel projects retained M5 records in a separate explicitly recorded replay. Excerpts retain their source below the scene; no reply, acceptance, travel progress or provider action is invented. See [implementation and verification](sunny-studio-design.md#harbor-opening-workspace--2026-11-09).
+
+## Crew work watch — 2026-11-17
+
+Home keeps Captain's Watch outside the captain desk disclosure, beneath the existing harbor. Codex tasks, mission reviews and local/hybrid build pipelines share searchable project/status filters. Selecting a pipeline opens its recorded changes, checks, crew contributions and existing approval controls in a dedicated inspector. Keyboard focus enters that inspector and returns to the selected row; missing or historical runs remain explicitly unavailable/read-only. The ship artwork, sprite geometry and animation contracts are unchanged. See [evidence and limits](evidence/agent-desktop-2026-11-17.md).

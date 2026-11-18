@@ -1,7 +1,8 @@
 import type {Snapshot,TaskSummary} from './shared';
 import {storageOutcomeUncertain} from './workContext.ts';
+import {pipelineStatus} from './pipelinePresentation.ts';
 export type WatchLane='attention'|'active'|'review';
-export interface WatchItem {id:string;lane:WatchLane;label:string;title:string;detail:string;action:string;projectId:string;crewId?:string;taskId?:string;missionId?:string;attemptId?:string;updatedAt:number;requestCount:number;}
+export interface WatchItem {id:string;lane:WatchLane;label:string;title:string;detail:string;action:string;projectId:string;crewId?:string;taskId?:string;missionId?:string;attemptId?:string;pipelineId?:string;updatedAt:number;requestCount:number;}
 const live=new Set(['starting','working','running','in-progress','waiting','awaiting-approval','unknown']);
 const clip=(value:unknown)=>typeof value==='string'?value.slice(0,240)+(value.length>240?'…':''):'';
 const inputRequest=(method:string)=>['item/tool/requestUserInput','mcpServer/elicitation/request'].includes(method);
@@ -40,6 +41,19 @@ export function captainWatch(snapshot:Snapshot):WatchItem[]{
   const run=snapshot.runs?.find(r=>r.id===mission.runId),recovery=uncertain||mission.connection==='reconciling'||run?.phase==='unknown'||Boolean(run?.controlReport?.unknownEffects.length);
   for(let i=items.length-1;i>=0;i--)if(items[i].missionId===mission.id&&items[i].lane==='active')items.splice(i,1);
   items.push({id:'mission:'+mission.id,lane:recovery?'attention':'review',label:recovery?'Inspect saved goal':!connected?'Saved result — offline':'Captain review needed',title:mission.title,detail:recovery?'Reconcile saved state before reviewing this result.':!connected?'A saved result is awaiting review. The provider is not connected; inspect its evidence before any decision.':'The attempt is ready for review. Inspect the result and checks; captain acceptance is separate.',action:'Review goal',projectId:mission.projectId,missionId:mission.id,attemptId:attempt.id,updatedAt:mission.updatedAt,requestCount:0});
+ }
+ for(const pipeline of snapshot.localCrew?.pipelines??[]){
+  const status=pipelineStatus(pipeline);
+  if(status.tone==='complete')continue;
+  const recovery=uncertain||pipeline.stage==='unknown';
+  const lane:WatchLane=recovery?'attention':pipeline.stage==='awaiting-acceptance'?'review':status.tone==='active'?'active':'attention';
+  const time=pipeline.events.reduce((latest,event)=>Math.max(latest,event.time),0);
+  items.push({id:'pipeline:'+pipeline.id,pipelineId:pipeline.id,projectId:pipeline.projectId,
+   title:pipeline.objective,crewId:pipeline.pendingProvider?.crewId??'luffy',lane,
+   label:uncertain?'Storage needs recovery':status.label,
+   detail:uncertain?'Saved work is uncertain. Inspect recovery before continuing.':clip(pipeline.error)||status.next,
+   action:recovery?'Inspect recovery':pipeline.stage==='awaiting-acceptance'?'Review crew result':'Inspect crew run',
+   updatedAt:time,requestCount:0});
  }
  const order={attention:0,review:1,active:2};
  return items.sort((a,b)=>order[a.lane]-order[b.lane]||b.updatedAt-a.updatedAt||a.id.localeCompare(b.id));

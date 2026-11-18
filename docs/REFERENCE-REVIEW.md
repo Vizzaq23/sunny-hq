@@ -184,3 +184,11 @@ See [modern component research](crew-components-research-2026-11-07.md) for the 
 Captain requires the source components, not reference-only equivalents. [Upstream integration](crew-components-upstream.md) records actual Magic UI, Motion Primitives, Aceternity, shadcn/cmdk and Paper components, pinned package versions/source hashes, preserved terms and Sunny-specific accessibility/event adaptations. This supersedes the earlier decision to defer these dependencies.
 
 Wanted poster research: [manga layout and official bounty sources](wanted-poster-references.md), checked 2026-11-07.
+
+### Agent-management reference — 2026-11-17
+
+The captain supplied https://www.tiktok.com/t/ZTPPr2MqJ/ and uploaded v15044gf0000dbsvpuvog65v7b31m5dg.mp4, then confirmed its broad agent-management direction for Sunny. Sampled visual frames from the 72.86-second clip show agent sessions, workspace copies, permission requests, notifications and a VS Code agent window; Warp and Orca appear as examples. Audio was not transcribed, and product capabilities/marketing claims were not independently verified. Contact sheet: C:/Users/Quintin/Documents/Codex/2026-11-17/tiktok-review/contact.png.
+
+Earlier supplied references were revisited through the saved observations in this document, not newly replayed: Professor Glitch's task-board/worker/handoff explainer, the October 16 worker-grid/verification sequence, and Nozelcode's context-continuation reference. Their useful common theme is visible ownership, explicit next actions and reviewable evidence. Existing limitations on audio, coverage, vendor claims and authority still apply.
+
+Applied to source: Captain's Watch previously omitted local/hybrid build pipelines. It now projects their existing records, keeps attention and acceptance separate, supports cross-project filtering, and navigates to a fixed run identity. The implementation reuses the existing pipeline review rather than creating another work lifecycle. No external source code, art, provider, service or advertised quota workaround was adopted.

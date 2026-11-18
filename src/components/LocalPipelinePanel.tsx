@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {storageOutcomeUncertain} from '../workContext';
 import {pipelineContributions} from '../pipelineContributions';
 import {pipelineStatus,pipelineStageLabel,pipelineCrewName,pipelineJobLabel} from '../pipelinePresentation';
 import '../pipeline.css';
@@ -7,22 +8,25 @@ import {useWorkspaceDraft} from '../useDraft';
 import {emptyPipelineInputs,parsePipelineInputs,type PipelineInputs} from '../pipelineDraft';
 type Invoke=<T=unknown>(action:string,args?:unknown)=>Promise<T>;
 const waiting=new Set(['awaiting-apply','awaiting-check','needs-repair','needs-user','awaiting-acceptance','accepted','failed','interrupted','unknown']);
-export function LocalPipelinePanel({projectId,objective,snapshot,invoke,beforeStart}:{beforeStart?:()=>Promise<unknown>;projectId:string;objective:string;snapshot:Snapshot;invoke:Invoke}){
+export function LocalPipelinePanel({projectId,objective,snapshot,invoke,beforeStart,recordId,inspectOnly=false}:{recordId?:string;inspectOnly?:boolean;beforeStart?:()=>Promise<unknown>;projectId:string;objective:string;snapshot:Snapshot;invoke:Invoke}){
  const seed={...emptyPipelineInputs};try{seed.paths=sessionStorage.getItem('sunny:draft:v1:pipeline:'+projectId+':paths')??'';seed.newPaths=sessionStorage.getItem('sunny:draft:v1:pipeline:'+projectId+':new')??'';seed.tests=sessionStorage.getItem('sunny:draft:v1:pipeline:'+projectId+':tests')??'';}catch{/* Saved workspace remains authoritative. */}
- const draft=useWorkspaceDraft('pipeline-inputs:'+projectId,{kind:'message',projectId,text:JSON.stringify(seed)},snapshot.workspace??{version:1,revision:0,context:null,drafts:[],seenAcceptanceIds:[]},invoke,Boolean(seed.paths||seed.newPaths||seed.tests));
+ const draft=useWorkspaceDraft('pipeline-inputs:'+projectId,{kind:'message',projectId,text:JSON.stringify(seed)},snapshot.workspace??{version:1,revision:0,context:null,drafts:[],seenAcceptanceIds:[]},invoke,!inspectOnly&&Boolean(seed.paths||seed.newPaths||seed.tests));
  let inputs=emptyPipelineInputs,inputError='';try{inputs=parsePipelineInputs(draft.draft.text);}catch(e){inputError=e instanceof Error?e.message:String(e);}
  const {paths,newPaths,tests}=inputs,routingPolicy=inputs.policy;
  const edit=(changes:Partial<PipelineInputs>)=>draft.edit({text:JSON.stringify({...inputs,...changes})});
  const setPaths=(paths:string)=>edit({paths}),setNewPaths=(newPaths:string)=>edit({newPaths}),setTests=(tests:string)=>edit({tests}),setRoutingPolicy=(policy:PipelineInputs['policy'])=>edit({policy});
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
- const records=(snapshot.localCrew?.pipelines??[]).filter(r=>r.projectId===projectId),r=records.at(-1),execution=snapshot.localCrew?.execution?.find(e=>e.id===r?.executionId);
+ const records=(snapshot.localCrew?.pipelines??[]).filter(r=>r.projectId===projectId),r=recordId?records.find(record=>record.id===recordId):records.at(-1),execution=snapshot.localCrew?.execution?.find(e=>e.id===r?.executionId&&e.projectId===projectId&&e.pipelineId===r?.id);
+ const historical=Boolean(recordId&&r&&records.at(-1)?.id!==r.id);
+ const recovery=storageOutcomeUncertain(snapshot);
+ const unavailable=!snapshot.projects.some(project=>project.id===projectId);
  const contributions=r?.participation?pipelineContributions(r):[];
  const pending=r&&!['accepted','failed','interrupted','needs-user'].includes(r.stage);const running=r&&!waiting.has(r.stage),ref=r?{id:r.id,revision:r.revision}:{};
  const lines=(s:string)=>s.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
- const action=async(name:string,args:unknown=ref)=>{setBusy(true);setError('');try{if(name==='start'){if(inputError)throw Error(inputError);await beforeStart?.();await draft.save();}await invoke('localPipeline:'+name,args);}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}};
+ const action=async(name:string,args:unknown=ref)=>{setBusy(true);setError('');try{if(historical||unavailable||recovery||recordId&&!r)throw Error('This saved run is not available for actions.');if(name==='start'){if(inputError)throw Error(inputError);await beforeStart?.();await draft.save();}await invoke('localPipeline:'+name,args);}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}};
  const status=r?pipelineStatus(r):null;
  return <details className="local-execution-panel pipeline-workflow" open><summary>Build and test with the crew</summary>
-  <p>Luffy gives all 15 characters meaningful responsibilities, with each crewmate’s own personality. He coordinates independent tests, implementation, review, concrete specialist briefs and reporting. You approve file changes and the test command, then accept the result.</p>
+  {!inspectOnly?<><p>Luffy gives all 15 characters meaningful responsibilities, with each crewmate’s own personality. He coordinates independent tests, implementation, review, concrete specialist briefs and reporting. You approve file changes and the test command, then accept the result.</p>
   <label>Who powers the crew?<select aria-label="Pipeline provider policy" value={pending?(r.routingPolicy??'local'):routingPolicy} onChange={e=>setRoutingPolicy(e.target.value as 'local'|'hybrid')} disabled={busy||Boolean(pending)}><option value="hybrid">Luffy decides · Ollama + Codex when needed</option><option value="local">Luffy decides · Ollama only</option></select></label>
   <p>{(pending?(r.routingPolicy??'local'):routingPolicy)==='hybrid'?'Codex may receive the request, selected source and crew handoffs through your signed-in account. Each turn shows its provider and model; file and command approvals remain in Sunny.':'Requests and selected source stay with downloaded Ollama models. Unavailable local models stop the run.'}</p>
   <details><summary>How model choices work</summary><p>Luffy chooses each starting model. Crewmates can request a change with a specific reason; Luffy must approve. Maximum one request per character and three per run. No automatic provider-error retries or purchases.</p></details>
@@ -31,8 +35,13 @@ export function LocalPipelinePanel({projectId,objective,snapshot,invoke,beforeSt
   <label>New files<textarea aria-label="Pipeline new files" value={newPaths} onChange={e=>setNewPaths(e.target.value)} disabled={busy||Boolean(running)} maxLength={6000} placeholder={'app.cjs\napp.test.cjs\npackage.json'}/></label>
   <label>Independent test files · subset of the files above<textarea aria-label="Pipeline test files" value={tests} onChange={e=>setTests(e.target.value)} disabled={busy||Boolean(running)} maxLength={6000} placeholder="app.test.cjs"/></label></div>
   <button className="pipeline-primary" disabled={busy||Boolean(pending)||Boolean(inputError)||Boolean(draft.error)||!projectId||!objective.trim()||objective.length>1200||!tests.trim()} onClick={()=>void action('start',{projectId,objective,paths:lines(paths),newPaths:lines(newPaths),testPaths:lines(tests),routingPolicy})}>Start build and test</button>
-  {running?<button onClick={()=>void invoke('localPipeline:stop',ref).catch(e=>setError(String(e)))}>Stop pipeline</button>:null}
-  {r&&status?<section className="pipeline-result" aria-label="Crew pipeline result" data-stage={r.stage}>
+  </>:null}
+  {recordId&&!r?<p role="alert">This crew run is unavailable. Your selected run has not been replaced.</p>:null}
+  {historical?<p role="status">Historical run · inspect its saved evidence. Actions are available only on the current run.</p>:null}
+  {recovery?<p role="alert">Saved state needs recovery. Reconcile storage before approving changes or accepting work.</p>:null}
+  {unavailable?<p role="alert">Project unavailable. Saved evidence is read-only.</p>:null}
+  {running&&!historical&&!unavailable?<button onClick={()=>void invoke('localPipeline:stop',ref).catch(e=>setError(String(e)))}>Stop pipeline</button>:null}
+  {r&&status?<section className="pipeline-result" aria-label="Crew pipeline result" data-pipeline-id={r.id} data-stage={r.stage}>
    <div className="pipeline-status" data-tone={status.tone} role="status"><h3>{status.label}</h3><p>{status.next}</p></div>
    <p>{r.objective}</p><div className="pipeline-meta"><span>{r.routingPolicy==='hybrid'?'Ollama + Codex when needed':'Ollama only'}</span><span>Repair attempts {r.repairs}/2</span></div>
    {r.pendingProvider&&running?<p>{pipelineCrewName(r.pendingProvider.crewId)} · {r.pendingProvider.provider} · {r.pendingProvider.model} — {r.pendingProvider.reason}</p>:null}
@@ -43,11 +52,13 @@ export function LocalPipelinePanel({projectId,objective,snapshot,invoke,beforeSt
     {r.events.filter(e=>e.stage==='reviewing'||e.stage==='evidence-review').slice(-1).map((e,i)=><details key={i} open={e.approved===false}><summary>Latest independent review · {e.approved===true?'approved':e.approved===false?'changes requested':'recorded'}</summary><small>{pipelineCrewName(e.crewId)} · {e.provider||'ollama'} · {e.model}</small><pre>{e.text}</pre></details>)}
     {execution?.check?<details open><summary>Test command output</summary><pre>{execution.check.output}</pre></details>:null}
     <div className="pipeline-actions">
+     {!historical&&!unavailable&&!recovery?<>
      {r.stage==='awaiting-apply'&&execution?<button className="pipeline-primary" disabled={busy} onClick={()=>void action('apply')}>Approve pipeline file changes</button>:null}
      {r.stage==='awaiting-check'?<button className="pipeline-primary" disabled={busy} onClick={()=>void action('check')}>Review and run pipeline tests</button>:null}
      {r.stage==='needs-repair'?<button className="pipeline-primary" disabled={busy} onClick={()=>void action('repair')}>Prepare repair · preserve independent tests</button>:null}
      {r.stage==='awaiting-acceptance'?<button className="pipeline-primary" disabled={busy} onClick={()=>void action('accept')}>Accept this crew result</button>:null}
      {['awaiting-apply','awaiting-check','needs-repair','awaiting-acceptance','needs-user'].includes(r.stage)?<button disabled={busy} onClick={()=>void action('cancel')}>Cancel pipeline · keep files</button>:null}
+     </>:null}
     </div>
    </section>
    {r.participation?<section className="pipeline-roster" aria-label="Crew contributions"><h3>{contributions.filter(c=>c.complete).length} / 15 responsibilities complete</h3><p className="pipeline-note">Open a crewmate to inspect their deliverable. Plans and sprites alone do not count.</p><div className="pipeline-crew-grid">{contributions.map(c=>{const state=c.complete?'complete':running&&r.pendingProvider?.crewId===c.crewId?'working':['failed','interrupted','needs-user','unknown'].includes(r.stage)?'incomplete':'pending';return <details className="pipeline-crew-card" key={c.crewId}><summary><span className="pipeline-crew-heading"><b>{pipelineCrewName(c.crewId)}</b><small>{pipelineJobLabel(c.job)}</small></span><span className="pipeline-contribution-state" data-state={state}>{state}</span></summary><p>{c.objective}</p>{c.events.map((e,i)=><div className="pipeline-contribution" key={i}><h4>{pipelineStageLabel(e.stage)}</h4><small>{e.provider} · {e.model}</small>{e.reason?<p>{e.reason}</p>:null}<pre>{e.text}</pre>{e.contribution?<><pre>{e.contribution.deliverable}</pre><p>Used for: {e.contribution.application}</p><p>Limits: {e.contribution.limitations}</p></>:null}{e.executionId?<p>File proposal: {e.executionId}</p>:null}</div>)}</details>;})}</div></section>:null}
@@ -55,9 +66,10 @@ export function LocalPipelinePanel({projectId,objective,snapshot,invoke,beforeSt
    {r.modelRouting?<details aria-label="Model routing decisions"><summary>Model routing · {r.modelDecisions?.length??0}/3 requests</summary><p>Luffy starts with {r.coordinator} · {r.coordinatorModel}.</p>{r.modelDecisions?.map((d,i)=><details key={i} open><summary>{pipelineCrewName(d.crewId)} · model request · {d.status}</summary><p>{d.from.provider} · {d.from.model} → {d.to.provider} · {d.to.model}</p><p>Request: {d.reason}</p><p>Luffy: {d.decisionReason||"Decision pending; no switch authorized."}</p></details>)}</details>:null}
    <details className="pipeline-history"><summary>Crew log · {r.events.length} entries</summary>{r.events.map((event,index)=><details key={index}><summary>{pipelineCrewName(event.crewId)} · {pipelineStageLabel(event.stage)}{event.approved===false?' · changes requested':''}</summary><small>{event.provider||'ollama'} · {event.model}</small>{event.reason?<p>{event.reason}</p>:null}<pre>{event.text}</pre></details>)}</details>
   </section>:null}
-  {records.length>1?<details><summary>Earlier local pipelines</summary>{records.slice(0,-1).reverse().map(old=><section key={old.id}><p>{old.objective} · {old.stage}</p>{old.events.map((event,index)=><details key={index}><summary>{event.crewId} · {event.stage}</summary><p>{event.text}</p></details>)}</section>)}</details>:null}
-  <p role="status">{draft.saving?'Saving pipeline inputs…':draft.dirty?'Pipeline inputs are not saved yet.':draft.draft.revision?'Pipeline inputs are saved with this project.':'Pipeline inputs save with this project.'}</p>
+  {!inspectOnly&&records.length>1?<details><summary>Earlier local pipelines</summary>{records.slice(0,-1).reverse().map(old=><section key={old.id}><p>{old.objective} · {old.stage}</p>{old.events.map((event,index)=><details key={index}><summary>{event.crewId} · {event.stage}</summary><p>{event.text}</p></details>)}</section>)}</details>:null}
+  {!inspectOnly?<><p role="status">{draft.saving?'Saving pipeline inputs…':draft.dirty?'Pipeline inputs are not saved yet.':draft.draft.revision?'Pipeline inputs are saved with this project.':'Pipeline inputs save with this project.'}</p>
   {draft.error||inputError?<div role="alert"><p>{draft.error||inputError} Your input is retained.</p><button onClick={()=>draft.export()}>Export pipeline draft</button>{!inputError?<><button onClick={()=>void draft.save().catch(e=>setError(String(e)))}>Save my pipeline inputs</button><button onClick={()=>void draft.refresh().catch(e=>setError(String(e)))}>Refresh saved revision</button></>:<button onClick={()=>draft.edit({text:JSON.stringify(emptyPipelineInputs)})}>Reset these pipeline inputs</button>}</div>:null}
+  </>:null}
   {error?<p role="alert">{error}</p>:null}
  </details>;
 }

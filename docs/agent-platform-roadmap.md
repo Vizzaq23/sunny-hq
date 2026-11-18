@@ -248,3 +248,13 @@ These were the foundation report's proposals, not five newly queued tasks. The e
 **Acceptance criteria:** Published evaluation artifact compares rules/current Codex with candidates, includes failure/abstention rates and real usage, proves human gates cannot be bypassed, and records adopt/defer/reject separately for each tool. Paid execution requires the captain's authorization.
 
 **Suggested Agent Role:** Researcher + architecture/security reviewer. **Dependencies:** Issues 1–3; Issue 4 provides the later visual integration target; test credentials if authorized. **Risk Level:** Medium; additional process/provider trust boundaries.
+
+## Agent desktop direction — 2026-11-17
+
+The captain authorized implementation toward the shared agent-management videos: assign outcomes, monitor workers across projects, intervene at explicit requests, and review evidence. Preserve Sunny's crew/world identity. The broad direction does not imply cloning every advertised feature. See [reference observations](REFERENCE-REVIEW.md#agent-management-reference--2026-11-17).
+
+First implementation slice: extend the existing Captain's Watch to include crew build/test pipelines alongside Codex tasks and mission reviews. Keep it visible outside the collapsed captain desk, filter by project/status/search, and open the exact selected pipeline's changes and guarded controls. Missing records must stay unavailable; a newer run must never replace an inspected run implicitly. Historical runs are read-only. Reuse existing persistence, IPC actions, approvals and provider routing; no schema or execution-authority changes.
+
+Next scoped work after this slice: reconcile council/advice and standalone local work visibility; bring this same attention projection to desktop notifications with explicit event identity and deduplication; then evaluate isolated concurrent project execution against checkout ownership and recovery evidence. These are follow-ups, not capabilities claimed by this change. Full desktop operation, background scheduling, remote/mobile approvals and new providers remain separate work with their existing gates.
+
+Implementation base is the clean crew-polish commit bf06def in an isolated codex/agent-desktop-20261117 checkout. The primary checkout's in-progress Tailwind/Bento and REA branches are not part of this candidate. See [validation and rollback](evidence/agent-desktop-2026-11-17.md).

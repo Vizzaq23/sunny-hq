@@ -26,4 +26,14 @@ test('missing credentials, insufficient capacity and cancellation stop before in
  await assert.rejects(claude.generate({crewId:'luffy',model:'fixture',messages:[{role:'system',content:'fixture'}],
   onModel:async()=>controller.abort(),signal:controller.signal}),{name:'AbortError'});
  assert.deepEqual(calls,['https://api.anthropic.com/v1/models/fixture']);
+ const inFlight=new AbortController();
+ let dispatched=0;
+ t.mock.method(global,'fetch',async(_url,options)=>{
+  dispatched++;
+  inFlight.abort();
+  options.signal.throwIfAborted();
+ });
+ await assert.rejects(claude.generate({crewId:'luffy',model:'fixture',messages:[{role:'system',content:'fixture'}],
+  onModel:async()=>{},signal:inFlight.signal}),/after dispatch.*unknown/);
+ assert.equal(dispatched,1);
 });

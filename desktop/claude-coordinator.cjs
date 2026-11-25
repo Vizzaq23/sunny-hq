@@ -19,13 +19,24 @@ function settings() {
 
 async function request(path, key, signal, payload) {
  signal.throwIfAborted();
- const response = await fetch(origin + path, {
+ const options = {
   method: payload ? 'POST' : 'GET', redirect: 'error', signal,
   headers: {'x-api-key':key, 'anthropic-version':'2023-06-01', 'content-type':'application/json'},
   ...(payload ? {body:JSON.stringify(payload)} : {}),
- });
+ };
+ let response;
+ try {
+  response = await fetch(origin + path, options);
+ } catch (error) {
+  if (!payload) throw error;
+  throw Error('Sunny lost the Claude response after dispatch. The remote outcome and usage are unknown. Check the account before starting again.');
+ }
  if (!response.ok) throw Error('Claude API returned HTTP ' + response.status + '. Check the configured model and account.');
- return response.json();
+ try {
+  return await response.json();
+ } catch {
+  throw Error(payload ? 'The Claude response was incomplete. Usage is unknown. Check the account before starting again.' : 'Claude model discovery returned an unreadable response.');
+ }
 }
 
 async function discover(signal) {

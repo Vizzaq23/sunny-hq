@@ -34,3 +34,5 @@ A captain may explicitly choose Claude for Luffy on a hybrid run. Store the opti
 
 Implementation and test results for the optional hybrid route are in the [master upgrade evidence](evidence/master-upgrade-2026-11-25.md). The ordinary captain chat still runs through Codex.
 The desktop consumes its dedicated `SUNNY_ANTHROPIC_API_KEY` launch variable before starting worker processes. The key stays in module memory. Pipeline tools, provider subprocesses and project commands receive the environment after removal. The production process needs a restart after changing this launch setting. The read-only model lookup and Messages requests use the fixed Anthropic origin. A missing Codex worker catalog prevents the Claude lookup.
+
+The coordinator gets one worker catalog in the planning brief. Later Claude synthesis and summary calls omit it. Workers eligible to request model switches still receive the available choices. The fixture asserts both message shapes. A matched live usage comparison remains open.

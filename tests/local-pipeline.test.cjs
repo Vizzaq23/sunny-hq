@@ -108,6 +108,9 @@ test('opt-in Claude captain assigns a Codex reviewer and receives reviewed execu
  assert.match(messages.at(-1).messages[0].content,/Actual npm test receipt/);
  assert.match(messages[1].messages[0].content,/Actual specialist reports/);
  assert.equal(messages.length,3);
+ assert.match(messages[0].messages[0].content,/Live model catalog/);
+ for(const call of messages)assert.doesNotMatch(call.system,/Available model choices/);
+ assert.doesNotMatch(messages.at(-1).messages[0].content,/Live model catalog/);
  assert.equal(r.stage,'awaiting-acceptance');
  await f.pipeline.accept(ref(r));
  assert.equal(restorePipelines([r])[0].stage,'accepted');

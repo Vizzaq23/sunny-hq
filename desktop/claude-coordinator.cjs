@@ -2,13 +2,19 @@
 const origin = 'https://api.anthropic.com';
 const modelId = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,199}$/;
 
+let key;
+function claimDesktopCredential() {
+ // Consume Sunny's dedicated launch credential before spawning providers or project commands.
+ key = process.env.SUNNY_ANTHROPIC_API_KEY;
+ delete process.env.SUNNY_ANTHROPIC_API_KEY;
+}
+
 function settings() {
- const key = process.env.ANTHROPIC_API_KEY;
  const model = process.env.SUNNY_CLAUDE_MODEL;
  if (!key || !modelId.test(model || '')) {
-  throw Error('Set ANTHROPIC_API_KEY and SUNNY_CLAUDE_MODEL in the Sunny desktop environment to use Claude.');
+  throw Error('Set SUNNY_ANTHROPIC_API_KEY and SUNNY_CLAUDE_MODEL in the Sunny desktop environment to use Claude.');
  }
- return {key, model};
+ return {model};
 }
 
 async function request(path, key, signal, payload) {
@@ -23,7 +29,7 @@ async function request(path, key, signal, payload) {
 }
 
 async function discover(signal) {
- const {key, model} = settings();
+ const {model} = settings();
  const info = await request('/v1/models/' + encodeURIComponent(model), key, signal);
  if (info.type !== 'model' || !modelId.test(info.id || '') ||
      !Number.isSafeInteger(info.max_tokens) || info.max_tokens < 4096) {
@@ -36,7 +42,7 @@ async function generate({crewId, model, messages, format, signal, maxOutput, onM
  if (crewId !== 'luffy' || !modelId.test(model || '') || messages[0]?.role !== 'system') {
   throw Error('Claude is bound only to the selected captain.');
  }
- const {key} = settings();
+ settings();
  await onModel({provider:'claude',model});
  const result = await request('/v1/messages', key, signal, {
   model, max_tokens:maxOutput, system:messages[0].content, messages:messages.slice(1),
@@ -55,4 +61,4 @@ async function generate({crewId, model, messages, format, signal, maxOutput, onM
  return {done:true, message:{role:'assistant',content:JSON.stringify(blocks[0].input)}, usage};
 }
 
-module.exports = {settings,discover,generate};
+module.exports = {claimDesktopCredential,settings,discover,generate};

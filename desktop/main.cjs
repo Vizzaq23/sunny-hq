@@ -1,6 +1,7 @@
 if(process.argv.some(value=>value.startsWith('--recovery'))){require('./recovery-reader-guard.cjs').start();}else{
 if(process.argv.some(value=>value.startsWith('--packaged-fixture=')))require('./packaged-acceptance.cjs').validateFixtureArguments(process.argv);
 if(process.argv.includes('--review-preview')){require('./preview.cjs');}else{
+require('./claude-coordinator.cjs').claimDesktopCredential();
 const {app,BrowserWindow,session,ipcMain,dialog,shell,Tray,Menu,nativeImage,Notification,screen}=require('electron');
 const fs=require('node:fs');const path=require('node:path');const os=require('node:os');const {execFile}=require('node:child_process');const {promisify}=require('node:util');const {randomUUID}=require('node:crypto');
 const fixtureArg=process.argv.find(value=>value.startsWith('--packaged-fixture='));

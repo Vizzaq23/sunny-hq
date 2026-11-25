@@ -65,10 +65,12 @@ test('opt-in Claude captain assigns a Codex reviewer and receives reviewed execu
  const f=fixture(t);
  const api=require('../desktop/pipeline-model.cjs');
  const originalGenerate=api.generate;
- const priorKey=process.env.ANTHROPIC_API_KEY, priorModel=process.env.SUNNY_CLAUDE_MODEL;
- process.env.ANTHROPIC_API_KEY='synthetic-key';
+ const priorKey=process.env.SUNNY_ANTHROPIC_API_KEY, priorModel=process.env.SUNNY_CLAUDE_MODEL;
+ process.env.SUNNY_ANTHROPIC_API_KEY='synthetic-key';
+ require('../desktop/claude-coordinator.cjs').claimDesktopCredential();
+ assert.equal(process.env.SUNNY_ANTHROPIC_API_KEY,undefined);
  process.env.SUNNY_CLAUDE_MODEL='fixture-claude';
- t.after(()=>{for(const [name,value] of [['ANTHROPIC_API_KEY',priorKey],['SUNNY_CLAUDE_MODEL',priorModel]]) {
+ t.after(()=>{for(const [name,value] of [['SUNNY_ANTHROPIC_API_KEY',priorKey],['SUNNY_CLAUDE_MODEL',priorModel]]) {
   if(value===undefined)delete process.env[name];else process.env[name]=value;
  }});
  const messages=[];

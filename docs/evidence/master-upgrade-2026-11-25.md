@@ -38,7 +38,7 @@ Receipts are local to this candidate under `.sunny-dev/`.
 - Initial focused integration suite: 106 passed, zero failed/skipped/cancelled (`focused.log`). Subsequent REA/compact-result boundary checks: 22 passed (`rea-handoff.log`).
 - Combined hidden Electron workflow: passed, exit 0, `.sunny-dev/workflow-final/result.json`. Covers new shortcut actions, native Enter, opening the collapsed desk, existing folder-picker route, island navigation, no task dispatch, image loading, 390px layout, 200% zoom, normal/OS/Sunny motion, dark appearance, plus existing application workflow and REA settings/evidence checks. Synthetic IPC and model responses; not live-provider or installed-profile proof.
 - First UI run exposed fixture-only appearance restoration failure; retained at `.sunny-dev/workflow/`. Fixed the screenshot fixture to restore its original appearance; no assertion weakened.
-- Broader `npm test` is running; do not treat the original Watch branch's 1,895 passing tests as combined-candidate qualification. Its completed historical receipt was verified and its stale evidence note corrected.
+- The full integration run finished, exit 1. Out of 1,929 tests, 1,928 passed, one failed, and none were skipped or cancelled. The sole failure was the v3 captain continuation fixture. After updating its current-session setup to v4, that exact assertion passed in the 129-test focused run. The full run began before the final integration edits and has no clean final-revision receipt. See `.sunny-dev/npm-test.log`, `.sunny-dev/npm-test.exit`, and `.sunny-dev/focused-final.log`.
 
 No screen-reader speech test or live Claude run has been performed. Existing npm audit findings and large-chunk warning were not represented as clean gates.
 
@@ -60,3 +60,5 @@ Final clean npm ci, production build/typecheck and 129 focused integration regre
 
 Final source fixture receipts: `.sunny-dev/combined-full/result.json`, `.sunny-dev/combined-agent-pipeline-only/local-pipeline-result.json` and `.sunny-dev/combined-agent-desktop-only/result.json`. All three native processes exited 0. The pipeline UI check exercised the per-run Claude control and billing notice, then selected local execution for the fixture file/check/acceptance journey.
 The final credential boundary run passed 61 coordinator, pipeline, hybrid and projection tests (`.sunny-dev/credential-scope.log`). It verified removal of the dedicated launch key from the inherited process environment and retained the existing Codex and Ollama paths.
+
+Final implementation commit `ef117ff` built with `sourceDirty:false`. Its hidden pipeline journey passed in `.sunny-dev/final-pipeline/local-pipeline-result.json`. Forty-two affected tests passed after removing redundant worker catalogs. Claude transport interruption records uncertain usage and sends no automatic retry.

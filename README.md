@@ -197,3 +197,7 @@ This remains a user-approved local update with disclosed release exceptions: 12/
 Use **Jump to work** or **Ctrl+K** (Cmd+K on macOS) to search local conversations, projects and destinations. Arrow keys select a result, Enter opens it and Escape closes the compass. Navigation retains Sunny's existing unsaved-file checks; this menu does not approve or execute work.
 
 The mission inbox searches local work separately from the imported read-only archive. Filter by project, crew or state, and use **Show more work** to reach older conversations. **Ready to review** means a crew turn ended, not that a mission passed acceptance.
+
+### November 25 integration candidate
+
+The `codex/master-upgrade-20261125` branch combines the crew workflow and Captain Watch with scoped REA investigations, compact result paging, and the unfinished Aceternity Home shortcuts. See [candidate evidence and remaining work](docs/evidence/master-upgrade-2026-11-25.md). Tailwind utilities run without Preflight; existing Sunny styles remain authoritative. In a hybrid build, select **Use Claude as Luffy for this run** to use the configured Anthropic API account with Sunny’s existing crew workers. Setup, fixture evidence and the pending live-account check are in the candidate report.

@@ -14,7 +14,10 @@ function matches(record,event,assignment){
 function validate(record){
  if(record.modelRouting===undefined){if(record.modelDecisions!==undefined||record.coordinatorModel!==undefined)throw Error('Model routing metadata needs recovery.');return;}
  if(record.modelRouting!=='luffy-v1'||!Array.isArray(record.modelDecisions)||record.modelDecisions.length>3)throw Error('Invalid model routing policy.');
- if(record.plan&&(!binding({provider:record.coordinator,model:record.coordinatorModel},record.routingPolicy)||record.plan.assignments.some(a=>!binding(a,record.routingPolicy))))throw Error('Exact assignment models are required.');
+ const validLeader=record.coordinator==='claude'
+  ? record.routingPolicy==='hybrid'&&bounded(record.coordinatorModel,200)
+  : binding({provider:record.coordinator,model:record.coordinatorModel},record.routingPolicy);
+ if(record.plan&&(!validLeader||record.plan.assignments.some(a=>!binding(a,record.routingPolicy))))throw Error('Exact assignment models are required.');
  const seen=new Set();for(const d of record.modelDecisions){
   if(!d||Object.keys(d).some(k=>!['crewId','stage','from','to','reason','status','decisionReason','revision'].includes(k))||seen.has(d.crewId)||!['luffy',...(record.plan?.assignments.map(a=>a.crewId)||[])].includes(d.crewId)||!bounded(d.stage,60)||!binding(d.from,record.routingPolicy)||!binding(d.to,record.routingPolicy)||!bounded(d.reason,300)||!['pending','approved','denied'].includes(d.status)||d.status!=='pending'&&!bounded(d.decisionReason,300)||!Number.isSafeInteger(d.revision)||d.revision<0||d.revision>record.revision)throw Error('Invalid model-switch decision.');
   seen.add(d.crewId);

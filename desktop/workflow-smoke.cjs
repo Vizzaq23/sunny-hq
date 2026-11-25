@@ -19,7 +19,7 @@ const state={runs:[],workspace:emptyWorkspace(),persistence:{state:'saved',failu
 ],settings:{reducedMotion:true,notifications:false},codex:{status:'connected'},approvals:[{id:'permission',taskId:'design',method:'item/commandExecution/requestApproval',params:{command:'npm test',reason:'Verify the updated dashboard.'}}],models:[],tools:[],automations:[],usage:null,world:{paused:true,residents:[],jobs:[],ledger:[]}};
 const watchdog=setTimeout(()=>{const health={mainPid:process.pid,mainAlive:true,windowDestroyed:win?.isDestroyed()??true,rendererPid:win&&!win.isDestroyed()?win.webContents.getOSProcessId():null};fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:false,syntheticTransport:true,liveProviderProof:false,error:'Fixture watchdog exceeded 150 seconds',health}));console.error('SUNNY_WORKFLOW_WATCHDOG '+JSON.stringify(health));app.exit(1);},150000);
 app.on('will-quit',()=>clearTimeout(watchdog));
- let win,failStart=true,starts=0,answers=0,failSnapshot=false,raceSnapshot=true,startDelay=150,stops=0,failCheck=true,taskRace=false;
+ let win,failStart=true,starts=0,answers=0,failSnapshot=false,raceSnapshot=true,startDelay=150,stops=0,failCheck=true,taskRace=false,projectPicks=0;
 const projection=require('./state-projection.cjs').createStateProjection();
 const emit=()=>win.webContents.send('sunny:event',projection.event('snapshot',state));
 const localFixture=require('./local-crew-smoke.cjs').fixture(state,emit);
@@ -27,6 +27,7 @@ let reaFixture={state:'disabled',error:'',toolCount:0,config:{enabled:false,comm
 const toolLaunches=[];
 let diagnosticCopy;
 ipcMain.handle('sunny:invoke',async(_event,action,args)=>{
+ if(action==='project:add'){projectPicks++;return null;} // Synthetic cancelled folder selection.
  if(action==='rea:status'){reaPolls++;return structuredClone(reaFixture);}
  if(action==='rea:configure'){reaFixture={state:args.enabled?'disconnected':'disabled',error:'',toolCount:0,config:structuredClone(args)};return structuredClone(reaFixture);}
  if(action==='rea:connect'){reaFixture.state='connecting';await delay(150);if(reaConnectFailure){reaFixture.state='failed';reaFixture.error='Fixture: Node runtime is missing. Choose an installed runtime.';throw Error(reaFixture.error);}reaFixture.state='ready';reaFixture.toolCount=170;return structuredClone(reaFixture);}
@@ -48,7 +49,7 @@ ipcMain.handle('sunny:invoke',async(_event,action,args)=>{
  if(action==='snapshot'){
   if(failSnapshot)throw Error('Fixture: connection unavailable');
   if(raceSnapshot){raceSnapshot=false;const stale=projection.snapshot({...structuredClone(state),tasks:[]});setTimeout(emit,20);await delay(180);return stale;}
-  if(taskRace){taskRace=false;const stale=projection.snapshot(state);setTimeout(()=>{state.tasks[0].title='Latest streamed task';win.webContents.send('sunny:event',projection.event('task',state.tasks[0]));},20);await delay(180);return stale;}
+  if(taskRace){taskRace=false,projectPicks=0;const stale=projection.snapshot(state);setTimeout(()=>{state.tasks[0].title='Latest streamed task';win.webContents.send('sunny:event',projection.event('task',state.tasks[0]));},20);await delay(180);return stale;}
   return projection.snapshot(state);
  }
  if(action==='task:start'){starts++;await delay(startDelay);if(failStart)throw Error('Fixture: unable to connect');const next=task('new-'+starts,args.prompt,'working',args.crewId,{projectId:args.projectId,captain:args.crewId==='luffy',selectedSkills:args.selectedSkills?.map(choice=>({...skillOption,...choice})),messages:[{id:'user',role:'user',text:args.prompt,time:Date.now()}]});state.tasks.unshift(next);emit();return next;}
@@ -261,6 +262,45 @@ app.whenReady().then(async()=>{
    await new Promise(resolve=>win.once('closed',resolve));return;
   }
   await delay(250);await screenshot('home-desktop.png');
+  const bentoAppearance=await js('document.documentElement.dataset.appearance');
+  await js('document.documentElement.dataset.appearance="light"');
+  assert.equal(await js('document.querySelectorAll(".home-bento-card").length'),3,'Aceternity shortcuts appear on Home');
+  await js('document.querySelector(".harbor-captain-desk").open=false');
+  await prepare('[data-bento-action=plan]');win.webContents.focus();
+  win.webContents.debugger.attach('1.3');
+  try{
+   await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled',{enabled:true});
+   await js('document.querySelector("[data-bento-action=plan]").focus()');
+   assert.equal(await js('document.activeElement.dataset.bentoAction'),'plan','Bento action receives focus');
+   await win.webContents.debugger.sendCommand('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',text:'\r',windowsVirtualKeyCode:13});
+   await win.webContents.debugger.sendCommand('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+  }finally{await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled',{enabled:false});win.webContents.debugger.detach();}
+  await wait('document.activeElement.id==="luffy-objective"');
+  assert.equal(await js('document.querySelector(".harbor-captain-desk").open'),true,'Plan opens the collapsed captain desk');
+  const picksBefore=projectPicks;await click('[data-bento-action=project]');assert.equal(projectPicks,picksBefore+1,'project card opens existing folder picker');
+  await click('[data-bento-action=island]');await wait('Boolean(document.querySelector(".island-page"))');await nav('Home');
+  assert.equal(starts,0,'Home shortcuts never dispatch work');
+  for(const [width,height,label] of [[1440,1050,'desktop'],[390,844,'mobile']]){
+   win.setSize(width,height);await delay(150);await js('document.querySelector(".home-bento").scrollIntoView({block:"start",behavior:"instant"})');
+   assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),'Bento fits '+label);
+   assert.ok(await js('Array.from(document.querySelectorAll(".home-bento-art")).every(img=>img.complete&&img.naturalWidth>0)'),'Bento art loaded');
+   await screenshot('bento-'+label+'.png');
+  }
+  win.setSize(1280,720);win.webContents.setZoomFactor(2);await delay(150);assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),'Bento fits 200% zoom');await screenshot('bento-zoom.png');win.webContents.setZoomFactor(1);win.setSize(1440,1050);
+  const bentoMotion='getComputedStyle(document.querySelector(".home-bento-card > div")).transitionDuration';
+  assert.equal(await js(bentoMotion),'0s','Sunny reduced motion disables Bento transitions');
+  win.webContents.debugger.attach('1.3');
+  try{
+   await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+   state.settings.reducedMotion=false;emit();await wait('!document.querySelector(".reduce-motion")');assert.notEqual(await js(bentoMotion),'0s','normal-motion transition available');
+   await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});assert.equal(await js(bentoMotion),'0s','OS reduced motion disables Bento transitions');
+  }finally{await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[]});win.webContents.debugger.detach();state.settings.reducedMotion=true;emit();}
+  await js('document.documentElement.dataset.appearance="dark"');
+  await js('document.querySelector(".home-bento").scrollIntoView({block:"start",behavior:"instant"})');
+  assert.equal(await js('getComputedStyle(document.querySelector(".home-bento-card")).backgroundColor'),'rgb(23, 43, 66)','Bento honors Sunny dark appearance');
+  await screenshot('bento-dark.png');
+  await js(`document.documentElement.dataset.appearance=${JSON.stringify(bentoAppearance)}`);
+
   assert.equal(await js('document.querySelectorAll("button button").length'),0,'no nested buttons');
   const contractBefore=structuredClone(state.workspace),probe={id:'workflow-contract-probe',kind:'message',projectId:'studio',taskId:'done',text:'Keep exact fixture input',revision:0,updatedAt:Date.now()};
   const probeSaved=await js(`window.sunny.invoke('workspace:update',${JSON.stringify({expectedRevision:contractBefore.revision,draft:probe})})`);assert.equal(probeSaved.drafts.find(d=>d.id===probe.id).revision,1,'fixture uses actual draft revision increment');

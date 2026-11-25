@@ -60,3 +60,56 @@ test('settled cancellation retains files and prevents later approval; malformed 
  const f=fixture(t),r=await f.pipeline.start(f.args);await f.pipeline.apply(ref(r));const bytes=fs.readFileSync(path.join(f.root,'app.cjs'));await assert.rejects(f.pipeline.start(f.args),/existing pipeline/);await f.pipeline.cancel(ref(r));assert.equal(r.stage,'interrupted');assert.deepEqual(fs.readFileSync(path.join(f.root,'app.cjs')),bytes);assert.throws(()=>f.pipeline.checkPlan(ref(r)),/Apply/);
  for(const patch of [{events:[null]},{stage:'invented'},{repairs:99},{executions:['foreign']},{checkedFiles:[{path:'app.cjs',text:'',hash:'bad'}]}])assert.throws(()=>restorePipelines([{...r,...patch}]),/recovery/);
 });
+
+test('opt-in Claude captain assigns a Codex reviewer and receives reviewed execution evidence', async t => {
+ const f=fixture(t);
+ const api=require('../desktop/pipeline-model.cjs');
+ const originalGenerate=api.generate;
+ const priorKey=process.env.ANTHROPIC_API_KEY, priorModel=process.env.SUNNY_CLAUDE_MODEL;
+ process.env.ANTHROPIC_API_KEY='synthetic-key';
+ process.env.SUNNY_CLAUDE_MODEL='fixture-claude';
+ t.after(()=>{for(const [name,value] of [['ANTHROPIC_API_KEY',priorKey],['SUNNY_CLAUDE_MODEL',priorModel]]) {
+  if(value===undefined)delete process.env[name];else process.env[name]=value;
+ }});
+ const messages=[];
+ t.mock.method(global,'fetch',async(url,options)=>{
+  assert.equal(options.redirect,'error');
+  if(url==='https://api.anthropic.com/v1/models/fixture-claude'){
+   return Response.json({type:'model',id:'fixture-claude',max_tokens:8192});
+  }
+  assert.equal(url,'https://api.anthropic.com/v1/messages');
+  const payload=JSON.parse(options.body);
+  assert.deepEqual(payload.tools.map(t=>t.name),['return_crew_result']);
+  messages.push(payload);
+  const data=await f.hub.localCrew.request('chat',{messages:[{role:'system',content:payload.system},...payload.messages],format:payload.tools[0].input_schema});
+  const input=JSON.parse(data.message.content);
+  const reviewer=input.assignments?.find(a=>a.job==='review');
+  if(reviewer)Object.assign(reviewer,{provider:'codex',model:'fixture-gpt'});
+  return Response.json({model:payload.model,stop_reason:'tool_use',content:[{type:'tool_use',name:'return_crew_result',input}],usage:{input_tokens:83,output_tokens:52}});
+ });
+ t.mock.method(api,'catalog',async()=>[{provider:'codex',model:'fixture-gpt'},{provider:'ollama',model:'fixture'}]);
+ t.mock.method(api,'generate',async(hub,options)=>{
+  if(options.provider!=='codex')return originalGenerate(hub,options);
+  assert.equal(options.crewId,'zoro');
+  await options.onModel({provider:'codex',model:'fixture-gpt'});
+  return hub.localCrew.request('chat',options);
+ });
+ await assert.rejects(f.pipeline.start({...f.args,routingPolicy:'local',coordinator:'claude'}),/hybrid/);
+ const r=await f.pipeline.start({...f.args,routingPolicy:'hybrid',coordinator:'claude'});
+ assert.equal(r.stage,'awaiting-apply');
+ assert.equal(restorePipelines([r])[0].stage,'interrupted');
+ assert.deepEqual(fs.readdirSync(f.root),[]);
+ assert.deepEqual(r.events[0].usage,{inputTokens:83,outputTokens:52});
+ await f.pipeline.apply(ref(r));
+ await f.pipeline.check(ref(r),f.pipeline.checkPlan(ref(r)));
+ assert.ok(r.events.some(e=>e.stage==='evidence-review'&&e.provider==='codex'));
+ assert.match(messages.at(-1).messages[0].content,/Actual npm test receipt/);
+ assert.match(messages[1].messages[0].content,/Actual specialist reports/);
+ assert.equal(messages.length,3);
+ assert.equal(r.stage,'awaiting-acceptance');
+ await f.pipeline.accept(ref(r));
+ assert.equal(restorePipelines([r])[0].stage,'accepted');
+ const forged=structuredClone(r);
+ forged.events.find(e=>e.crewId!=='luffy').provider='claude';
+ assert.throws(()=>restorePipelines([forged]),/recovery/);
+});

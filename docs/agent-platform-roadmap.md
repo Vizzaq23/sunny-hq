@@ -258,3 +258,7 @@ First implementation slice: extend the existing Captain's Watch to include crew 
 Next scoped work after this slice: reconcile council/advice and standalone local work visibility; bring this same attention projection to desktop notifications with explicit event identity and deduplication; then evaluate isolated concurrent project execution against checkout ownership and recovery evidence. These are follow-ups, not capabilities claimed by this change. Full desktop operation, background scheduling, remote/mobile approvals and new providers remain separate work with their existing gates.
 
 Implementation base is the clean crew-polish commit bf06def in an isolated codex/agent-desktop-20261117 checkout. The primary checkout's in-progress Tailwind/Bento and REA branches are not part of this candidate. See [validation and rollback](evidence/agent-desktop-2026-11-17.md).
+
+## Coordinator efficiency direction — 2026-11-25
+
+The T3-inspired request adds cross-provider coordination to the desired workflow. See [coordinator handoffs](orchestrator-efficiency.md) for the implemented compact-result slice, compatibility, verification and the opt-in hybrid Claude coordinator and the outstanding live-provider acceptance check. No token-savings or live cross-provider claim is established.

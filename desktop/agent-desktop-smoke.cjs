@@ -67,6 +67,44 @@ exports.check=async({js,wait,select,fill,click,nav,screenshot,win,state,emit})=>
  state.settings.reducedMotion=false;emit();await wait('!document.querySelector(".app-shell").classList.contains("reduce-motion")');await frame('agent-desktop-motion.png');
  state.settings.reducedMotion=true;emit();await wait('document.querySelector(".app-shell").classList.contains("reduce-motion")');
  checks.push('motion-settings-preserve-work-controls');
+ const media=win.webContents.debugger;
+ // Reuse the debugger attached above for the keyboard assertions.
+ try {
+  for (const [sunnyReduced,osReduced] of [[false,false],[true,false],[false,true]]) {
+   await media.sendCommand('Emulation.setEmulatedMedia',{features:[
+    {name:'prefers-reduced-motion',value:osReduced?'reduce':'no-preference'}
+   ]});
+   state.settings.reducedMotion=sunnyReduced;
+   emit();
+   await wait(`document.querySelector('.app-shell').classList.contains('reduce-motion')===${sunnyReduced}`);
+   await nav('Projects');
+   await nav('Home');
+   const enabled=!sunnyReduced&&!osReduced;
+   const styleOf=(selector,property)=>js(`getComputedStyle(document.querySelector(${JSON.stringify(selector)}))[${JSON.stringify(property)}]`);
+   assert.equal(await styleOf('.main-nav [aria-current="page"] > svg','animationName'),enabled?'sunny-select-station':'none');
+   await js("document.querySelector('.logbook-dock').open=true");
+   assert.equal(await styleOf('.logbook-dock > .captain-log','animationName'),enabled?'sunny-unfold-log':'none');
+   await js("document.querySelector('.logbook-dock').open=false");
+   assert.equal(await styleOf('.home-bento-card button > svg','transitionDuration'),enabled?'0.15s':'0s');
+   await js("window.inspectorArrivals=0; window.observeArrival=e=>{if(e.animationName==='sunny-open-run')window.inspectorArrivals++};document.addEventListener('animationstart',window.observeArrival)");
+   await click(open);
+   assert.equal(await styleOf('.watch-inspector','animationName'),enabled?'sunny-open-run':'none');
+   if(enabled)await wait('window.inspectorArrivals===1');
+   emit();
+   await js('new Promise(resolve=>setTimeout(resolve,240))');
+   assert.equal(await js('window.inspectorArrivals'),enabled?1:0);
+   assert.equal(await js("document.activeElement===document.querySelector('.watch-inspector h2')"),true);
+   await js("document.removeEventListener('animationstart',window.observeArrival)");
+   await click('.watch-inspector > button');
+   assert.equal(await js('document.activeElement.closest("li").dataset.watchId'),'pipeline:current-run');
+  }
+ } finally {
+  await media.sendCommand('Emulation.setEmulatedMedia',{features:[]});
+  media.detach();
+  state.settings.reducedMotion=true;
+  emit();
+ }
+ checks.push('navigation-logbook-shortcuts-and-run-motion','run-arrives-once-across-snapshots','both-reduced-motion-settings-and-focus');
  assert.equal(current.stage,'preparing-implementation');assert.equal(other.stage,'awaiting-acceptance');assert.equal(other.acceptance,undefined);
  return {passed:true,syntheticTransport:true,liveProviderProof:false,checks};
 };

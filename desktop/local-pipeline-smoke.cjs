@@ -6,6 +6,10 @@ async function check({js,wait,fill,select,nav,screenshot,reload,win,localFixture
  await button('Find local models');await wait('document.querySelector(".local-captain").textContent.includes("1 downloaded local models")');await button('Prepare crew specialties');await wait('document.querySelector(".local-captain").textContent.includes("Crew specialties prepared")');
  await select('[aria-label="Luffy project"]','studio');await fill('#luffy-objective','Synthetic full pipeline fixture: implement sum, write independent tests, review and check.');
  await js(`Array.from(document.querySelectorAll('details')).find(d=>d.querySelector('summary')?.textContent==='Build and test with the crew').open=true`);
+ await wait('Boolean(document.querySelector(".pipeline-coordinator input"))');
+ assert.equal(await js('document.querySelector(".pipeline-coordinator input").checked'),false);
+ await js('document.querySelector(".pipeline-coordinator input").click()');
+ await wait('document.querySelector(".pipeline-workflow").textContent.includes("billed coordinator calls")');
  await fill('[aria-label="Pipeline existing files"]','package.json');await fill('[aria-label="Pipeline new files"]','pipeline.cjs\npipeline.test.cjs');await fill('[aria-label="Pipeline test files"]','pipeline.test.cjs');await select('[aria-label="Pipeline provider policy"]','local');
  await wait('document.querySelector(".local-captain").textContent.includes("Pipeline inputs are saved with this project.")');
  await wait('document.querySelector(".local-captain").textContent.includes("Request saved with this project.")');

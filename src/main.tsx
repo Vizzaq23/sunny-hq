@@ -1,3 +1,4 @@
+import './tailwind.css';
 import './components/local-captain.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
@@ -29,3 +30,4 @@ import './components/crew-map.css';
 import './components/crew-dark.css';
 import './appearance.css';
 import './harbor.css';
+import './work-motion.css';

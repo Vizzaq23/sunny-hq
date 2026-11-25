@@ -28,7 +28,7 @@ test('edited command answers cannot approve the unchanged provider command',asyn
 });
 for(const captain of [false,true])test('explicit '+(captain?'captain':'worker')+' continuation reasserts its sandbox and approval boundary',async t=>{
  const {hub,task}=fixture(t),calls=[];task.status='interrupted';hub.ensure=async()=>{};hub.client.connected=true;
- if(captain)Object.assign(task,{crewId:'luffy',captain:true,captainVersion:3});
+ if(captain)Object.assign(task,{crewId:'luffy',captain:true,captainVersion:4});
  hub.client.request=async(method,params)=>{calls.push({method,params});if(method==='config/read')return {config:{}};if(method==='thread/resume')return {thread:{id:task.threadId}};if(method==='turn/start')return {turn:{id:'fresh-turn'}};throw Error('Unexpected fixture call '+method);};
  await hub.send(task.id,'Explicit new fixture turn');const resume=calls.find(c=>c.method==='thread/resume');assert.ok(resume);
  assert.equal(resume.params.sandbox,captain?'read-only':'workspace-write');assert.equal(resume.params.approvalPolicy,captain?'never':'on-request');assert.equal(resume.params.approvalsReviewer,'user');assert.equal(calls.filter(c=>c.method==='turn/start').length,1);

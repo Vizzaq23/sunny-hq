@@ -188,3 +188,7 @@ No verified canon poster was found for Vivi or Perona; their existing art is exp
 ## Harbor reuse — 2026-11-09
 
 The opening harbor reuses island-world.png, ship-deck.png, the existing keyed ship texture and crew atlases without changing their bytes. CSS crops/masks the island and fits ship art/actors in one3:2 frame. Explicit handoff replay reuses the ship-deck background and existing portrait sheet. Wanted profile overlays reuse admitted full posters unchanged. Existing source/rights limitations still apply. See [world-focus plan](../../docs/world-focus-plan.md) and [studio implementation](../../docs/sunny-studio-design.md#harbor-opening-workspace--2026-11-09).
+
+### Home Bento integration — 2026-11-25
+
+Home shortcuts reuse existing `luffy-captains-den.png`, `project-quarters.png`, and `island-world.png` without changing artwork bytes or sprite/atlas contracts. Their original provenance above remains authoritative. The Aceternity layout is recorded separately in `docs/aceternity-ui.md`; it supplies no artwork.

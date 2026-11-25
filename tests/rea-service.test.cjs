@@ -31,7 +31,7 @@ test('scoped paths resolve symlinks and missing targets fail; unknown operations
  const {root}=fixture(t);assert.equal(needsApproval('analyze_javascript_application',{input_path:root},root),false);assert.equal(needsApproval('analyze_javascript_application',{input_path:os.tmpdir()},root),true);assert.equal(needsApproval('new_server_tool',{},root),true);assert.throws(()=>needsApproval('analyze_javascript_application',{input_path:path.join(root,'missing')},root),/unavailable/);
 });
 test('disabled and reviewer sessions do not advertise REA; provider bypass is disabled',async t=>{
- const {hub,task}=fixture(t);let options=await hub.rea.options(task,{config:{mcp_servers:{other:{enabled:true}}}});assert.equal(options.config.mcp_servers.rea.enabled,false);assert.equal(options.config.mcp_servers.other.enabled,false);assert.equal(options.config.features.shell_tool,false);assert.equal(options.sandbox,'read-only');assert.equal(options.dynamicTools[0].name,'sunny_rea');hub.rea.config.enabled=false;options=await hub.rea.options(task);assert.equal(options.dynamicTools,undefined);await assert.rejects(hub.callTool({taskId:task.id,server:'rea',name:'observe_javascript_runtime'}),/permissions and evidence/);
+ const {hub,task}=fixture(t);let options=await hub.rea.options(task,{config:{mcp_servers:{other:{enabled:true}}}});assert.equal(options.config.mcp_servers.rea.enabled,false);assert.equal(options.config.mcp_servers.other.enabled,false);assert.equal(options.config.features.shell_tool,false);assert.equal(options.sandbox,'read-only');assert.equal(options.dynamicTools[0].name,'sunny_rea');hub.rea.config.enabled=false;options=await hub.rea.options(task);assert.deepEqual(options.dynamicTools,[]);await assert.rejects(hub.callTool({taskId:task.id,server:'rea',name:'observe_javascript_runtime'}),/permissions and evidence/);
 });
 test('cancelling pending approval never executes and config backup preserves prior settings',async t=>{
  const {hub,request,root}=fixture(t);await hub.rea.execute(request({operation:'catalog'}));const run=hub.rea.execute(request({operation:'call',tool:'observe_javascript_runtime',arguments:{}}));const rejected=assert.rejects(run,/cancelled/);await new Promise(resolve=>setImmediate(resolve));hub.rea.cancel('t');await rejected;assert.equal(hub.rea.client.calls.length,0);assert.equal(hub.state.approvals.length,0);await hub.rea.configure({enabled:false});assert.ok(fs.readdirSync(root).some(file=>file.endsWith('.bak')));assert.equal(JSON.parse(fs.readFileSync(path.join(root,'rea.json'))).enabled,false);
@@ -63,4 +63,18 @@ test('REA transport transitions and disabled shutdown never dirty mission author
 });
 test('investigation routing requires intent, not a REA name inside a path',()=>{
  const {isInvestigation}=require('../desktop/rea-service.cjs');assert.equal(isInvestigation('Investigate this with REA'),true);assert.equal(isInvestigation('REA: analyze this app'),true);assert.equal(isInvestigation('Explain architecture in C:/projects/rea-integration/src'),false);assert.equal(isInvestigation('Fix the REA source repository build'),false);
+});
+
+// Integration: a compact child result must remain readable without restoring write tools.
+test('REA captain can page compact results while disabled REA cannot retain delivery tools',async t=>{
+ const {hub,task}=fixture(t);task.captain=true;
+ const input={dynamicTools:[{name:'sunny_delegate'},{name:'sunny_assignment_read'},{name:'sunny_deliver'},{name:'sunny_plan'}]};
+ const enabled=await hub.rea.options(task,input);
+ assert.deepEqual(enabled.dynamicTools.map(tool=>tool.name),['sunny_delegate','sunny_assignment_read','sunny_rea']);
+ hub.rea.config.enabled=false;
+ const disabled=await hub.rea.options(task,input);
+ assert.deepEqual(disabled.dynamicTools.map(tool=>tool.name),['sunny_delegate','sunny_assignment_read']);
+ assert.equal(disabled.sandbox,'read-only');assert.equal(disabled.approvalPolicy,'never');
+ assert.equal(disabled.config.features.shell_tool,false);
+ assert.deepEqual(input.dynamicTools.map(tool=>tool.name),['sunny_delegate','sunny_assignment_read','sunny_deliver','sunny_plan']);
 });

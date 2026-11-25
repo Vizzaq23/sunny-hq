@@ -31,7 +31,7 @@ Receipts below are relative to this worktree's .sunny-dev/agent-desktop-validati
 | Full hidden Electron workflow | Passed, process exit 0 | workflow/result.json and workflow.log |
 | New watch/inspector native scenarios | 11 passed, process exit 0 | native-final/result.json |
 | Pipeline service through new inspector | Passed, process exit 0; real fixture file apply and test execution, explicit acceptance, all 15 recorded contributions, accepted run removed from watch | pipeline/local-pipeline-result.json; pipeline/*.png |
-| Full npm test | Running; no final result yet | npm-test.log; npm-test.exit will be written when the process exits |
+| Full npm test | Completed: 1,895 passed, 0 failed/cancelled/skipped; exit 0. Receipt checked November 25. Applies to the agent-desktop source, not the later combined candidate. | npm-test.log; npm-test.exit |
 
 New native checks cover watch visibility, project/search filtering, native Enter activation, exact-run evidence, light/dark heading contrast >=4.5, new-run and missing-run behavior, restored focus/filters, cross-project routing, uncertain storage, local work with Codex offline, desktop/390px/200% zoom layout, and both Sunny motion settings. Screenshots inspected: watch desktop/mobile, inspector light/dark. Screen-reader speech was not tested. These checks use synthetic model/transport responses and isolated fixture data; they are not live-provider or installed-profile proof.
 
@@ -41,4 +41,4 @@ Earlier failed native receipts are retained: native contains a fixture selector 
 
 Revert this focused source change to remove the watch extension; there is no data migration to undo. The prior daily application and profile remain untouched. No push, merge, package installation or activation was performed.
 
-Complete the full-suite receipt before claiming release qualification. Council/advice visibility, standalone local work, desktop notification consolidation, isolated concurrent execution and remote/mobile approvals remain future work. See the dated direction in ../agent-platform-roadmap.md and provenance in ../REFERENCE-REVIEW.md.
+The original full-suite receipt is complete; later integrations require their own qualification. Council/advice visibility, standalone local work, desktop notification consolidation, isolated concurrent execution and remote/mobile approvals remain future work. See the dated direction in ../agent-platform-roadmap.md and provenance in ../REFERENCE-REVIEW.md.

@@ -119,3 +119,47 @@ html[data-appearance=dark] .voyage-ui.continuous-shell .project-room .panel p{co
 .voyage-ui.continuous-shell .settings-layout{align-items:stretch;width:100%;}
 .voyage-ui.continuous-shell .settings-layout>.settings-section{width:100%;min-width:0;}
 html[data-appearance=dark] .voyage-ui.continuous-shell .git-sidebar .git-branch{background:var(--dashboard-paper);color:var(--dashboard-ink);border-color:var(--dashboard-line);}
+
+/* Quiet work surfaces: accent belongs to actions, not every line of copy. */
+html[data-appearance=dark] .voyage-ui.continuous-shell :is(.setting-row,.message-text,.composer-foot,.project-chip,.mission-status-heading,.station-state-copy){background:transparent!important;box-shadow:none;}
+html[data-appearance=dark] .voyage-ui.continuous-shell :is(.topbar,.sidebar,.logbook-dock>summary){background:#171a1d!important;border-color:#2e3338!important;}
+html[data-appearance=dark] .voyage-ui.continuous-shell :is(.page-intro,.projects-heading,.island-intro){border:0!important;box-shadow:none;border-radius:10px;}
+html[data-appearance=dark] .voyage-ui.continuous-shell :is(.page-intro,.projects-heading,.island-intro) h2{font-family:Barlow,'Segoe UI',sans-serif;font-size:27px;font-weight:600;letter-spacing:-.02em;text-transform:none;}
+html[data-appearance=dark] .voyage-ui.continuous-shell :is(.setting-row,.settings-section>header){border-color:#343a40!important;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .settings-section>header>span{background:#282e33;color:#d6c1a4;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .setting-row{padding:18px 0;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .settings-section>header{border-bottom:0;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .room-layout-toggle{padding:3px;border:1px solid #343a40!important;box-shadow:none;background:#14171a!important;}
+html[data-appearance=dark] .voyage-ui.continuous-shell :is(.room-layout-toggle,.work-tabs,.station-tabs) button{background:transparent;border-color:transparent;box-shadow:none;color:#b0b6bc;}
+html[data-appearance=dark] .voyage-ui.continuous-shell :is(.room-layout-toggle,.work-tabs,.station-tabs) button:is(.active,[aria-pressed=true]){background:#30363c!important;color:#f3f1eb!important;border-color:transparent!important;box-shadow:none;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .sidebar :is(.main-nav,.sidebar-foot)>button.active{background:#2c3237!important;color:#f0d6ad!important;box-shadow:none;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .sidebar :is(.main-nav,.sidebar-foot)>button.active :is(span,svg){color:#f0d6ad!important;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .watch-filters button[aria-pressed=true]{background:#30363c!important;color:#f3f1eb!important;border-color:#505963!important;box-shadow:none;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .watch-filters button[aria-pressed=true] b{background:transparent;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .watch-filters{box-shadow:none;}
+html[data-appearance=dark] .voyage-ui.continuous-shell :is(.overview-plan,.topbar-captain){background:#a94b32!important;color:#fff7ef!important;border-color:#c66c50!important;}
+html[data-appearance=dark] .voyage-ui.continuous-shell :is(.crew-captain,.settings-section,.specialist-card){border-color:#343a40!important;box-shadow:none;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .crew-captain{background:#1b1e22!important;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .toggle{background:#454d55;border:0;box-shadow:none;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .toggle.on{background:#a94b32;box-shadow:none;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .appearance-toggle[aria-pressed=true]{background:#30363c;border-color:#69737d;box-shadow:none;color:#f3f1eb;}
+html[data-appearance=dark] .voyage-ui.continuous-shell ::selection{background:#695037;color:#fff7ef;}
+html[data-appearance=dark] .voyage-ui.continuous-shell{scrollbar-color:#505963 #171a1d;}
+html[data-appearance=dark] .voyage-ui.continuous-shell :is(button,summary,input,select,textarea,a):focus-visible{outline:2px solid #e5b985!important;outline-offset:3px;}
+html[data-appearance=dark] .voyage-ui.continuous-shell :is(#sunny-main,.crew-page){background:#111315;color:#edece8;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .crew-page .crew-card.specialist-card{background:#1b1e22!important;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .crew-page .crew-card-state:not(.working):not(.approval):not(.input):not(.unknown){background:transparent;border-color:#505963;color:#b9bec3;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .crew-page .projects-search input{background:transparent!important;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .toggle.on{background:#a94b32!important;border-color:transparent!important;box-shadow:none!important;}
+html[data-appearance=dark] .voyage-ui.continuous-shell input[type=range]{accent-color:#d58b64;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .topbar .status-pill{background:transparent;border-color:#343a40;color:#b9bec3;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .brand-icon{background:#2b2926;color:#e5b985;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .crew-captain{border-width:1px;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .brand-mark{background:#2b2926;color:#e5b985;border-color:transparent;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .overview-total{background:#252a2f!important;border-color:#505963!important;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .watch-list .watch-label{background:transparent!important;color:#a6c9ba!important;padding:0;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .watch-list [data-state=attention] .watch-label{color:#e7ac93!important;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .watch-list [data-state=review] .watch-label{color:#e2c18f!important;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .room-layout-toolbar>div{background:#14171a;border-color:#343a40;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .room-layout-toolbar button{background:transparent;border-color:transparent;box-shadow:none;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .room-layout-toolbar button[aria-pressed=true]{background:#30363c;color:#f3f1eb;border-color:transparent;box-shadow:none;}

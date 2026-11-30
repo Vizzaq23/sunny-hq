@@ -10,12 +10,12 @@
   --dashboard-shadow: 0 12px 32px #18243808;
 }
 html[data-appearance=dark] .voyage-ui.continuous-shell {
-  --dashboard-paper: #202733;
-  --dashboard-soft: #181e28;
-  --dashboard-ink: #f1f3f6;
-  --dashboard-muted: #b4bdca;
-  --dashboard-line: #3c4655;
-  --dashboard-accent: #a7bfff;
+  --dashboard-paper: #1b1e22;
+  --dashboard-soft: #111315;
+  --dashboard-ink: #f3f1eb;
+  --dashboard-muted: #b0b6bc;
+  --dashboard-line: #343a40;
+  --dashboard-accent: #e5b985;
   --dashboard-shadow: 0 12px 32px #040f1828;
 }
 .voyage-ui.continuous-shell,
@@ -35,7 +35,7 @@ html[data-appearance=dark] .voyage-ui.continuous-shell {
 .voyage-ui.continuous-shell .harbor-heading h2 { letter-spacing: .02em; }
 
 /* A curved, persistent selection remains legible with motion disabled. */
-.voyage-ui.continuous-shell > .sidebar { background: #202936; border-bottom: 1px solid #3c4655; }
+.voyage-ui.continuous-shell > .sidebar { background: #202936; border-bottom: 1px solid #343a40; }
 .voyage-ui.continuous-shell .sidebar .main-nav { gap: 6px; }
 .voyage-ui.continuous-shell .sidebar .main-nav > button,
 .voyage-ui.continuous-shell .sidebar .nav-more > button { border-radius: 14px; }
@@ -46,7 +46,7 @@ html[data-appearance=dark] .voyage-ui.continuous-shell {
   box-shadow: none;
 }
 .voyage-ui.continuous-shell .sidebar .main-nav > button:not(.active):hover { background: #344155; color: #ffffff; }
-.voyage-ui.continuous-shell .sidebar button:focus-visible { outline: 3px solid #a7bfff; outline-offset: 2px; }
+.voyage-ui.continuous-shell .sidebar button:focus-visible { outline: 3px solid #e5b985; outline-offset: 2px; }
 
 /* Watch reads as crew-owned work, not an undifferentiated activity feed. */
 .voyage-ui.continuous-shell .captain-watch {

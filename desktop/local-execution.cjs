@@ -60,6 +60,8 @@ class LocalExecution{
   const paths=args.paths??[],newPaths=args.newPaths??[];
   if(!Array.isArray(paths)||!Array.isArray(newPaths)||paths.length+newPaths.length<1||paths.length+newPaths.length>6)throw Error('Choose one to six existing or new source files.');
   const selected=[...paths,...newPaths];
+  const readOnlyPaths=route?.readOnlyPaths??[];
+  if(!Array.isArray(readOnlyPaths)||readOnlyPaths.some(p=>typeof p!=='string')||selected.length+readOnlyPaths.length>6||new Set([...selected,...readOnlyPaths].map(p=>p.replaceAll('\\','/').toLowerCase())).size!==selected.length+readOnlyPaths.length)throw Error('Choose distinct bounded read-only evidence paths.');
   if(selected.some(p=>typeof p!=='string')||new Set(selected.map(p=>p.replaceAll('\\','/').toLowerCase())).size!==selected.length)throw Error('Choose distinct source paths.');
   const normalized=selected.map(p=>p.replaceAll('\\','/').toLowerCase());
   if(normalized.some(p=>normalized.some(other=>other.startsWith(p+'/'))))throw Error('A selected file cannot also be a parent directory.');
@@ -70,8 +72,9 @@ class LocalExecution{
   const controller=new AbortController(),active={record,controller};active.finished=new Promise(resolve=>{active.finish=resolve;});this.active=active;
   try{
    record.files=[...paths.map(file=>source(root,file)),...newPaths.map(file=>({path:newFilePath(root,file).path,exists:false,text:'',hash:null}))];
-   const context=JSON.stringify(record.files.map(f=>({path:f.path,exists:f.exists!==false,text:f.text})));
-   if(Buffer.byteLength(context+args.prompt+(route?.context||'')+(profile.instructions||''))>(route?.bugfix?22000:10000))throw Error('Selected source exceeds the local context budget. Choose fewer or smaller files.');
+   const readOnlyFiles=readOnlyPaths.map(file=>source(root,file));
+   const context=JSON.stringify(record.files.map(f=>({path:f.path,exists:f.exists!==false,text:f.text})))+(readOnlyFiles.length?'\nRead-only evidence (not editable):\n'+JSON.stringify(readOnlyFiles):'');
+   if(Buffer.byteLength(context+args.prompt+(route?.context||'')+(profile.instructions||''))>(route?.provider==='codex'?48000:route?.bugfix?22000:10000))throw Error('Selected source exceeds the local context budget. Choose fewer or smaller files.');
    this.hub.state.localCrew.execution=this.records;this.records.push(record);while(this.records.length>20){const index=this.records.findIndex(r=>r!==record&&r.status!=='unknown'&&!this.hub.localPipeline?.retained(r.id)&&!r.pipelineId);if(index<0)throw Error('Local work history is full.');this.records.splice(index,1);}
    await this.save();this.guard(record);
    const format={type:'object',additionalProperties:false,required:['summary','edits'],properties:{summary:{type:'string'},edits:{type:'array',maxItems:6,items:{type:'object',additionalProperties:false,required:['path','before','after'],properties:{path:{type:'string',enum:record.files.map(f=>f.path)},before:{type:'string'},after:{type:'string'}}}}}};
@@ -86,6 +89,7 @@ class LocalExecution{
     if(file.exists===false)edit.kind='create';
     seen.add(edit.path);
    }
+   for(const file of readOnlyFiles)if(source(root,file.path).hash!==file.hash)throw Error('Read-only evidence changed during proposal preparation. Prepare a fresh proposal.');
    record.summary=proposal.summary;record.edits=proposal.edits;record.status=proposal.edits.length?'review':'no-change';await this.save();return record;
   }catch(error){record.status=controller.signal.aborted?'interrupted':'failed';record.error=String(error.message).slice(0,1000);try{await this.save();}catch{}throw error;}
   finally{this.hub.gate.release(record.id);if(this.active===active)this.active=null;active.finish();}

@@ -11,6 +11,20 @@ function fixture(t,{broken=false}={}){
  hub.localExecution=new LocalExecution(hub);hub.localPipeline=new LocalPipeline(hub);const pipeline=hub.localPipeline,args={projectId:'p',objective:'Build a CommonJS sum project.',paths:[],newPaths:['app.cjs','app.test.cjs','package.json'],testPaths:['app.test.cjs']};return {hub,pipeline,args,root,calls};
 }
 const ref=r=>({id:r.id,revision:r.revision});
+
+test('independent test author receives selected source as read-only evidence without write authority',async t=>{
+ const f=fixture(t);fs.writeFileSync(path.join(f.root,'app.cjs'),'exports.sum=(a,b)=>a+b;');
+ const request=f.hub.localCrew.request;let captured;
+ f.hub.localCrew.request=async(route,b)=>{
+  if(route==='chat'&&b.format.properties.edits&&b.messages[0].content.includes('You are usopp')){
+   captured=b;return {done:true,message:{role:'assistant',content:JSON.stringify({summary:'Captured test input',edits:[],modelRequest:null})}};
+  }return request(route,b);
+ };
+ await assert.rejects(f.pipeline.start({...f.args,paths:['app.cjs'],newPaths:['app.test.cjs','package.json']}),/no actionable proposal/);
+ assert.ok(captured.messages[1].content.includes('exports.sum=(a,b)=>a+b;'),'actual source reaches the independent test author');
+ assert.deepEqual(captured.format.properties.edits.items.properties.path.enum,['app.test.cjs']);
+ assert.equal(fs.readFileSync(path.join(f.root,'app.cjs'),'utf8'),'exports.sum=(a,b)=>a+b;');
+});
 test('full-roster pipeline has real handoffs, approved writes/check and explicit acceptance',async t=>{
  const f=fixture(t),r=await f.pipeline.start(f.args);assert.equal(r.stage,'awaiting-apply');assert.deepEqual(fs.readdirSync(f.root),[]);assert.equal(new Set(r.events.map(e=>e.crewId)).size,14);assert.ok(f.calls.find(m=>m[0].content.includes('You are franky'))[1].content.includes('app.test.cjs'));
  await assert.rejects(f.hub.localExecution.apply({id:r.executionId}),/owning/);await assert.rejects(f.pipeline.accept(ref(r)),/review and checks/);

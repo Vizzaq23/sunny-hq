@@ -12,6 +12,24 @@ function fixture(t,options={}){
 }
 const createArgs={crewId:'franky',projectId:'p',prompt:'Create a small project.',paths:[],newPaths:['src/new.cjs']};
 const creation={summary:'Create module.',edits:[{path:'src/new.cjs',before:'',after:'exports.value = 42;\n'}]};
+
+test('pipeline read-only context rejects writes, path escape, overlap and stale evidence',async t=>{
+ for(const mode of ['write','escape','overlap','stale']){
+  const f=fixture(t,{request:async()=>{
+   if(mode==='stale')fs.appendFileSync(path.join(f.root,'test.cjs'),'// changed');
+   return {done:true,message:{role:'assistant',content:JSON.stringify({summary:'proposal',edits:mode==='write'?[{path:'test.cjs',before:'require',after:'changed'}]:[{path:'sum.cjs',before:'a - b',after:'a + b'}]})}};
+  }}),token={};f.hub.localPipeline={token,assertOwner(value){assert.equal(value,token);},retained(){return true;}};
+  const route={provider:'ollama',readOnlyPaths:[mode==='escape'?'../outside.cjs':mode==='overlap'?'sum.cjs':'test.cjs']};
+  await assert.rejects(f.local.prepare({crewId:'franky',projectId:'p',prompt:'fix',paths:['sum.cjs']},token,'pipeline',route),mode==='write'?/exact, unique/:mode==='stale'?/Read-only evidence changed/:mode==='overlap'?/distinct bounded/:/path|outside|relative/i);
+  assert.match(fs.readFileSync(path.join(f.root,'sum.cjs'),'utf8'),/a - b/);
+ }
+});
+
+test('renderer cannot supply pipeline read-only context',async t=>{
+ const f=fixture(t);
+ await assert.rejects(f.local.prepare({...createArgs,readOnlyPaths:['test.cjs']}),/Invalid local execution/);
+ await assert.rejects(f.local.prepare(createArgs,undefined,undefined,{provider:'ollama',readOnlyPaths:['test.cjs']}),/owning pipeline/);
+});
 test('explicit creation has no preparation effects and exclusively creates missing parents after approval',async t=>{
  const f=fixture(t,{proposal:creation}),r=await f.local.prepare(createArgs);
  assert.equal(r.edits[0].kind,'create');assert.equal(r.files[0].hash,null);assert.equal(fs.existsSync(path.join(f.root,'src')),false);

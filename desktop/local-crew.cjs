@@ -42,7 +42,7 @@ function requestOllama(route,body,signal){return new Promise((resolve,reject)=>{
   response.on('end',()=>{if(response.statusCode!==200){reject(Error('Ollama returned HTTP '+response.statusCode+'. Check the local server and model.'));return;}try{resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));}catch{reject(Error('Ollama returned invalid JSON.'));}});
  });
  request.on('error',error=>reject(error.code==='ECONNREFUSED'?Error('Ollama is unavailable. Start it with a downloaded local model, then refresh.'):error));
- request.setTimeout(120000,()=>request.destroy(Error('Local model timed out.')));
+ request.setTimeout(['chat','generate'].includes(route)?240000:120000,()=>request.destroy(Error('Local model timed out.')));
  request.end(payload);
 });}
 

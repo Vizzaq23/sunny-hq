@@ -21,4 +21,14 @@ exports.check=async({js,wait,nav,screenshot,win,state,emit,delay,newConversation
   await screenshot(`water-room-${crew}.png`);
   assert.ok(await js('(()=>{const a=document.querySelector(".crew-station-panel>img").getBoundingClientRect(),b=document.querySelector(".crew-station-panel>.water-surface").getBoundingClientRect();return Math.abs(a.x-b.x)<1&&Math.abs(a.y-b.y)<1&&Math.abs(a.width-b.width)<1&&Math.abs(a.height-b.height)<1;})()'),'room water aligns with artwork');
  }
+ await nav('Home');await wait('document.querySelector(".harbor-water>.water-surface")?.dataset.waterReady==="true"');
+ for(const [width,height,label] of [[1440,1050,'desktop'],[480,850,'phone']]){
+  win.setSize(width,height);await delay(250);
+  await js('document.querySelector(".harbor-scene").scrollIntoView({block:"center",behavior:"instant"})');await delay(200);
+  const harborCrop=async()=>{const r=await js('(()=>{const r=document.querySelector(".harbor-scene").getBoundingClientRect();return {x:Math.round(r.x+4),y:Math.round(r.y+4),width:40,height:30};})()');return (await win.webContents.capturePage(r)).toPNG();};
+  const moving=await harborCrop();await delay(350);assert.notDeepEqual(await harborCrop(),moving,'visible harbor waves animate at '+label);
+  await js('document.querySelector(".harbor-water-toggle").click()');await delay(150);const frozen=await harborCrop();await delay(300);assert.deepEqual(await harborCrop(),frozen,'harbor pause freezes waves at '+label);
+  await screenshot('water-harbor-'+label+'.png');
+  await js('document.querySelector(".harbor-water-toggle").click()');await delay(200);assert.notDeepEqual(await harborCrop(),frozen,'harbor resumes at '+label);
+ }
 };

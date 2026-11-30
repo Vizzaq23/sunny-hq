@@ -17,3 +17,34 @@ Start bug reproduction, inspect/approve the existing `npm run test` command, the
 This is a captain-gated loop, not unattended execution or a general shell agent. Read scope is the selected current files/dependencies, not arbitrary repository search. Existing test source is available to the independent product reviewer; the experiment withholds it from the builder. Model statements do not prove tests ran. Commands execute with the user's OS permissions under the existing command approval, not an OS sandbox. The experimental runner grants those approvals only for its own disposable checkouts and scores the builder's patch/test loop; it does not claim a live UI review or captain acceptance.
 
 The bug builder uses 32K context (capped by live metadata), temperature zero, a 2K answer budget plus the existing 6K reserve where advertised thinking cannot be disabled, and a four-minute inference limit. Exact unique replacements remain limited to one per selected writable file. Input is rejected when it does not fit; oversized source is not silently truncated. Failure excerpts are bounded; full retained check output is available in the receipt. Broader tool-based repository exploration and automatic worktree creation are outside this slice.
+
+
+## Completed evaluation — 2026-11-30
+
+Five existing local models each ran four historical Sunny bugs: recovery-window cleanup (98f1e15), available-crew routing (39aeb84), assignment recall (3ebdd6d), and JSON review citations (0f274e0). The first three repeat prior one-shot calibration; citation handling is new to this benchmark. Each case had a separate disposable historical worktree, hidden reference fix and fixed-test source, current selected implementation/dependency context, real test feedback, temperature zero, 32K context and at most three patch attempts. No manual patch repair, training or cloud inference was used by this experiment.
+
+Observed 0/20 model/bug cases fully fixed. Every model remained at 0/3 on the repeated bugs, matching the previous one-shot result; no improvement in complete fixes was demonstrated.
+
+| Model | Previous one-shot fixes (3 repeated bugs) | Loop fixes (same 3 bugs) | New citation bug | Attempts used | Answer seconds, excluding loading | Generated tokens/s | GPU/CPU placement |
+|---|---:|---:|---:|---:|---:|---:|---|
+| gemma4:12b | 0/3 | 0/3 | 0/1 | 12 | 194.8 | 33.3 | 100% GPU |
+| deepseek-r1:8b | 0/3 | 0/3 | 0/1 | 12 | 1491.8 | 57.3 | 100% GPU |
+| deepseek-coder-v2:16b | 0/3 | 0/3 | 0/1 | 8 | 605.4 (partial timing) | 13.0 | 2%/98% CPU/GPU |
+| qwen2.5-coder:14b | 0/3 | 0/3 | 0/1 | 12 | 157.6 | 24.0 | 100% GPU |
+| qwen2.5-coder:32b | 0/3 | 0/3 | 0/1 | 12 | 726.0 | 4.4 | 46%/54% CPU/GPU |
+
+Totals sum completed answer times excluding model loading; throughput includes generated reasoning. Aborted requests have no completion metrics and are excluded from partial totals. GPU/CPU is reported model placement, not utilization. During 32B inference a separate Sunny Qwen 14B/16K crew session was observed; it was preserved. Shared inference/build/desktop activity confounds timing, so this is not a controlled speed or hardware-purchase comparison.
+
+All four reference controls passed (7/7,13/13,4/4,6/6); pre-fix controls were 6/7,11/13,0/4,5/6. Final test count must match the reference, with every test passing. Gemma and R1 ended at those baselines. DeepSeek Coder had invalid/incomplete proposals and two four-minute transport aborts. Qwen 14B regressed recovery 6/7→5/7 by weakening sender checks and citations 5/6→2/6. Qwen 32B regressed routing 11/13→5/13, including reassignment of a const, and citations 5/6→2/6. These failed patches were only applied in disposable checkouts. Tests/package/read-only dependencies were verified unchanged.
+
+This measures the production LocalExecution builder/check loop and shared repair prompt, not a live accepted UI mission or the independent model reviewer. Prompt/format/context changed from the prior one-shot test, so differences cannot be attributed solely to retries. The product retains per-write/per-command approvals and independent review; test success alone never grants captain acceptance. Benchmark component hashes match the pre-reconciliation b8aefdd package. The final release additionally retains the separately installed dac9928 handoff repair; local bug-mode prompt/options are unchanged, but the experiment was not rerun after reconciliation.
+
+Evidence: C:/Users/Quintin/Documents/Codex/2026-11-29/sunny-bug-loop-evaluation/report.md, controls.json, results.json, edit-audit.json, runtime-identity.json, benchmark-runtime-preserved.json, live-placement.jsonl and per-attempt requests/responses/patches/TAP. The committed scripts/evaluate-local-bug-loop.cjs reproduces the protocol into a fresh evidence directory.
+
+## Validation and installation
+
+Node 24.18.0 / Ollama 0.40.19. Clean npm ci; 106/106 focused checks; production build/typecheck; integrated bug UI with real tests and synthetic model; 22 Watch UI groups; full hidden Electron workflow; exact-package startup; five packaged module hash matches. Initial reconciled startup failed at process launch with cleanup observed; a fresh isolated retry passed. Cause unconfirmed; both receipts retained. Full npm test finished 1947/1948 passing, 1 failure, zero skipped/cancelled. The sole ordered-control bootstrap assertion rejects ./claude-coordinator.cjs and freshly reproduces on unchanged d5aeaf0. Broad tests started during implementation; final focused/build/UI/package checks followed relevant changes. The broad run predates the final dac9928 handoff repair, covered by the final focused run. Full suite is not green.
+
+Packaged source b0475be0cc897627581ca83fc79135fb99472244, build 7cfa4f1789a55148cf84095639283cc06a12aa4142f4fbc14e61fc80ddb34e55 on codex/local-coding-loop-20261129. Retains installed dashboard composition f283bd8 and test-handoff repair dac9928. Selected Start Menu target: C:/Users/Quintin/AppData/Local/Programs/Sunny HQ/versions/0.11.0-bug-loop-b0475be/Sunny HQ.exe. All 251 files hash-verified; SQLite backup integrity OK at C:/Users/Quintin/AppData/Local/Sunny HQ Backups/before-bug-loop-b0475be. Running Sunny was not restarted; finish current crew work, quit from tray and reopen from Start Menu to activate. Saved local model profiles and REA configuration remain unchanged. Primary HEAD, branch, index, status and all eight pre-existing dirty-file hashes remain unchanged. No push or merge.
+
+Rollback: prior rea-builder-dac9928 release remains in the versions directory, and its shortcut is saved in the backup. Preserve/export any new-mode records before using an older reader; do not restore the saved database over current work. This installation changes code selection only and does not silently migrate or reset data.

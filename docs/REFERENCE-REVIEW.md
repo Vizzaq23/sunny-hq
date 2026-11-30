@@ -232,3 +232,5 @@ The main task is to start work, find work needing attention, and review a result
 - Tried [GitHub's agent dashboard](https://github.com/copilot/agents); sign-in blocked inspection. No claim of firsthand dashboard interaction.
 
 Implementation and limitations: [UI simplification audit](ui-simplification-audit-2026-11-30.md). Existing One Piece images, crew identity, review authority and provider contracts are preserved.
+
+Whole-app follow-through: the same observed disclosure pattern now groups Settings, profile setup, news options and project history. The list-first hierarchy also appears in compact project rows, crew thumbnails and mission selection; all ten workspaces open directly to conversation while their One Piece rooms remain available. See the audit coverage matrix for every page and inner panel.

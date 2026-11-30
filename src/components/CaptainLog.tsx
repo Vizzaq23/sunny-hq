@@ -11,6 +11,7 @@ import './captain-log.css';
 type Invoke=<T=unknown>(action:string,args?:unknown)=>Promise<T>;
 const labels:Record<string,string>={DRAFT:'Brief saved — ready to send',RUNNING:'Crew working',WAITING_FOR_REVIEW:'Ready for captain review',NEEDS_USER:'Needs your input',FAILED:'Attempt failed',CANCELLED:'Stopped',BLOCKED:'Blocked',COMPLETE:'Accepted'};
 export function CaptainLog({snapshot,context,onContext,onOpenResult,onRequestChanges,invoke}:{snapshot:Snapshot;context:WorkContext|null;onContext:(context:WorkContext)=>void;onOpenResult:(taskId:string)=>void;onRequestChanges:(missionId:string)=>void;invoke:Invoke}){
+ const [limit,setLimit]=useState(6);
  const [query,setQuery]=useState(''),[filter,setFilter]=useState('all'),[preview,setPreview]=useState<{filePath:string;text:string;sha256:string}>(),[error,setError]=useState('');
  const mission=(snapshot.missions??[]).find(m=>m.id===context?.missionId),attempt=mission?.attempts.find(a=>a.id===context?.attemptId);
  useEffect(()=>{if(mission)requestMissionResultStatus(mission.id);},[mission?.id]);
@@ -29,8 +30,9 @@ export function CaptainLog({snapshot,context,onContext,onOpenResult,onRequestCha
  useEffect(()=>{setPreview(undefined);setError('');},[result?.id,mission?.revision]);
  const inspectFile=async()=>{if(!mission||ref?.kind!=='deliverable')return;try{setPreview(await invoke('mission:previewDeliverable',{missionId:mission.id,revision:mission.revision,artifactId:ref.artifactId}));}catch(e){setError(e instanceof Error?e.message:String(e));}};
  const openMission=()=>{if(mission&&context)onContext({...context,surface:'deck',taskId:undefined});};
+ const matching=entries.filter(entry=>(filter==='all'||filter===entry.phase)&&(!query||`${entry.title} ${snapshot.projects.find(p=>p.id===entry.projectId)?.name??''}`.toLowerCase().includes(query.toLowerCase())));
  return <aside className="captain-log" aria-label="Captain log">
-  <header><span className="eyebrow">Aboard the Sunny</span><h2>Captain's log</h2></header>
+  <header><h2>Captain's log</h2></header>
   <DiagnosticTimeline snapshot={snapshot} projectId={context?.projectId} taskId={context?.taskId} missionId={context?.missionId} onOpenMission={id=>{const m=snapshot.missions?.find(m=>m.id===id);if(m)onContext({projectId:m.projectId,missionId:m.id,runId:m.runId,attemptId:m.activeAttemptId,surface:'deck',returnTo:{view:'ship',projectId:m.projectId,missionId:m.id}});}} onOpenTask={onOpenResult} invoke={invoke}/>
   {unavailable?<p className="captain-unavailable" role="alert">{unavailable}</p>:null}
   {mission?<section className="captain-current" data-mission-id={mission.id} data-attempt-id={attempt?.id}>
@@ -49,7 +51,7 @@ export function CaptainLog({snapshot,context,onContext,onOpenResult,onRequestCha
   </section>:task?<section className="captain-current"><small>Conversation · {snapshot.projects.find(p=>p.id===task.projectId)?.name??'Project unavailable'}</small><h3>{task.title}</h3><p className="captain-log-status" role="status">{task.crewId} · {task.status}</p><p>A conversation turn is reviewed in its thread.</p><button className="captain-open-result" disabled={Boolean(unavailable)} onClick={()=>onOpenResult(task.id)}>Open conversation</button></section>:<p className="captain-empty">Save a mission brief to set your course, or open a conversation below.</p>}
   {error?<p role="alert">{error}</p>:null}
   <section className="captain-queue"><label>Search work<input aria-label="Search captain log" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Title or project"/></label><label>Show<select aria-label="Filter captain log" value={filter} onChange={e=>setFilter(e.target.value)}>{['all','attention','active','review','accepted','conversation'].map(value=><option key={value} value={value}>{value==='all'?'All work':value.charAt(0).toUpperCase()+value.slice(1)}</option>)}</select></label>
-   <div className="captain-work-list">{entries.filter(entry=>(filter==='all'||filter===entry.phase)&&(!query||`${entry.title} ${snapshot.projects.find(p=>p.id===entry.projectId)?.name??''}`.toLowerCase().includes(query.toLowerCase()))).map(entry=><button className="work-entry" data-id={entry.id} data-kind={entry.kind} data-phase={entry.phase} key={`${entry.kind}:${entry.id}`} onClick={()=>{if(entry.kind==='conversation')onOpenResult(entry.id);else onContext({projectId:entry.projectId,runId:entry.mission.runId,missionId:entry.id,attemptId:entry.mission.activeAttemptId,surface:'deck',returnTo:{view:'ship',projectId:entry.projectId,missionId:entry.id}});}}><b>{entry.title}</b><span>{entry.kind==='conversation'?'Conversation':entry.phase==='review'?'Ready for review':entry.phase==='accepted'?'Accepted':entry.phase}</span></button>)}</div>
-  </section>
+   <div className="captain-work-list">{matching.slice(0,limit).map(entry=><button className="work-entry" data-id={entry.id} data-kind={entry.kind} data-phase={entry.phase} key={`${entry.kind}:${entry.id}`} onClick={()=>{if(entry.kind==='conversation')onOpenResult(entry.id);else onContext({projectId:entry.projectId,runId:entry.mission.runId,missionId:entry.id,attemptId:entry.mission.activeAttemptId,surface:'deck',returnTo:{view:'ship',projectId:entry.projectId,missionId:entry.id}});}}><b>{entry.title}</b><span>{entry.kind==='conversation'?'Conversation':entry.phase==='review'?'Ready for review':entry.phase==='accepted'?'Accepted':entry.phase}</span></button>)}</div>
+  {matching.length>limit?<button onClick={()=>setLimit(value=>value+6)}>Show more work ({matching.length-limit})</button>:null}</section>
  </aside>;
 }

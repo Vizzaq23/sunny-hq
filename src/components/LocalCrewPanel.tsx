@@ -37,21 +37,21 @@ export function LocalCrewPanel({initialProjectId,crewId,name,snapshot,invoke}:{i
  const otherSkills=skills.filter(skill=>!primarySkills.includes(skill));
  return <div className="local-crew-panel">
   <h4>{name} · {specialty.role}</h4>
-  <p>{specialty.useWhen}</p><p className="local-specialty-output"><b>What to expect:</b> {specialty.deliverable}</p>
-  <small>Ask locally for advice, or open Work on files locally to review and approve real edits and checks.</small>
+  <p>{specialty.useWhen}</p><details className="local-role-details"><summary>Expected result</summary><p>{specialty.deliverable}</p></details>
+  <small>Chat gives advice. File changes require your review.</small>
   <label>Project<select aria-label="Specialist project" disabled={sending} value={projectId} onChange={e=>setProjectId(e.target.value)}><option value="" disabled>Choose a project</option>{snapshot.projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
   <details open={!profile?.model||dirty}>
    <summary>Model and skills{profile?.model?` · ${profile.model}`:''}</summary>
-   <p>Start Ollama on this computer with a downloaded model. Sunny connects to port 11434 and never downloads a model or falls back to cloud.</p>
+   <p>Choose a downloaded Ollama model. Sunny does not download models or fall back to cloud.</p>
    <button disabled={busy||active} onClick={()=>void perform(async()=>{const found=await invoke<{name:string;size:number}[]>('localCrew:models',{});setModels(found);setNotice(found.length?`${found.length} local model(s) found.`:'No downloaded local models found. Add one in Ollama, then refresh.');})}>Refresh local models</button>
    <label>Local model<select aria-label="Local model" value={model} disabled={busy||active} onChange={e=>setModel(e.target.value)}><option value="">Choose an installed model</option>{model&&!models.some(m=>m.name===model)?<option value={model}>{model} (saved; refresh to check)</option>:null}{models.map(m=><option key={m.name} value={m.name}>{m.name} · {(m.size/1024**3).toFixed(1)} GB</option>)}</select></label>
-   <fieldset disabled={busy||active}><legend>Skills · {selected.length} of four selected</legend>{primarySkills.map(renderSkill)}<details className="local-other-skills"><summary>Other skills</summary>{otherSkills.map(renderSkill)}</details></fieldset>
+   <details className="local-skill-settings"><summary>Skills · {selected.length} selected</summary><fieldset disabled={busy||active}><legend>Choose up to four skills</legend>{primarySkills.map(renderSkill)}<details className="local-other-skills"><summary>Other skills</summary>{otherSkills.map(renderSkill)}</details></fieldset></details>
    <button disabled={busy||active} onClick={()=>{setSelected([...specialty.skills]);setNotice('Recommended skills selected. Your personal instructions are unchanged. Save local setup to apply.');}}>Use {name}’s recommended skills</button>
    <label>Your personal instructions<textarea aria-label="Personal instructions" maxLength={4000} value={instructions} disabled={busy||active} onChange={e=>setInstructions(e.target.value)} placeholder="Tell me your preferred level of detail, working style and constraints."/></label>
    <small>These preferences belong to {name} across local projects. Save project-specific conventions as lessons below.</small>
    <button disabled={busy||active||!model||!selected.length} onClick={()=>void perform(async()=>{const saved=await invoke<{instructions?:string}>('localCrew:configure',{crewId,model,skills:selected,instructions});setInstructions(saved.instructions??'');setNotice('Model and skills saved for '+name+'.');})}>Save local setup</button>
   </details>
-  <p className="local-crew-state" role="status">{session?.status==='working'?'Preparing a local reply…':session?.status==='finished'?'Reply ready · advice only':session?.status==='interrupted'?'Reply interrupted':session?.status==='failed'?'Reply failed':profile?.model?'Ready for a local conversation.':'Choose a local model to start.'} {snapshot.growth?.enabled===false?'Memory learning and recall are off.':'Saved project lessons guide future replies. Past answers stay in the journal.'}</p>
+  <p className="local-crew-state" role="status">{session?.status==='working'?'Preparing a local reply…':session?.status==='finished'?'Reply ready · advice only':session?.status==='interrupted'?'Reply interrupted':session?.status==='failed'?'Reply failed':profile?.model?'Ready for a local conversation.':'Choose a local model to start.'} {snapshot.growth?.enabled===false?'Memory learning and recall are off.':'Project memory is on.'}</p>
   {otherRun?<div className="local-crew-busy"><p role="status">{CREW_BY_ID.get(otherRun.crewId)?.name??otherRun.crewId} is using the local model for {snapshot.projects.find(p=>p.id===otherRun.projectId)?.name??'another project'}.</p><button disabled={busy} onClick={()=>void perform(async()=>{await invoke('localCrew:stop',otherRun);setNotice('Stopped the other local reply.');})}>Stop other local reply</button></div>:null}
   {council||reporter?<p className="local-crew-busy" role="status">{council?'A crew council is working.':'Morgans is preparing a bulletin.'} Close this profile and open Luffy to watch or stop it before starting another local reply.</p>:null}
   {session?.error?<p role="alert" className="journal-error">{session.error}</p>:null}

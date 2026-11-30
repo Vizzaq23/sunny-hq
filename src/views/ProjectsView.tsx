@@ -11,7 +11,7 @@ export function ProjectsView({projects,tasks,onImport,onOpen,onRemove,onCaptain}
   const visible=projects.filter(project=>[project.name,project.path,project.category].join(' ').toLocaleLowerCase().includes(search));
   return <div className="page projects-page">
     <header className="projects-heading">
-      <div><span className="eyebrow">Your cargo hold</span><h2>Your projects</h2><p>Choose a project to start work.</p></div>
+      <div><h2>Your projects</h2><p>Choose a project to start work.</p></div>
       <button className="primary-button" onClick={onImport}><FolderPlus size={18}/> Add project</button>
     </header>
     {projects.length>0?<>
@@ -27,7 +27,7 @@ export function ProjectsView({projects,tasks,onImport,onOpen,onRemove,onCaptain}
         return <article className="project-card" key={project.id}>
           <div className="project-identity"><span className="project-folder"><Folder size={23} aria-hidden="true"/></span><span className="project-category">{project.category||'Local project'}</span></div>
           <h3>{project.name}</h3>
-          <div className="project-activity"><span className={`project-activity-label ${attention?'attention':working?'working':''}`}>{attention?`${attention} need${attention===1?'s':''} attention`:working?`${working} working`:latest?'Saved activity':'Fresh start'}</span><p title={latest?.title}>{latest?.title||'Your next idea starts here.'}</p></div>
+          <div className="project-activity"><span className={`project-activity-label ${attention?'attention':working?'working':''}`}>{attention?`${attention} need${attention===1?'s':''} attention`:working?`${working} working`:latest?'Saved activity':'No work yet'}</span>{latest?<p title={latest.title}>{latest.title}</p>:null}</div>
           <div className="project-actions"><button className="project-captain" onClick={()=>onCaptain(project.id)} aria-label={`Talk to Luffy about ${project.name}`}>Talk to Luffy <ArrowRight size={16}/></button><button className="project-workbench" onClick={()=>onOpen(project.id)} aria-label={`Open ${project.name} workbench`}>Workbench</button></div>
           <details className="project-details"><summary>Folder & options</summary><p>{project.path}</p><button className="ghost-button danger" onClick={()=>{if(window.confirm(`Remove “${project.name}” from Sunny? The folder and its files stay on your computer.`))onRemove(project.id);}}>Remove from Sunny</button></details>
         </article>;

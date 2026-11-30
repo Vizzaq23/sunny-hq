@@ -16,7 +16,7 @@ export function VoyageBar({snapshot,context,onSelect,onOpen,invoke}:{snapshot:Sn
  const task=projection?.taskId?snapshot.tasks.find(t=>t.id===projection.taskId&&t.projectId===context?.projectId):undefined;
  const show=(next:'brief'|'review'|'handoffs')=>{opener.current=document.activeElement as HTMLElement;setPanel(next);dialog.current?.showModal();};
  const close=()=>dialog.current?.close();
- if(!context&&!(snapshot.missions??[]).length)return null;
+ if(!context?.missionId&&!(snapshot.missions??[]).length)return null;
  return <section className="voyage-bar" aria-label="Current voyage">
   <label>Mission<select aria-label="Selected voyage mission" value={mission?.id??''} onChange={event=>{const next=snapshot.missions?.find(m=>m.id===event.target.value);if(next)onSelect({projectId:next.projectId,missionId:next.id,runId:next.runId,attemptId:next.activeAttemptId,surface:'deck',returnTo:{view:'missions',projectId:next.projectId,missionId:next.id}});}}>
    <option value="" disabled>{context?.missionId?'Selected mission unavailable':'Choose a mission'}</option>

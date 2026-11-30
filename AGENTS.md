@@ -53,3 +53,5 @@ Use the existing Sunny/Chopper style anchors, original or appropriately licensed
 ## Definition of done
 
 The requested behavior or artifact exists; relevant tests/build pass or exact unresolved failures are reported; evidence covers the requirement rather than a convenient subset; full diff is reviewed; security and persistence boundaries remain intact; docs and visual references are updated; no speculative integrations or secrets were added; branch, commits and uncommitted work are reported. Never call a completed provider turn a completed mission without acceptance evidence.
+
+For a whole-app UI simplification, inspect every top-level page and its dialogs, workspaces and expanded panels. Simplify the actual task flow and controls; a dashboard or shared-header pass alone does not satisfy that scope.

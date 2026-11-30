@@ -1,7 +1,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-async function check({js,wait,fill,select,nav,screenshot,win,localFixture}){
+async function check({js,wait,fill,select,nav,screenshot,win,localFixture,reload}){
  const hub=localFixture.hub,root=hub.project('studio').path;
  fs.writeFileSync(path.join(root,'bug.cjs'),'exports.sum=(a,b)=>a-b;');
+ fs.writeFileSync(path.join(root,'bug-helper.cjs'),'exports.zero=0;');
  fs.writeFileSync(path.join(root,'bug.test.cjs'),"require('node:test')('addition',()=>require('node:assert/strict').equal(require('./bug.cjs').sum(2,3),5));");
  fs.writeFileSync(path.join(root,'package.json'),JSON.stringify({scripts:{test:'node --test --test-reporter=tap bug.test.cjs'}}));
  const request=hub.localCrew.request;
@@ -19,10 +20,12 @@ async function check({js,wait,fill,select,nav,screenshot,win,localFixture}){
  await wait('document.querySelector(`[aria-label="Fix an existing bug"]`).checked');
  assert.equal(await js('document.querySelector(`[aria-label="Pipeline provider policy"]`).disabled'),true);
  assert.equal(await js('document.querySelector(`[aria-label="Pipeline new files"]`).disabled'),true);
- await fill('[aria-label="Pipeline existing files"]','bug.cjs\nbug.test.cjs\npackage.json');await fill('[aria-label="Pipeline test files"]','bug.test.cjs');
+ await fill('[aria-label="Pipeline existing files"]','bug.cjs\nbug-helper.cjs\nbug.test.cjs\npackage.json');await fill('[aria-label="Pipeline test files"]','bug.test.cjs');await fill('[aria-label="Bug loop dependencies"]','bug-helper.cjs');
  await button('Start bug reproduction');await wait('document.querySelector(".pipeline-result")?.dataset.stage==="awaiting-check"');
  assert.match(fs.readFileSync(path.join(root,'bug.cjs'),'utf8'),/a-b/);
  await js('document.querySelector(".pipeline-result").scrollIntoView({block:"start"})');await screenshot('bug-loop-baseline.png');
+ await reload();await nav('Home');await select('[aria-label="Luffy project"]','studio');await wait('document.querySelector(".pipeline-result")?.dataset.stage==="awaiting-check"');
+ assert.equal(await js('document.querySelector(`[aria-label="Fix an existing bug"]`).checked'),true);assert.equal(await js('document.querySelector(`[aria-label="Bug loop dependencies"]`).value'),'bug-helper.cjs');
  await button('Review and run baseline test');await wait('document.querySelector(".pipeline-result")?.dataset.stage==="needs-repair"');
  await button('Diagnose failure and prepare first patch');await wait('document.querySelector(".pipeline-result")?.dataset.stage==="awaiting-apply"');
  assert.match(fs.readFileSync(path.join(root,'bug.cjs'),'utf8'),/a-b/);assert.ok(await js('document.querySelector(".pipeline-meta").textContent.includes("1/3")'));

@@ -30,7 +30,7 @@ async function codexReply(hub,{messages,format,signal,onModel,model},factory=()=
   signal.throwIfAborted();return {done:true,message:{role:'assistant',content}};
  }finally{signal.removeEventListener('abort',cancel);chat.cancel();fs.rmSync(root,{recursive:true,force:true});}
 }
-async function generate(hub,{crewId,provider='ollama',model:selectedModel,messages,format,signal,onModel=async()=>{},maxOutput=2048}){
+async function generate(hub,{crewId,provider='ollama',model:selectedModel,messages,format,signal,onModel=async()=>{},maxOutput=2048,contextLimit=16384}){
  if(!['ollama','codex','claude'].includes(provider))throw Error('Unsupported pipeline provider.');
  if(Buffer.byteLength(JSON.stringify(messages))>24000)throw Error('Pipeline evidence exceeds its bounded input budget.');
  if(provider==='claude')return require('./claude-coordinator.cjs').generate({crewId,model:selectedModel,messages,format,signal,onModel,maxOutput});
@@ -38,7 +38,7 @@ async function generate(hub,{crewId,provider='ollama',model:selectedModel,messag
  const crew=hub.localCrew,model=selectedModel||crew.profile(crewId).model;
  if(!(await crew.models(signal)).some(m=>m.name===model))throw Error('Configure a downloaded model for '+crewId);
  const info=await crew.request('show',{model},signal);if(info?.remote_host||info?.remote_model||info?.details?.format!=='gguf')throw Error('Verified local GGUF model required.');
- const settings=localModelOptions(info,{maxOutput});
+ const settings=localModelOptions(info,{maxOutput,contextLimit});
  assertLocalInput(messages,settings,24000);
  signal.throwIfAborted();await onModel({provider,model});signal.throwIfAborted();
  return crew.request('chat',{model,stream:false,format,...settings,messages,keep_alive:'5m'},signal);

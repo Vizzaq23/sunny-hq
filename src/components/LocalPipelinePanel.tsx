@@ -15,6 +15,8 @@ export function LocalPipelinePanel({projectId,objective,snapshot,invoke,beforeSt
  const {paths,newPaths,tests}=inputs,routingPolicy=inputs.policy;
  const edit=(changes:Partial<PipelineInputs>)=>draft.edit({text:JSON.stringify({...inputs,...changes})});
  const setPaths=(paths:string)=>edit({paths}),setNewPaths=(newPaths:string)=>edit({newPaths}),setTests=(tests:string)=>edit({tests}),setRoutingPolicy=(policy:PipelineInputs['policy'])=>edit({policy});
+ const [bugSetup,setBugSetup]=useState({projectId,enabled:false,context:''});
+ const configuredBugMode=bugSetup.projectId===projectId&&bugSetup.enabled;
  const [claudeProject,setClaudeProject]=useState<string|null>(null);
  const useClaude=routingPolicy==='hybrid'&&claudeProject===projectId;
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -24,21 +26,25 @@ export function LocalPipelinePanel({projectId,objective,snapshot,invoke,beforeSt
  const unavailable=!snapshot.projects.some(project=>project.id===projectId);
  const contributions=r?.participation?pipelineContributions(r):[];
  const pending=r&&!['accepted','failed','interrupted','needs-user'].includes(r.stage);const running=r&&!waiting.has(r.stage),ref=r?{id:r.id,revision:r.revision}:{};
+ const bugMode=pending?r?.mode==='bugfix-v1':configuredBugMode;
  const lines=(s:string)=>s.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
  const action=async(name:string,args:unknown=ref)=>{setBusy(true);setError('');try{if(historical||unavailable||recovery||recordId&&!r)throw Error('This saved run is not available for actions.');if(name==='start'){if(inputError)throw Error(inputError);await beforeStart?.();await draft.save();}await invoke('localPipeline:'+name,args);if(name==='start')setClaudeProject(null);}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}};
  const status=r?pipelineStatus(r):null;
  return <details className="local-execution-panel pipeline-workflow" open><summary>Build and test with the crew</summary>
-  {!inspectOnly?<><p>Luffy gives all 15 characters meaningful responsibilities, with each crewmate’s own personality. He coordinates independent tests, implementation, review, concrete specialist briefs and reporting. You approve file changes and the test command, then accept the result.</p>
-  <label>Who powers the crew?<select aria-label="Pipeline provider policy" value={pending?(r.routingPolicy??'local'):routingPolicy} onChange={e=>{setClaudeProject(null);setRoutingPolicy(e.target.value as 'local'|'hybrid');}} disabled={busy||Boolean(pending)}><option value="hybrid">Luffy decides · Ollama + Codex when needed</option><option value="local">Luffy decides · Ollama only</option></select></label>
-  <p>{(pending?(r.routingPolicy??'local'):routingPolicy)==='hybrid'?'Codex may receive the request, selected source and crew handoffs through your signed-in account. Each turn shows its provider and model; file and command approvals remain in Sunny.':'Requests and selected source stay with downloaded Ollama models. Unavailable local models stop the run.'}</p>
-  {routingPolicy==='hybrid'&&!pending?<label className="pipeline-coordinator"><input type="checkbox" checked={useClaude} disabled={busy} onChange={e=>setClaudeProject(e.target.checked?projectId:null)}/> Use Claude as Luffy for this run</label>:null}
-  {useClaude&&!pending?<p>Starting this run sends the brief and crew evidence to the configured Anthropic API account for billed coordinator calls. Workers use the available Codex and Ollama models.</p>:null}
-  <details><summary>How model choices work</summary><p>Luffy chooses each starting model. Crewmates can request a change with a specific reason; Luffy must approve. Maximum one request per character and three per run. No automatic provider-error retries or purchases.</p></details>
+  {!inspectOnly?<>{!bugMode?<p>Luffy gives all 15 characters meaningful responsibilities, with each crewmate’s own personality. He coordinates independent tests, implementation, review, concrete specialist briefs and reporting. You approve file changes and the test command, then accept the result.</p>:null}
+  <label><input type="checkbox" aria-label="Fix an existing bug" checked={bugMode} disabled={busy||Boolean(pending)} onChange={e=>setBugSetup({projectId,enabled:e.target.checked,context:bugSetup.projectId===projectId?bugSetup.context:''})}/> Fix an existing bug with local models</label>
+  {bugMode?<p>Franky reads the current source and real failures; Zoro reviews each patch. First approve a baseline test. Up to three patch attempts preserve existing tests and package commands. Select an isolated project checkout for experiments. You approve each write and test run.</p>:null}
+  <label>Who powers the crew?<select aria-label="Pipeline provider policy" value={bugMode?'local':pending?(r.routingPolicy??'local'):routingPolicy} onChange={e=>{setClaudeProject(null);setRoutingPolicy(e.target.value as 'local'|'hybrid');}} disabled={bugMode||busy||Boolean(pending)}><option value="hybrid">Luffy decides · Ollama + Codex when needed</option><option value="local">Luffy decides · Ollama only</option></select></label>
+  <p>{!bugMode&&(pending?(r.routingPolicy??'local'):routingPolicy)==='hybrid'?'Codex may receive the request, selected source and crew handoffs through your signed-in account. Each turn shows its provider and model; file and command approvals remain in Sunny.':'Requests and selected source stay with downloaded Ollama models. Unavailable local models stop the run.'}</p>
+  {!bugMode&&routingPolicy==='hybrid'&&!pending?<label className="pipeline-coordinator"><input type="checkbox" checked={useClaude} disabled={busy} onChange={e=>setClaudeProject(e.target.checked?projectId:null)}/> Use Claude as Luffy for this run</label>:null}
+  {!bugMode&&useClaude&&!pending?<p>Starting this run sends the brief and crew evidence to the configured Anthropic API account for billed coordinator calls. Workers use the available Codex and Ollama models.</p>:null}
+  {!bugMode?<details><summary>How model choices work</summary><p>Luffy chooses each starting model. Crewmates can request a change with a specific reason; Luffy must approve. Maximum one request per character and three per run. No automatic provider-error retries or purchases.</p></details>:<p>Uses Franky’s configured local model for patches, Zoro’s for review, and Luffy’s for the final summary. Change bindings in Crew → Local profile.</p>}
   <p>Uses your request above (up to 1,200 characters). Select three to six files, including package.json and a separate test file. Keep the project small; each handoff has a bounded context.</p>
   <div className="pipeline-setup"><label>Existing files<textarea aria-label="Pipeline existing files" value={paths} onChange={e=>setPaths(e.target.value)} disabled={busy||Boolean(running)} maxLength={6000}/></label>
-  <label>New files<textarea aria-label="Pipeline new files" value={newPaths} onChange={e=>setNewPaths(e.target.value)} disabled={busy||Boolean(running)} maxLength={6000} placeholder={'app.cjs\napp.test.cjs\npackage.json'}/></label>
+  <label>New files<textarea aria-label="Pipeline new files" value={newPaths} onChange={e=>setNewPaths(e.target.value)} disabled={bugMode||busy||Boolean(running)} maxLength={6000} placeholder={'app.cjs\napp.test.cjs\npackage.json'}/></label>
   <label>Independent test files · subset of the files above<textarea aria-label="Pipeline test files" value={tests} onChange={e=>setTests(e.target.value)} disabled={busy||Boolean(running)} maxLength={6000} placeholder="app.test.cjs"/></label></div>
-  <button className="pipeline-primary" disabled={busy||Boolean(pending)||Boolean(inputError)||Boolean(draft.error)||!projectId||!objective.trim()||objective.length>1200||!tests.trim()} onClick={()=>void action('start',{projectId,objective,paths:lines(paths),newPaths:lines(newPaths),testPaths:lines(tests),routingPolicy,...(useClaude?{coordinator:'claude'}:{})})}>Start build and test</button>
+  {bugMode?<label>Read-only dependency files · subset of existing files<textarea aria-label="Bug loop dependencies" value={bugSetup.context} disabled={busy||Boolean(pending)} onChange={e=>setBugSetup({...bugSetup,context:e.target.value})} maxLength={6000}/></label>:null}
+  <button className="pipeline-primary" disabled={busy||Boolean(pending)||Boolean(inputError)||Boolean(draft.error)||!projectId||!objective.trim()||objective.length>1200||!tests.trim()} onClick={()=>void action('start',bugMode?{projectId,objective,paths:lines(paths),testPaths:lines(tests),contextPaths:lines(bugSetup.context),mode:'bugfix-v1'}:{projectId,objective,paths:lines(paths),newPaths:lines(newPaths),testPaths:lines(tests),routingPolicy,...(useClaude?{coordinator:'claude'}:{})})}>{bugMode?'Start bug reproduction':'Start build and test'}</button>
   </>:null}
   {recordId&&!r?<p role="alert">This crew run is unavailable. Your selected run has not been replaced.</p>:null}
   {historical?<p role="status">Historical run · inspect its saved evidence. Actions are available only on the current run.</p>:null}
@@ -47,7 +53,7 @@ export function LocalPipelinePanel({projectId,objective,snapshot,invoke,beforeSt
   {running&&!historical&&!unavailable?<button onClick={()=>void invoke('localPipeline:stop',ref).catch(e=>setError(String(e)))}>Stop pipeline</button>:null}
   {r&&status?<section className="pipeline-result" aria-label="Crew pipeline result" data-pipeline-id={r.id} data-stage={r.stage}>
    <div className="pipeline-status" data-tone={status.tone} role="status"><h3>{status.label}</h3><p>{status.next}</p></div>
-   <p>{r.objective}</p><div className="pipeline-meta"><span>{r.routingPolicy==='hybrid'?'Ollama + Codex when needed':'Ollama only'}</span><span>Repair attempts {r.repairs}/2</span></div>
+   <p>{r.objective}</p><div className="pipeline-meta"><span>{r.routingPolicy==='hybrid'?'Ollama + Codex when needed':'Ollama only'}</span><span>{r.mode==='bugfix-v1'?'Patch attempts':'Repair attempts'} {r.repairs}/{r.mode==='bugfix-v1'?3:2}</span></div>
    {r.pendingProvider&&running?<p>{pipelineCrewName(r.pendingProvider.crewId)} · {r.pendingProvider.provider} · {r.pendingProvider.model} — {r.pendingProvider.reason}</p>:null}
    {r.error?<p className="pipeline-error" role="alert">{r.error}</p>:null}
    <section className="pipeline-evidence" aria-label="Files and verification">
@@ -58,8 +64,8 @@ export function LocalPipelinePanel({projectId,objective,snapshot,invoke,beforeSt
     <div className="pipeline-actions">
      {!historical&&!unavailable&&!recovery?<>
      {r.stage==='awaiting-apply'&&execution?<button className="pipeline-primary" disabled={busy} onClick={()=>void action('apply')}>Approve pipeline file changes</button>:null}
-     {r.stage==='awaiting-check'?<button className="pipeline-primary" disabled={busy} onClick={()=>void action('check')}>Review and run pipeline tests</button>:null}
-     {r.stage==='needs-repair'?<button className="pipeline-primary" disabled={busy} onClick={()=>void action('repair')}>Prepare repair · preserve independent tests</button>:null}
+     {r.stage==='awaiting-check'?<button className="pipeline-primary" disabled={busy} onClick={()=>void action('check')}>{r.mode==='bugfix-v1'&&r.executionId===r.baselineExecutionId?'Review and run baseline test':'Review and run pipeline tests'}</button>:null}
+     {r.stage==='needs-repair'?<button className="pipeline-primary" disabled={busy} onClick={()=>void action('repair')}>{r.mode==='bugfix-v1'&&r.repairs===0?'Diagnose failure and prepare first patch':'Prepare repair · preserve independent tests'}</button>:null}
      {r.stage==='awaiting-acceptance'?<button className="pipeline-primary" disabled={busy} onClick={()=>void action('accept')}>Accept this crew result</button>:null}
      {['awaiting-apply','awaiting-check','needs-repair','awaiting-acceptance','needs-user'].includes(r.stage)?<button disabled={busy} onClick={()=>void action('cancel')}>Cancel pipeline · keep files</button>:null}
      </>:null}

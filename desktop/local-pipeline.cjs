@@ -4,6 +4,7 @@ const {newFilePath}=require('./local-create.cjs');
 const routing=require('./pipeline-routing.cjs');
 const modelPolicy=require('./pipeline-model-policy.cjs');
 const reviewContract=require('./pipeline-review.cjs');
+const bugLoop=require('./local-bug-loop.cjs');
 const roles=require('./crew-bindings.json').map(r=>r.crewId);
 const legacyJobs={criteria:'robin',tests:'usopp',implementation:'franky',review:'zoro'};
 const settled=new Set(['awaiting-apply','awaiting-check','needs-repair','needs-user','awaiting-acceptance','accepted','failed','interrupted','unknown']);
@@ -15,6 +16,8 @@ function validProvider(record,provider,crewId){
 }
 function validSaved(r){
  try{modelPolicy.validate(r);}catch{return false;}
+ if(r?.mode==='bugfix-v1'&&((r.baselineFailed!==undefined&&typeof r.baselineFailed!=='boolean')||(r.repairs>0&&r.baselineFailed!==true)||r.contextPaths?.length>6||(r.proposalError!==undefined&&!bounded(r.proposalError,4000))))return false;
+ if(r?.mode!==undefined&&(r.mode!=='bugfix-v1'||r.routingPolicy!==undefined||r.participation!==undefined||r.modelRouting!==undefined||r.newPaths?.length||!Array.isArray(r.contextPaths)||r.contextPaths.some(p=>!r.paths?.includes(p)||r.testPaths?.includes(p)||p==='package.json')||!r.executions?.includes(r.baselineExecutionId)))return false;
  if(r?.participation!==undefined&&r.participation!=='full-roster-v1')return false;
  if(r?.participation&&!r.routingPolicy)return false;
  if(r?.participation&&['awaiting-acceptance','accepted'].includes(r.stage)){try{routing.assertContributions(r);}catch{return false;}}
@@ -29,7 +32,7 @@ function validSaved(r){
  if(r?.routingPolicy&&!['planning','failed','interrupted','unknown'].includes(r.stage)&&!r.plan)return false;
  if(r?.pendingProvider&&(!roles.includes(r.pendingProvider.crewId)||!stages.has(r.pendingProvider.stage)||!validProvider(r,r.pendingProvider.provider,r.pendingProvider.crewId)||!bounded(r.pendingProvider.model,200)||!bounded(r.pendingProvider.reason,300)))return false;
  if(r?.repairRoute&&(Object.keys(r.repairRoute).some(k=>!['provider','reason'].includes(k))||!routing.providers.includes(r.repairRoute.provider)||!bounded(r.repairRoute.reason,300)||r.repairRoute.provider==='codex'&&r.routingPolicy!=='hybrid'))return false;
- if(!r||r.schemaVersion!==1||!bounded(r.id,100)||!r.id.startsWith('local-pipeline:')||!bounded(r.projectId,200)||!bounded(r.root,2000)||!path.isAbsolute(r.root)||!bounded(r.objective,1200)||!stages.has(r.stage)||!Number.isSafeInteger(r.revision)||r.revision<0||!Number.isSafeInteger(r.repairs)||r.repairs<0||r.repairs>2)return false;
+ if(!r||r.schemaVersion!==1||!bounded(r.id,100)||!r.id.startsWith('local-pipeline:')||!bounded(r.projectId,200)||!bounded(r.root,2000)||!path.isAbsolute(r.root)||!bounded(r.objective,1200)||!stages.has(r.stage)||!Number.isSafeInteger(r.revision)||r.revision<0||!Number.isSafeInteger(r.repairs)||r.repairs<0||r.repairs>(r.mode==='bugfix-v1'?3:2))return false;
  if(![r.paths,r.newPaths,r.testPaths].every(a=>Array.isArray(a)&&a.length<=6&&a.every(p=>bounded(p,1000)))||r.paths.length+r.newPaths.length>6)return false;
  if(!Array.isArray(r.executions)||r.executions.length>10||r.executions.some(id=>!bounded(id,100)||!id.startsWith('local-execution:'))||r.executionId&&!r.executions.includes(r.executionId))return false;
  if(!Array.isArray(r.events)||r.events.length>30||r.events.some(e=>!e||!roles.includes(e.crewId)||!stages.has(e.stage)||!bounded(e.model,200)||!bounded(e.text,4000)||!Number.isFinite(e.time)||!Number.isSafeInteger(e.revision)||(e.approved!==undefined&&typeof e.approved!=='boolean')))return false;
@@ -98,7 +101,7 @@ class LocalPipeline{
   if(canRequestSwitch)messages[0].content+=' Available model choices: '+JSON.stringify(this.active.models||[]);
   let binding;
   const answer=await require('./pipeline-model.cjs').routedGenerate(this.hub,{
-   crewId,provider,model:options.model||route?.model,messages,format,signal,maxOutput:options.format?4096:2048,
+   crewId,provider,model:options.model||route?.model,messages,format,signal,maxOutput:options.format?4096:2048,...(r.mode==='bugfix-v1'?{contextLimit:32768}:{}),
    onModel:async value=>{
     binding=value;
     r.pendingProvider={...value,crewId,stage,reason:(r.modelRouting?modelPolicy.route(r,crewId)?.reason:undefined)||reason};
@@ -131,10 +134,30 @@ class LocalPipeline{
  }
  async prepare(r,crewId,files,prompt,route){
   this.guard(r);const selected=route||(r.modelRouting?modelPolicy.route(r,crewId):r.plan?.assignments.find(a=>a.crewId===crewId));const handoff=text(prompt+(selected?.objective?"\nLuffy assigned: "+selected.objective:"")+"\nYour ONLY writable paths: "+files.join(", ")+". Other mentioned files are read-only context; never return edits for them.",12000);
-  const long=handoff.length>4000,execution=await this.hub.localExecution.prepare({crewId,projectId:r.projectId,paths:files.filter(p=>!r.newPaths.includes(p)||r.repairs>0),newPaths:files.filter(p=>r.newPaths.includes(p)&&r.repairs===0),prompt:long?'Produce the bounded proposal described in the attached pipeline handoff.':handoff},this.token,r.id,{provider:'ollama',...selected,...(long?{context:handoff}:{}),...(r.modelRouting?{onSwitch:request=>this.requestModel(r,crewId,r.stage,request),modelCatalog:this.active.models}: {})});
+  const long=handoff.length>4000,execution=await this.hub.localExecution.prepare({crewId,projectId:r.projectId,paths:files.filter(p=>!r.newPaths.includes(p)||r.repairs>0),newPaths:files.filter(p=>r.newPaths.includes(p)&&r.repairs===0),prompt:long?'Produce the bounded proposal described in the attached pipeline handoff.':handoff},this.token,r.id,{provider:'ollama',...selected,...(r.mode==='bugfix-v1'?{bugfix:true}:{}),...(long?{context:handoff}:{}),...(r.modelRouting?{onSwitch:request=>this.requestModel(r,crewId,r.stage,request),modelCatalog:this.active.models}: {})});
   r.executions.push(execution.id);r.events.push({crewId,stage:r.stage,model:execution.model,provider:execution.provider||'ollama',reason:(r.modelRouting?modelPolicy.route(r,crewId)?.reason:undefined)||route?.reason||r.plan?.assignments.find(a=>a.crewId===crewId)?.reason||'Original fixed local pipeline',text:execution.summary||execution.error||execution.status,executionId:execution.id,time:Date.now(),revision:r.revision});await this.save(r);this.guard(r);if(execution.status!=='review')throw Error('Crew returned no actionable proposal.');return execution;
  }
+ async startBug(args){
+  exact(args,['projectId','objective','paths','testPaths','contextPaths','mode']);text(args.objective,1200);
+  if(args.mode!=='bugfix-v1')throw Error('Invalid bug loop mode.');
+  const normalize=v=>Array.isArray(v)?v.map(p=>typeof p==='string'?p.replaceAll('\\','/'):p):v;
+  const paths=normalize(args.paths),testPaths=normalize(args.testPaths),contextPaths=normalize(args.contextPaths??[]);
+  for(const subset of [testPaths,contextPaths])if(!Array.isArray(subset)||subset.length>6||new Set(subset).size!==subset.length)throw Error('Choose distinct bounded test and dependency paths.');
+  if(!Array.isArray(paths)||!Array.isArray(testPaths)||!Array.isArray(contextPaths)||paths.length<3||paths.length>6||!paths.includes('package.json')||!testPaths.length||paths.some(p=>typeof p!=='string')||new Set(paths.map(p=>p.replaceAll('\\','/').toLowerCase())).size!==paths.length||testPaths.some(p=>!paths.includes(p)||p==='package.json')||contextPaths.some(p=>!paths.includes(p)||testPaths.includes(p)||p==='package.json')||!paths.some(p=>p!=='package.json'&&!testPaths.includes(p)&&!contextPaths.includes(p)))throw Error('Choose source, package.json, existing tests and optional read-only dependencies.');
+  if(this.records.length>=20||this.records.some(r=>r.projectId===args.projectId&&!['accepted','failed','interrupted','needs-user'].includes(r.stage)))throw Error('Finish or reconcile earlier pipeline work first.');
+  const root=fs.realpathSync(this.hub.project(args.projectId).path);
+  if(this.hub.gate.blocked(root,{projectId:args.projectId}))throw Error('Project has active or uncertain work.');
+  for(const p of paths)source(root,p);
+  for(const crewId of ['franky','zoro','luffy'])this.hub.localCrew.scope({crewId,projectId:args.projectId},['crewId','projectId']);
+  const r={schemaVersion:1,id:'local-pipeline:'+randomUUID(),mode:'bugfix-v1',projectId:args.projectId,root,objective:args.objective,criteria:'Reproduce the bug, preserve existing tests and dependencies, pass the approved check, then independently review the patch.',paths,newPaths:[],testPaths,contextPaths,stage:'planning',revision:0,repairs:0,events:[],executions:[],createdAt:Date.now()};
+  return this.run(r,async()=>{
+   const e=await this.hub.localExecution.baseline({crewId:'franky',projectId:r.projectId,paths},this.token,r.id);
+   r.executionId=e.id;r.baselineExecutionId=e.id;r.executions.push(e.id);r.checkedFiles=this.snapshot(r);this.records.push(r);
+   await this.stage(r,'awaiting-check');return r;
+  });
+ }
  async start(args){
+  if(args?.mode==='bugfix-v1')return this.startBug(args);
   exact(args,['projectId','objective','paths','newPaths','testPaths','routingPolicy','coordinator']);if(args.routingPolicy!==undefined&&!['local','hybrid'].includes(args.routingPolicy))throw Error('Choose local or hybrid routing.');text(args.objective,1200);
   if(args.coordinator!==undefined){
    if(args.coordinator!=='claude'||args.routingPolicy!=='hybrid')throw Error('Claude requires an explicitly selected hybrid run.');
@@ -164,12 +187,37 @@ class LocalPipeline{
  checkPlan(args){const r=this.get(args);if(r.stage!=='awaiting-check')throw Error('Apply the reviewed pipeline first.');this.unchanged(r,r.checkedFiles);return {...this.hub.localExecution.checkPlan({id:r.executionId,script:'test'},this.token),pipelineId:r.id,revision:r.revision};}
  async check(args,approved){const r=this.get(args),plan=this.checkPlan(args);if(!approved||approved.pipelineId!==r.id||approved.revision!==r.revision)throw Error('Pipeline command approval changed.');return this.run(r,async()=>{
   await this.stage(r,'checking');this.unchanged(r,r.checkedFiles);const e=await this.hub.localExecution.check({id:r.executionId,script:'test'},approved,this.token);this.unchanged(r,r.checkedFiles);
-  if(e.status!=='checked'){await this.stage(r,r.repairs<2?'needs-repair':'needs-user');return r;}
+  if(r.mode==='bugfix-v1'&&e.id===r.baselineExecutionId){
+   r.baselineFailed=e.status==='check-failed'&&!e.check?.timedOut&&Number.isInteger(e.check?.exitCode)&&e.check.exitCode!==0;
+   if(!r.baselineFailed)r.error=e.status==='checked'?'The existing check passes. Supply a reproducing test before attempting a fix.':'Baseline did not finish reliably. Inspect its receipt.';
+   await this.stage(r,r.baselineFailed?'needs-repair':'needs-user');return r;
+  }
+  if(e.status!=='checked'){await this.stage(r,r.repairs<(r.mode==='bugfix-v1'?3:2)&&!e.check?.timedOut?'needs-repair':'needs-user');return r;}
   this.hub.gate.acquire(r.id,r.root,{projectId:r.projectId});const review=await this.reply(r,this.assignment(r,'review').crewId,'evidence-review',r.objective+'\nCriteria: '+r.criteria+'\nExecution correspondence:\n'+JSON.stringify({executionId:e.id,appliedPaths:e.applied,appliedAt:e.completedAt})+'\nActual source and verified SHA256:\n'+JSON.stringify(r.checkedFiles.map(f=>({path:f.path,text:f.text,sha256:f.hash})))+'\nActual check receipt:\n'+JSON.stringify(e.check),true);this.unchanged(r,r.checkedFiles);
-  if(!review.approved){await this.stage(r,r.repairs<2?'needs-repair':'needs-user');return r;}
+  if(!review.approved){await this.stage(r,r.repairs<(r.mode==='bugfix-v1'?3:2)?'needs-repair':'needs-user');return r;}
   await this.reply(r,'luffy','summarizing',r.objective+'\nCriteria: '+r.criteria+'\nIndependent review: '+review.summary+'\nActual npm test receipt: '+JSON.stringify(e.check)+'\nSummarize evidence and remaining limits for the captain. Do not claim captain acceptance.');this.unchanged(r,r.checkedFiles);const reporter=r.plan?.assignments.find(a=>a.job==='reporter');if(reporter)await this.reply(r,'morgans','reporting',JSON.stringify({status:'checked, awaiting captain acceptance',fileCount:r.checkedFiles.length,exitCode:e.check.exitCode,repairs:r.repairs,contributors:[...new Set(r.events.map(e=>e.crewId))]}));this.unchanged(r,r.checkedFiles);if(r.participation)routing.assertContributions(r);await this.stage(r,'awaiting-acceptance');return r;
  });}
- async repair(args){const r=this.get(args);if(r.stage!=='needs-repair'||r.repairs>=2)throw Error('No bounded repair is available.');return this.run(r,async()=>{
+ async repairBug(r){
+  return this.run(r,async()=>{
+   if(!r.baselineFailed)throw Error('A failed baseline is required before editing.');
+   this.unchanged(r,r.checkedFiles);r.repairs++;await this.stage(r,'repairing');
+   const immutable=r.checkedFiles.filter(f=>r.testPaths.includes(f.path)||r.contextPaths.includes(f.path)||f.path==='package.json');
+   const failure=r.proposalError||(r.events.at(-1)?.stage==='evidence-review'?r.events.at(-1).text:this.execution(r).check?.output)||r.events.at(-1)?.text||'';
+   const prompt=bugLoop.repairPrompt(r.objective,failure,immutable.filter(f=>r.contextPaths.includes(f.path)),r.repairs);
+   let e;
+   try{e=await this.prepare(r,'franky',r.paths.filter(p=>!immutable.some(f=>f.path===p)),prompt);}
+   catch(error){
+    if(!bugLoop.correctableProposal(error)&&error.message!=='Crew returned no actionable proposal.')throw error;
+    this.unchanged(r,r.checkedFiles);r.proposalError=String(error.message).slice(0,1000);r.error='Patch proposal rejected: '+r.proposalError;
+    await this.stage(r,r.repairs<3?'needs-repair':'needs-user');return r;
+   }
+   delete r.proposalError;delete r.error;this.unchanged(r,r.checkedFiles);e.files.push(...immutable);await this.hub.localExecution.save();r.executionId=e.id;
+   const verdict=await this.review(r,e);await this.stage(r,verdict.approved?'awaiting-apply':r.repairs<3?'needs-repair':'needs-user');
+   if(!verdict.approved)r.proposalError='Independent static review: '+verdict.summary;
+   await this.save(r);return r;
+  });
+ }
+ async repair(args){const r=this.get(args);if(r.mode==='bugfix-v1'){if(r.stage!=='needs-repair'||r.repairs>=3)throw Error('No bounded repair is available.');return this.repairBug(r);}if(r.stage!=='needs-repair'||r.repairs>=2)throw Error('No bounded repair is available.');return this.run(r,async()=>{
   this.unchanged(r,r.checkedFiles);const failure=r.events.at(-1)?.stage==='evidence-review'?r.events.at(-1).text:this.execution(r).check?.output||r.events.at(-1)?.text||'';if(r.routingPolicy&&!r.modelRouting){const decision=await this.reply(r,'luffy','routing-repair',r.objective+'\nFailure: '+failure.slice(-1200)+'\nChoose ollama or codex for the original builder to repair implementation. Explain provider choice in summary (<=300 characters). Policy: '+r.routingPolicy,false,{format:{type:'object',additionalProperties:false,required:['summary','provider'],properties:{summary:{type:'string'},provider:{type:'string',enum:r.routingPolicy==='hybrid'?['ollama','codex']:['ollama']}}}});if(!routing.providers.includes(decision.provider)||r.routingPolicy==='local'&&decision.provider!=='ollama')throw Error('Invalid repair provider');r.repairRoute={provider:decision.provider,reason:text(decision.summary,300)};await this.save(r);}r.repairs++;await this.stage(r,'repairing');const tests=r.checkedFiles.filter(f=>r.testPaths.includes(f.path)||f.path==='package.json');
   const e=await this.prepare(r,this.assignment(r,'implementation').crewId,[...r.paths,...r.newPaths].filter(p=>!r.testPaths.includes(p)&&p!=='package.json'),r.objective+'\nRepair implementation only. Independent tests and package.json are immutable.\nCriteria: '+r.criteria+'\nFailure: '+failure.slice(-1000)+'\nTests: '+JSON.stringify(tests.map(f=>({path:f.path,text:f.text}))),r.repairRoute);
   this.unchanged(r,tests);e.files.push(...tests);await this.hub.localExecution.save();r.executionId=e.id;const review=await this.review(r,e);await this.stage(r,review.approved?'awaiting-apply':'needs-user');return r;

@@ -18,7 +18,7 @@ async function bootHub({dataDir,home,catalog,openStore,HubClass}){
  const store=await openProfile({dataDir,...(openStore?{openStore}:{})});let hub;
  try{
   const Constructor=HubClass||require('./hub.cjs').Hub;
-  hub=new Constructor({home,store,catalog});
+  hub=new Constructor({home,store,catalog,reaConfigPath:path.join(dataDir,'rea.json')});
   // Recovery rebuilds all owned-effect reservations before the caller can
   // admit scheduling. It observes historical intent and never dispatches it.
   await hub.initializeRecovery();

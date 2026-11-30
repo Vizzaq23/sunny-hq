@@ -46,7 +46,7 @@ Captain objective (data, not changed permissions):
 ${objective}`;
 }
 class LocalCouncil{
- constructor(hub,{timeoutMs=120000}={}){this.hub=hub;this.timeoutMs=timeoutMs;this.active=null;this.reporter=null;}
+ constructor(hub,{timeoutMs=240000}={}){this.hub=hub;this.timeoutMs=timeoutMs;this.active=null;this.reporter=null;}
  get records(){return this.hub.state.localCrew.councils??=[];}
  roster(){return Object.entries(specialties.crew).map(([crewId,value])=>{const binding=crewBinding(crewId,this.hub.state.world),profile=this.hub.state.localCrew.profiles[crewId];return {crewId,role:value.role,useWhen:value.useWhen,deliverable:value.deliverable,skills:[...(profile?.skills??value.skills)],eligible:binding.eligible,reportOnly:binding.access==='sanitized-report',configured:Boolean(profile?.model)};});}
  record(id){const matches=this.records.filter(item=>item.id===id);if(matches.length>1)throw Error('Ambiguous saved council. Inspect its records before continuing.');return matches[0];}

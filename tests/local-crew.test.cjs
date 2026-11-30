@@ -17,7 +17,7 @@ test('only Luffy routing requests JSON output; normal advice retains free text',
  await f.local.contribute('luffy','p','Return a JSON council plan.',signal,'plan');
  await f.local.contribute('luffy','p','Summarize the actual reports.',signal);
  const [plan,advice]=f.calls.filter(call=>call.route==='chat').map(call=>call.body);
- assert.equal(plan.format.type,'object');assert.equal(plan.format.properties.assignments.maxItems,3);assert.ok(!plan.format.properties.assignments.items.properties.crewId.enum.includes('morgans'));assert.equal(plan.options.temperature,0);assert.equal(advice.format,undefined);assert.equal(advice.options.temperature,undefined);
+ assert.equal(plan.format.type,'object');assert.equal(plan.format.properties.assignments.maxItems,3);assert.ok(!plan.format.properties.assignments.items.properties.crewId.enum.includes('morgans'));assert.equal(plan.options.temperature,0);assert.equal(advice.format,undefined);assert.equal(advice.options.temperature,0);
  await assert.rejects(f.local.contribute('franky','p','Plan.',signal,'plan'),/Invalid local contribution mode/);
  await assert.rejects(f.local.contribute('luffy','p','Plan.',signal,'tools'),/Invalid local contribution mode/);
 });
@@ -56,6 +56,18 @@ test('missing or unsupported thinking controls retain the server default',async(
   }});
   await f.local.ask({...scope,prompt:'Review.'});
  }
+});
+test('mandatory reasoning receives reserved tokens through chat and council without storing reasoning',async()=>{
+ const f=await fixture({request:async(route,body)=>{
+  if(route==='tags')return {models:[{name:'fixture:local',size:1,details:{format:'gguf'}}]};
+  if(route==='show')return {details:{format:'gguf'},capabilities:['completion','thinking']};
+  assert.equal(body.options.num_predict,8192);assert.equal(body.options.temperature,0);assert.ok(!Object.hasOwn(body,'think'));
+  return {done:true,message:{role:'assistant',content:'Proposed bounded change; tests have not been run.',thinking:'PRIVATE_REASONING_FIXTURE'}};
+ }});
+ await f.local.ask({...scope,prompt:'Review the supplied boundary.'});
+ await f.local.contribute('franky','p','Review the supplied boundary.',new AbortController().signal);
+ assert.ok(!JSON.stringify(f.saved()).includes('PRIVATE_REASONING_FIXTURE'));
+ assert.equal(f.calls.filter(call=>call.route==='chat').length,2);
 });
 async function fixture(options={}){
  const calls=[],growth=new Growth();let saved;

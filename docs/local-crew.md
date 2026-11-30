@@ -1,5 +1,9 @@
 # Local crew and Luffy conversations
 
+## Bounded local inference — 2026-11-29
+
+Chat, council and pipeline requests share capability-based settings in `local-model-options.cjs`: temperature zero, answer-only mode when explicitly supported, and a bounded reasoning reserve otherwise. Complete input must fit alongside output; oversized conversations fail before inference. Chat and each council reply allow up to four minutes and remain cancellable. These settings do not qualify a model for a role. See the [real Sunny regression comparison and release status](local-model-evaluation-2026-11-29.md).
+
 ## Approved local edits and checks — 2026-11-11
 
 Crew profiles now include **Work on files locally · Ollama**: select existing source files, prepare a local-model proposal, approve exact replacements, then approve an existing project check script. This path uses Ollama without Codex. It is separate from advisory chat and does not enable automatic supervised crew missions. See [local execution](local-execution.md) for bounds, command authority, recovery and verification. Source implementation does not imply an older installed package has this feature.

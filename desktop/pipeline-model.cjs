@@ -1,6 +1,7 @@
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {CrewChat,discussionConfig}=require('./crew-chat.cjs');
 const {selectExecution}=require('./model-routing.cjs');
+const {localModelOptions,assertLocalInput}=require('./local-model-options.cjs');
 async function catalog(hub,policy,signal){
  const local=await hub.localCrew.models(signal).catch(e=>{signal.throwIfAborted();return [];});
  const result=local.map(m=>({provider:'ollama',model:m.name,description:['Downloaded local model',m.details?.family,m.details?.parameter_size,m.details?.quantization_level].filter(Boolean).join(' ').slice(0,150)}));
@@ -37,10 +38,10 @@ async function generate(hub,{crewId,provider='ollama',model:selectedModel,messag
  const crew=hub.localCrew,model=selectedModel||crew.profile(crewId).model;
  if(!(await crew.models(signal)).some(m=>m.name===model))throw Error('Configure a downloaded model for '+crewId);
  const info=await crew.request('show',{model},signal);if(info?.remote_host||info?.remote_model||info?.details?.format!=='gguf')throw Error('Verified local GGUF model required.');
- const contexts=Object.entries(info.model_info||{}).filter(([k,v])=>k.endsWith('.context_length')&&Number.isSafeInteger(v)&&v>0).map(([,v])=>v),contextTokens=Math.min(16384,...contexts);
- if(Buffer.byteLength(JSON.stringify(messages))+maxOutput+512>contextTokens)throw Error('Pipeline evidence exceeds local context budget. Use a smaller project or select Codex.');
+ const settings=localModelOptions(info,{maxOutput});
+ assertLocalInput(messages,settings,24000);
  signal.throwIfAborted();await onModel({provider,model});signal.throwIfAborted();
- return crew.request('chat',{model,stream:false,format,...(info.thinking?.values?.includes(false)?{think:false}:{}),messages,options:{num_ctx:contextTokens,num_predict:maxOutput,temperature:0},keep_alive:'5m'},signal);
+ return crew.request('chat',{model,stream:false,format,...settings,messages,keep_alive:'5m'},signal);
 }
 async function routedGenerate(hub,options,onSwitch){
  if(!onSwitch)return module.exports.generate(hub,options);

@@ -297,7 +297,8 @@ app.whenReady().then(async()=>{
   }finally{await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[]});win.webContents.debugger.detach();state.settings.reducedMotion=true;emit();}
   await js('document.documentElement.dataset.appearance="dark"');
   await js('document.querySelector(".home-bento").scrollIntoView({block:"start",behavior:"instant"})');
-  assert.equal(await js('getComputedStyle(document.querySelector(".home-bento-card")).backgroundColor'),'rgb(23, 43, 66)','Bento honors Sunny dark appearance');
+  assert.equal(await js('getComputedStyle(document.querySelector(".home-bento-plan")).backgroundColor'),'rgb(25, 75, 80)','Luffy shortcut retains its sea-teal emphasis');
+  assert.equal(await js('getComputedStyle(document.querySelector(".home-bento-project")).backgroundColor'),'rgb(22, 46, 56)','Secondary Bento honors Sunny dark appearance');
   await screenshot('bento-dark.png');
   await js(`document.documentElement.dataset.appearance=${JSON.stringify(bentoAppearance)}`);
 

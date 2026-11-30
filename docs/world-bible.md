@@ -206,3 +206,7 @@ The handoff panel projects retained M5 records in a separate explicitly recorded
 ## Crew work watch — 2026-11-17
 
 Home keeps Captain's Watch outside the captain desk disclosure, beneath the existing harbor. Codex tasks, mission reviews and local/hybrid build pipelines share searchable project/status filters. Selecting a pipeline opens its recorded changes, checks, crew contributions and existing approval controls in a dedicated inspector. Keyboard focus enters that inspector and returns to the selected row; missing or historical runs remain explicitly unavailable/read-only. The ship artwork, sprite geometry and animation contracts are unchanged. See [evidence and limits](evidence/agent-desktop-2026-11-17.md).
+
+## Dashboard reference refinement — 2026-11-29
+
+Home separates the harbor, portrait-led Captain's Watch and existing Aceternity shortcuts with warmer layered surfaces, larger work titles and rounded room selection. Watch cards derive their owner and text status from the same authoritative projection; a portrait is not evidence of a running provider. Desktop cards stack on narrow screens. Existing routes, focus return, approvals, motion preferences, ship/room geometry and sprite atlases remain unchanged. [Reference and evidence](evidence/dashboard-reference-2026-11-29.md).

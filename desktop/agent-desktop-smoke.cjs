@@ -106,5 +106,27 @@ exports.check=async({js,wait,select,fill,click,nav,screenshot,win,state,emit})=>
  }
  checks.push('navigation-logbook-shortcuts-and-run-motion','run-arrives-once-across-snapshots','both-reduced-motion-settings-and-focus');
  assert.equal(current.stage,'preparing-implementation');assert.equal(other.stage,'awaiting-acceptance');assert.equal(other.acceptance,undefined);
+ // Reference refresh: verify the real populated cards, both palettes and phone widths.
+ await select('[aria-label="Watch project"]','');
+ await fill('[aria-label="Search crew work"]','');
+ for(const appearance of ['light','dark']){
+  await js(`document.documentElement.dataset.appearance=${JSON.stringify(appearance)}`);
+  win.setSize(1440,1050);await wait('innerWidth>1000');
+  await frame('reference-watch-'+appearance+'.png');
+  assert.equal(await js('document.querySelectorAll(".watch-owner").length'),3);
+  const labelContrast=await js(`(()=>{const el=document.querySelector('[data-state="attention"] .watch-label'),s=getComputedStyle(el);const luminance=c=>{const rgb=c.match(/[\\d.]+/g).slice(0,3).map(Number).map(n=>{n/=255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4});return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722};const a=luminance(s.color),b=luminance(s.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)})()`);
+  assert.ok(labelContrast>=4.5,appearance+' attention label contrast '+labelContrast);
+  await js('document.querySelector(".home-bento").scrollIntoView({block:"start",behavior:"instant"})');
+  await screenshot('reference-shortcuts-'+appearance+'.png');
+  await nav('Projects');await screenshot('reference-projects-'+appearance+'.png');
+  await nav('Home');
+ }
+ for(const width of [768,390,320]){
+  win.setSize(width,1000);await wait(`innerWidth<=${width}`);
+  await frame('reference-watch-'+width+'.png');
+  assert.equal(await js('Array.from(document.querySelectorAll(".watch-open")).every(el=>el.getBoundingClientRect().height>=44)'),true,'touch targets at '+width);
+ }
+ win.setSize(1440,1050);await wait('innerWidth>1000');
+ checks.push('reference-watch-both-palettes','attention-label-contrast','reference-watch-320-390-768-layout','watch-touch-targets');
  return {passed:true,syntheticTransport:true,liveProviderProof:false,checks};
 };

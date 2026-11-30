@@ -81,8 +81,7 @@ Configuration changes need no Sunny restart, but apply to new investigations.
 This feature branch is not installed into the daily application. To review it
 locally, launch this checkout with `SUNNY_DATA_DIR` set to a new absolute profile
 directory and Electron's `--crew-development` argument; do not point a candidate
-at the daily profile. No merge, package installation or deployment is part of this
-change.
+at the daily profile. Package installation and deployment are separate from merging this change.
 
 ## Verification
 
@@ -135,3 +134,34 @@ failure. Baseline durability timeouts differ from the initial candidate's
 persistence errors and do not establish identical causes. The original full
 suite was interrupted for the regression fix; no clean final full-suite pass
 is claimed. Logs and screenshots are retained in the worktree and task outputs.
+
+### Merge reconciliation — 2026-11-29
+
+Rebased by cherry-pick onto remote default `codex/sunny-hq` at `1f96366`.
+Preserved upstream dark-mode controls and workflow fixtures. Restricted dynamic
+tools even when REA is disabled; captains may retain delegation and optional
+read-only assignment paging, never inherited delivery/write tools.
+
+Verification on the reconciled source:
+- 91 focused REA, Hub, captain, approval, projection and persistence tests passed.
+- 8 upstream crew-delegation and ship-log tests passed (99 total).
+- `npm run build` passed (TypeScript and Vite; chunk-size warning only).
+- Full hidden `desktop/workflow-smoke.cjs` passed, exit 0. Its receipt explicitly
+  records syntheticTransport=true and liveProviderProof=false. An initial launch
+  lacked a receipt; a supervised attempt exposed Settings placement interfering
+  with crew navigation. Restoring REA after Codex fixed it; the complete rerun passed.
+
+The later full-suite investigation on the original REA candidate covered all 191
+files across an interrupted prefix and continuation: 1,746 named results, 1,732
+passed, 7 failed, 7 timed out/cancelled, zero skipped. Of the 14 unsuccessful cases,
+13 reproduced their failure type on unchanged baseline `05cc5cf`; the remaining
+runtime-acceptance case passed in isolation on both (343.2 s baseline, 344.7 s
+candidate). A hung worker required supervised cleanup. This is neither a clean
+uninterrupted full-suite pass nor a controlled performance comparison. No further
+confirmed REA regression remained. The complete broad suite was not repeated for
+this merge; intervening upstream backend source was unchanged. The new checks
+above cover the restriction fix and upstream fixture/UI reconciliation.
+
+The earlier real Codex-to-REA smoke remains historical live-provider evidence;
+no fresh live-provider run is claimed for this merge. The user authorized merging
+on November 29. Application installation and deployment remain separate actions.

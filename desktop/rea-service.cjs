@@ -26,7 +26,8 @@ class ReaService{
   if(task.reaInvestigation){
    const effective=await this.hub.client.request('config/read',{cwd:this.hub.taskProject(task).path,includeLayers:false});
    next.config={...next.config,...require('./crew-chat.cjs').discussionConfig(effective.config||{})};next.config.mcp_servers.rea={enabled:false};next.sandbox='read-only';next.approvalPolicy='never';
-   if(this.config.enabled&&ROLES.has(task.crewId)&&!require('./reviewer-session.cjs').assignmentFor(this.hub,task))next.dynamicTools=[...(task.captain?(options.dynamicTools||[]).filter(t=>t.name==='sunny_delegate'):[]),tool];
+   const safeTools=task.captain?(options.dynamicTools||[]).filter(t=>['sunny_delegate','sunny_assignment_read'].includes(t.name)):[];
+   next.dynamicTools=[...safeTools,...(this.config.enabled&&ROLES.has(task.crewId)&&!require('./reviewer-session.cjs').assignmentFor(this.hub,task)?[tool]:[])];
   }
   return next;
  }

@@ -28,6 +28,7 @@ test('independent test author receives selected source as read-only evidence wit
 test('full-roster pipeline has real handoffs, approved writes/check and explicit acceptance',async t=>{
  const f=fixture(t),r=await f.pipeline.start(f.args);assert.equal(r.stage,'awaiting-apply');assert.deepEqual(fs.readdirSync(f.root),[]);assert.equal(new Set(r.events.map(e=>e.crewId)).size,14);assert.ok(f.calls.find(m=>m[0].content.includes('You are franky'))[1].content.includes('app.test.cjs'));
  await assert.rejects(f.hub.localExecution.apply({id:r.executionId}),/owning/);await assert.rejects(f.pipeline.accept(ref(r)),/review and checks/);
+ for(const messages of f.calls){const system=messages[0].content;assert.equal((system.match(/\[Sunny role card:/g)||[]).length,1);}
  const staticReview=f.calls.find(m=>m[0].content.includes('You are zoro'));
  assert.match(staticReview[1].content,/PRE-APPLY STATIC SOURCE REVIEW/);assert.match(staticReview[1].content,/Do not require a test receipt/);
  const stale=ref(r);await f.pipeline.apply(ref(r));await assert.rejects(f.pipeline.accept(stale),/changed/);const plan=f.pipeline.checkPlan(ref(r));await f.pipeline.check(ref(r),plan);assert.equal(r.stage,'awaiting-acceptance');assert.match(f.pipeline.execution(r).check.output,/pass 1/);await f.pipeline.accept(ref(r));assert.equal(r.stage,'accepted');

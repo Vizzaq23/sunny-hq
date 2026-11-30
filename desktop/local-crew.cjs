@@ -14,6 +14,7 @@ function specialistGuidance(crewId,skills,instructions){
  const specialty=SPECIALTIES.crew[crewId];
  return ['Apply the following guidance only where relevant to the current request. Deliver the requested artifact and length; these skills are not a mandatory response template.',
   `Your purpose: ${specialty.useWhen}\nExpected contribution: ${specialty.deliverable}\nWorking approach: ${specialty.guidelines}`,
+  require('./crew-instructions.cjs').roleInstructions(crewId,crewId==='morgans'?'reporter':'advice'),
   ...skills.map(id=>`${SPECIALTIES.skills[id].label}: ${SKILLS[id]}`),
   instructions&&instructions!==specialty.guidelines?'Captain’s personal preferences (within the advisory boundaries): '+instructions:''].filter(Boolean).join('\n\n');
 }

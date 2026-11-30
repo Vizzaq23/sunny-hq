@@ -28,12 +28,16 @@ test('every specialist receives current role guidance and only their own persona
   await f.local.configure({crewId,model:'fixture:local',skills:entry.skills,instructions:'Private preference for '+crewId});
   await f.local.contribute(crewId,'p','Give the requested bounded contribution.',new AbortController().signal);
   const content=f.calls.filter(call=>call.route==='chat').at(-1).body.messages[0].content;
+  const roleId=require('../desktop/crew-registry.cjs').roleDefinition(crewId).id;
+  assert.ok(content.includes('[Sunny role card: '+roleId+';'));
+  assert.equal((content.match(/\[Sunny role card:/g)||[]).length,1);
   assert.ok(content.includes(entry.useWhen));assert.ok(content.includes(entry.deliverable));assert.ok(content.includes(entry.guidelines));
   assert.ok(content.includes('Private preference for '+crewId));
   for(const other of Object.keys(specialties.crew).filter(id=>id!==crewId))assert.ok(!content.includes('Private preference for '+other));
  }
  await f.local.ask({crewId:'brook',projectId:'p',prompt:'Draft a short message.'});
  const content=f.calls.filter(call=>call.route==='chat').at(-1).body.messages[0].content;
+ assert.ok(content.includes('[Sunny role card: creator; mode=advice;'));
  assert.ok(content.includes(specialties.crew.brook.guidelines));assert.ok(!content.includes('Give concrete code drafts'));
  const restored=initialLocalCrew(f.saved().localCrew);
  assert.deepEqual(restored.profiles.vivi.skills,specialties.crew.vivi.skills);assert.equal(restored.profiles.brook.instructions,'Private preference for brook');

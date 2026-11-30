@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "desktop": "electron .",
-    "build": "tsc --noEmit && vite build && node scripts/write-build-info.cjs",
+    "build": "node scripts/compile-crew-instructions.cjs --check && tsc --noEmit && vite build && node scripts/write-build-info.cjs",
     "test": "node --test --test-concurrency=1 --test-reporter=tap tests/*.test.cjs",
     "validate:windows": "node scripts/validate-windows.cjs",
     "validate:approval-replay": "node scripts/replay-pending-approval.cjs",

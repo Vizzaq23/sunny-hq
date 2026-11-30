@@ -1,3 +1,5 @@
+import {CaptainOverview,ProjectPorts} from '../components/CaptainOverview';
+import type {WatchLane} from '../captainWatch';
 import {HomeBento} from '../components/HomeBento';
 import {LocalCaptainPanel} from '../components/LocalCaptainPanel';
 import {LocalPipelinePanel} from '../components/LocalPipelinePanel';
@@ -24,6 +26,7 @@ export function HomeView({world,onCaptainProject,captainProjectId,launchPending,
  const [projectId,setProjectId]=useState(()=>{try{return sessionStorage.getItem('sunny:last-project')??snapshot.projects[0]?.id??'';}catch{return snapshot.projects[0]?.id??'';}});
  const selectedProject=snapshot.projects.find(project=>project.id===projectId);
  const [inspectedPipeline,setInspectedPipeline]=useState<{projectId:string;id:string}|null>(null);
+ const [watchRequest,setWatchRequest]=useState<{lane:WatchLane|'all';sequence:number}>();
  const inspector=useRef<HTMLHeadingElement>(null),watch=useRef<HTMLDivElement>(null);
  const returnFocus=useRef<HTMLElement|null>(null),returnWatchId=useRef<string|null>(null);
  useEffect(()=>{if(inspectedPipeline)inspector.current?.focus();else if(returnFocus.current){if(returnFocus.current.isConnected)returnFocus.current.focus();else {const row=Array.from(watch.current?.querySelectorAll<HTMLElement>('[data-watch-id]')??[]).find(element=>element.dataset.watchId===returnWatchId.current);(row?.querySelector<HTMLButtonElement>('.watch-open')??watch.current)?.focus();}}},[inspectedPipeline]);
@@ -54,11 +57,13 @@ export function HomeView({world,onCaptainProject,captainProjectId,launchPending,
   }catch(error){if(mounted.current)setError(error instanceof Error?error.message:String(error));}
   finally{pending.current=false;setSending(false);}
  };
+ const showWatch=(lane:WatchLane|'all')=>{returnFocus.current=null;returnWatchId.current=null;setInspectedPipeline(null);setWatchRequest(previous=>({lane,sequence:(previous?.sequence??0)+1}));};
  const choosePhase=(next:string)=>{setPhase(next);setLimit(12);document.querySelector('.home-tasks')?.scrollIntoView({behavior:snapshot.settings.reducedMotion?'auto':'smooth',block:'start'});};
  return <div className="page home-page">
-  {world}
+  <CaptainOverview snapshot={snapshot} onImport={onImport} onPlan={()=>onWorkspace({crewId:'luffy',projectId:captainProjectId??selectedProject?.id})} onWatch={showWatch}/>
+  {world?<div className="overview-main"><div className="overview-world">{world}</div><ProjectPorts snapshot={snapshot} onImport={onImport} onProject={id=>onWorkspace({crewId:'luffy',projectId:id})}/></div>:null}
   {!world?<section className="home-heading captain-home-heading"><div className="captain-welcome"><span className="eyebrow">Captain’s quarters · The Thousand Sunny</span><h2>Your next great<br/>adventure starts here.</h2><p>Choose a project, share your next idea, and chart a course with Luffy.</p><button className="home-explore" onClick={onExplore}><Compass size={18}/> Explore the island <ArrowRight size={16}/></button></div><div className="captain-hero-art" aria-hidden="true"><img src="assets/thousand-sunny.png" alt=""/><span>THOUSAND SUNNY · STRAW HAT HEADQUARTERS</span></div></section>:null}
-  <div ref={watch} tabIndex={-1} hidden={Boolean(inspectedPipeline)}><CaptainWatch snapshot={snapshot} onOpen={onWorkspace} onMission={onMission} onPipeline={(projectId,id)=>{returnFocus.current=document.activeElement as HTMLElement;returnWatchId.current='pipeline:'+id;setInspectedPipeline({projectId,id});}}/></div>
+  <div ref={watch} tabIndex={-1} hidden={Boolean(inspectedPipeline)}><CaptainWatch request={watchRequest} snapshot={snapshot} onOpen={onWorkspace} onMission={onMission} onPipeline={(projectId,id)=>{returnFocus.current=document.activeElement as HTMLElement;returnWatchId.current='pipeline:'+id;setInspectedPipeline({projectId,id});}}/></div>
   {inspectedPipeline?<section className="watch-inspector" aria-label="Selected crew run"><button className="watch-open" onClick={()=>setInspectedPipeline(null)}>Back to captain’s watch</button><h2 ref={inspector} tabIndex={-1}>Crew run · {snapshot.projects.find(p=>p.id===inspectedPipeline.projectId)?.name??'Project unavailable'}</h2><LocalPipelinePanel key={inspectedPipeline.id} inspectOnly recordId={inspectedPipeline.id} projectId={inspectedPipeline.projectId} objective="" snapshot={snapshot} invoke={invoke}/></section>:null}
   <HomeBento onImport={onImport} onExplore={onExplore} onPlan={()=>{const brief=document.getElementById('luffy-objective');const desk=brief?.closest('details');if(desk)desk.open=true;brief?.focus();}}/>
   <details className="harbor-captain-desk" open={world?undefined:true}><summary>Captain’s desk · Talk to Luffy & inspect work</summary>

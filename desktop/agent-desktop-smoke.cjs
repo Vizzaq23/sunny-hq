@@ -128,5 +128,47 @@ exports.check=async({js,wait,select,fill,click,nav,screenshot,win,state,emit})=>
  }
  win.setSize(1440,1050);await wait('innerWidth>1000');
  checks.push('reference-watch-both-palettes','attention-label-contrast','reference-watch-320-390-768-layout','watch-touch-targets');
+ // Overview actions must select the same queue, clear stale filters and never launch work.
+ await select('[aria-label="Watch project"]','studio');
+ await fill('[aria-label="Search crew work"]','no matching goal');
+ await js('document.querySelector("[data-overview-lane=review]").focus()');
+ win.webContents.focus();await win.webContents.debugger.attach('1.3');await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled',{enabled:true});
+ win.webContents.sendInputEvent({type:'keyDown',keyCode:'Enter'});win.webContents.sendInputEvent({type:'char',keyCode:'Enter'});win.webContents.sendInputEvent({type:'keyUp',keyCode:'Enter'});
+ await wait('document.querySelectorAll(".watch-list li").length===1');
+ assert.equal(await js('document.querySelector(".watch-list li").dataset.watchId'),'pipeline:other-run');
+ assert.equal(await js('document.activeElement===document.querySelector(".captain-watch h3")'),true);
+ assert.equal(await js('document.querySelector(".watch-search select").value'),'');
+ win.webContents.debugger.detach();
+ await click('[data-overview-lane="all"]');
+ await wait('document.querySelectorAll(".watch-list li").length===3');
+ await click('[data-watch-id="pipeline:current-run"] .watch-open');
+ await wait('Boolean(document.querySelector(".watch-inspector"))');
+ await click('[data-overview-lane="review"]');
+ await wait('!document.querySelector(".watch-inspector")');
+ assert.equal(await js('document.activeElement===document.querySelector(".captain-watch h3")'),true);
+ await click('[data-overview-lane="all"]');
+ for(const [appearance,width] of [['dark',1440],['light',1440],['dark',1000],['dark',390],['dark',320]]){
+  await js(`document.documentElement.dataset.appearance=${JSON.stringify(appearance)}`);
+  win.setSize(width,1050);await wait(`innerWidth===${width}`);
+  await js('document.querySelector("#sunny-main").scrollTo({top:0,behavior:"instant"})');
+  assert.equal(await js('document.documentElement.scrollWidth<=innerWidth'),true);
+  assert.equal(await js('Array.from(document.querySelectorAll(".overview-stat")).every(el=>el.getBoundingClientRect().height>=44)'),true);
+  if(width===1440){
+   assert.equal(await js('document.querySelector(".sidebar").getBoundingClientRect().width'),100);
+   assert.equal(await js('document.querySelector(".overview-ports").getBoundingClientRect().left>document.querySelector(".overview-world").getBoundingClientRect().right'),true);
+  }
+  await screenshot('dashboard-layout-'+appearance+'-'+width+'.png');
+ }
+ win.setSize(1440,1050);await wait('innerWidth===1440');
+ await click('[data-overview-project="launch"]');
+ await wait('document.querySelector(".harbor-captain-desk").open');
+ assert.equal(await js('document.querySelector(".local-captain select").value'),'launch');
+ const savedPipelines=state.localCrew.pipelines,savedTasks=state.tasks,savedMissions=state.missions;
+ state.localCrew.pipelines=[];state.tasks=[];state.missions=[];emit();
+ await wait('document.querySelector("[data-overview-lane=all] strong").textContent==="0"');
+ await click('[data-overview-lane="all"]');
+ assert.match(await js('document.querySelector(".watch-empty").textContent'),/All quiet on deck/);
+ state.localCrew.pipelines=savedPipelines;state.tasks=savedTasks;state.missions=savedMissions;emit();
+ checks.push('overview-keyboard-filter-clears-stale-search','overview-focus-and-exact-project','overview-empty-snapshot','dashboard-rail-asymmetric-panels-and-responsive-layout');
  return {passed:true,syntheticTransport:true,liveProviderProof:false,checks};
 };

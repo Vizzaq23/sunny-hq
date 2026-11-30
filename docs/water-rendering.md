@@ -30,3 +30,13 @@ Isolated worktree: `.sunny-dev/realistic-water`, branch `codex/realistic-water`,
 - Full `npm test` was stopped incomplete after 175 passing tests, while still in the lengthy checkpoint fault journeys; no all-suite result exists. The broad native failure remains unresolved. The owned test process tree was stopped; other concurrent test runs were left alone. A focused pass does not establish a clean full suite.
 
 No installation, push, merge or publishing. Rollback is the focused water commit; no data migration or external asset removal is needed.
+
+## Installation candidate — 2026-11-30
+
+The captain explicitly authorized finishing validation and installing the water update. The combined candidate lives in `.sunny-dev/water-install` on `codex/water-install-20261130`, based on `0f4c73b`: it retains the dashboard, local bug-loop and bounded Codex deadline/handoff fixes in addition to the water commit. Concurrent uncommitted coding-worker work remains separate.
+
+The old evaluation timeout did not recur in the first complete combined workflow. Expected IPC rejections now settle inside the renderer and return plain rejection evidence, avoiding a rejected evaluation promise crossing Electron's boundary. The ten-second timeout, rejection-message assertions, stale-draft preservation and no-dispatch assertions remain. A dedicated hidden `--ipc-rejections-only` journey verified 50 repeated rejected updates and unchanged workspace data.
+
+The existing ordered-control bootstrap regression failed before the fix because the optional Claude credential handler loaded before fixture dispatch. Credential claiming now runs only in ordinary application bootstrap, still before Hub/provider initialization. The unchanged regression and coordinator tests pass (10 tests); the fixture remains isolated without weakening its expected import boundary.
+
+Final full-suite, water/workflow and packaged-install receipts are retained in this candidate's `.sunny-dev` directory and logs. The initial incomplete validation above describes the earlier preview, not a release result.

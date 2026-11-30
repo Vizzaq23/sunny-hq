@@ -1,7 +1,6 @@
 if(process.argv.some(value=>value.startsWith('--recovery'))){require('./recovery-reader-guard.cjs').start();}else{
 if(process.argv.some(value=>value.startsWith('--packaged-fixture=')))require('./packaged-acceptance.cjs').validateFixtureArguments(process.argv);
 if(process.argv.includes('--review-preview')){require('./preview.cjs');}else{
-require('./claude-coordinator.cjs').claimDesktopCredential();
 const {app,BrowserWindow,session,ipcMain,dialog,shell,Tray,Menu,nativeImage,Notification,screen}=require('electron');
 const fs=require('node:fs');const path=require('node:path');const os=require('node:os');const {execFile}=require('node:child_process');const {promisify}=require('node:util');const {randomUUID}=require('node:crypto');
 const fixtureArg=process.argv.find(value=>value.startsWith('--packaged-fixture='));
@@ -14,6 +13,7 @@ if(fixture?.scenario==='ordered-control'){
 }else if(fixture?.scenario==='stopped-profile-copy'){
  void require('./copied-window.cjs').runCopiedWindow(fixture,{app,BrowserWindow,ipcMain}).then(()=>app.exit(0),error=>{console.error(error);app.exit(1);});
 }else{
+if(!fixture)require('./claude-coordinator.cjs').claimDesktopCredential();
 const {guardedPath,readText,writeText,hash}=require('./core.cjs');const catalog=fixture?packagedFixture.fixtureCatalog():require('./catalog.cjs');
 const {scanMorgansInbox}=require('./morgans-inbox.cjs');
 const {searchProjectFiles}=require('./project-search.cjs');

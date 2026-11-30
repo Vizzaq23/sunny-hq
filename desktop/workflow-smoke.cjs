@@ -70,6 +70,12 @@ app.whenReady().then(async()=>{
  win=new BrowserWindow({width:1440,height:1050,show:false,webPreferences:{offscreen:process.env.SUNNY_SMOKE_HIDDEN==='1'||(process.argv.includes('--local-crew-only')||process.argv.includes('--local-council-only')),preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});
  assert.equal(win.isVisible(),false); // Always hidden; retain optional offscreen rendering.
  const js=async code=>{let timer;try{return await Promise.race([win.webContents.executeJavaScript(code),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Runtime.evaluate timed out after 10 seconds')),10000);})]);}catch(error){throw Error(code+'\n'+error.message);}finally{clearTimeout(timer);}};
+ // Keep expected IPC rejections inside the renderer rather than rejecting the evaluation.
+ // Settle the rejection in the renderer and transport plain evidence to Node.
+ const expectInvokeRejection=async(action,args,expected)=>{
+  const result=await js(`window.sunny.invoke(${JSON.stringify(action)},${JSON.stringify(args)}).then(()=>({rejected:false}),error=>({rejected:true,message:String(error.message)}))`);
+  assert.equal(result.rejected,true,`${action} must reject`);assert.match(result.message,expected);
+ };
  const wait=async(code)=>{for(let i=0;i<120;i++){if(await js(code))return;await delay(50);}throw Error('UI wait timed out: '+code);};
  const revealConversations=async()=>{await js('(()=>{const details=document.querySelector(".home-conversations");if(details&&!details.open)details.querySelector("summary").click();})()');};
  const prepare=async selector=>{await js(`(()=>{const element=document.querySelector(${JSON.stringify(selector)});if(!element)throw Error('Missing fixture target '+${JSON.stringify(selector)});let parent=element.parentElement;while(parent){if(parent.tagName==='DETAILS'&&!parent.open)parent.querySelector(':scope > summary').click();parent=parent.parentElement;}element.scrollIntoView({block:'center',behavior:'instant'});})()`);await delay(40);};
@@ -145,6 +151,12 @@ app.whenReady().then(async()=>{
    await require('./studio-ui-smoke.cjs').check({js,wait,fill,select,click,nav,screenshot,win,state,emit,toolLaunches});
    fs.writeFileSync(path.join(output,'studio-result.json'),JSON.stringify({passed:true,syntheticTransport:true,liveProviderProof:false,checks:['crew-specialty-search-and-reset','tool-search-and-reset','tool-launch-selected-project','home-draft-preservation','desktop-laptop-phone-layout','supporting-destination-layouts','home-200-percent-zoom','user-and-system-reduced-motion','local-ship-art-loaded','ship-and-crew-aligned-at-three-sizes','wanted-posters-fit-at-200-percent']}));
    return;
+  }
+  if(process.argv.includes('--ipc-rejections-only')){
+   const before=structuredClone(state.workspace);
+   for(let i=0;i<50;i++)await expectInvokeRejection('workspace:update',{expectedRevision:state.workspace.revision+1},/revision changed/i);
+   assert.deepEqual(state.workspace,before,'rejected IPC calls never mutate workspace');assert.equal(starts,0);
+   fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,hidden:true,syntheticTransport:true,liveProviderProof:false,rejections:50}));return;
   }
   if(process.argv.includes('--water-only')){await require('./water-smoke.cjs').check({js,wait,nav,screenshot,win,state,emit,delay,newConversation,select});fs.writeFileSync(path.join(output,'water-result.json'),JSON.stringify({passed:true,syntheticTransport:true}));console.log('SUNNY_WATER passed');return;}
   if(process.argv.includes('--shipboard-captures')){
@@ -307,16 +319,16 @@ app.whenReady().then(async()=>{
   assert.equal(await js('document.querySelectorAll("button button").length'),0,'no nested buttons');
   const contractBefore=structuredClone(state.workspace),probe={id:'workflow-contract-probe',kind:'message',projectId:'studio',taskId:'done',text:'Keep exact fixture input',revision:0,updatedAt:Date.now()};
   const probeSaved=await js(`window.sunny.invoke('workspace:update',${JSON.stringify({expectedRevision:contractBefore.revision,draft:probe})})`);assert.equal(probeSaved.drafts.find(d=>d.id===probe.id).revision,1,'fixture uses actual draft revision increment');
-  await assert.rejects(js(`window.sunny.invoke('workspace:update',${JSON.stringify({expectedRevision:contractBefore.revision,draft:{...probe,text:'Stale overwrite'}})})`),/revision changed/i);
+  await expectInvokeRejection('workspace:update',{expectedRevision:contractBefore.revision,draft:{...probe,text:'Stale overwrite'}},/revision changed/i);
   assert.equal(state.workspace.drafts.find(d=>d.id===probe.id).text,probe.text,'stale fixture write preserves useful draft');
-  await assert.rejects(js(`window.sunny.invoke('workspace:update',${JSON.stringify({expectedRevision:state.workspace.revision,deleteDraft:{id:probe.id,expectedDraftRevision:0}})})`),/draft revision changed/i);
+  await expectInvokeRejection('workspace:update',{expectedRevision:state.workspace.revision,deleteDraft:{id:probe.id,expectedDraftRevision:0}},/draft revision changed/i);
   await js(`window.sunny.invoke('workspace:update',${JSON.stringify({expectedRevision:state.workspace.revision,deleteDraft:{id:probe.id,expectedDraftRevision:1}})})`);assert.equal(state.workspace.drafts.some(d=>d.id===probe.id),false,'only exact fixture revision is deleted');assert.equal(starts,0,'presentation contract probe dispatches no task');
   await fill('[aria-label="Search tasks"]','dashboard layout');await wait('document.querySelectorAll(".home-task").length===1');
   await click('.home-task-open');await wait('Boolean(document.querySelector(".approval-card"))');
   assert.equal(await js('document.querySelector(".workbench-head h2").textContent'),'Refresh the dashboard layout');
   assert.equal(await js('document.querySelector(".approval-evidence pre").textContent'),state.approvals[0].params.command,'preview is the exact provider command');
   assert.equal(await js('document.querySelectorAll(".approval-card input,.approval-card textarea,.approval-card [contenteditable=true]").length'),0,'command approval offers no replacement editor');
-  await assert.rejects(js(`window.sunny.invoke('approval:respond',${JSON.stringify({id:state.approvals[0].id,decision:'accept',answers:{command:'edited command'}})})`),/cannot replace/);assert.equal(approvalWire.length,0,'edited command produces no wire decision');
+  await expectInvokeRejection('approval:respond',{id:state.approvals[0].id,decision:'accept',answers:{command:'edited command'}},/cannot replace/);assert.equal(approvalWire.length,0,'edited command produces no wire decision');
   await fill('.composer textarea','Keep this follow-up for Sanji');
   assert.equal(await js('document.querySelector(".composer-foot button").disabled'),true,'waiting task cannot send');
   await js('document.querySelector(".approve").click();document.querySelector(".approve").click()');await wait('!document.querySelector(".approval-card")');assert.equal(answers,1);

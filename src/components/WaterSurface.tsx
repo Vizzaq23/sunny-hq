@@ -3,7 +3,7 @@ import {createWaterMask} from '../waterMask';
 
 const vertex=`attribute vec2 position;varying vec2 uv;void main(){uv=position*.5+.5;gl_Position=vec4(position,0.,1.);}`;
 const fragment=`precision highp float;
-varying vec2 uv;uniform float time;uniform float illustrated;uniform float aspect;uniform float imageRatio;uniform sampler2D art;uniform sampler2D mask;
+varying vec2 uv;uniform float time;uniform float illustrated;uniform float reflectHull;uniform float aspect;uniform float imageRatio;uniform sampler2D art;uniform sampler2D mask;
 float heightAt(vec2 p){
  return sin(dot(p,vec2(1.,.28))*24.+time*.72)*.48
  +sin(dot(p,vec2(-.55,1.))*39.-time*.91)*.24
@@ -11,25 +11,39 @@ float heightAt(vec2 p){
  +sin(dot(p,vec2(-.3,1.))*159.-time*1.5)*.065;
 }
 void main(){
- vec2 p=vec2(uv.x*aspect,uv.y*2.4);float h=heightAt(p);
+ vec2 p=vec2(uv.x*aspect,uv.y*2.4)*.49;
+ p.x+=.045*sin(p.y*3.+time*.32);float h=heightAt(p);
  vec2 slope=vec2(heightAt(p+vec2(.003,0.))-h,heightAt(p+vec2(0.,.003))-h)/.003;
- vec3 normal=normalize(vec3(-slope.x*.024,1.,-slope.y*.024));
+ vec3 normal=normalize(vec3(-slope.x*.034,1.,-slope.y*.034));
  vec3 view=normalize(vec3(0.,1.,1.4));vec3 light=normalize(vec3(-.45,.85,.5));
  float fresnel=.06+.94*pow(1.-max(dot(normal,view),0.),5.);
  float sun=pow(max(dot(normal,normalize(view+light)),0.),100.);
  float sky=pow(max(dot(normal,normalize(vec3(.3,1.,.2))),0.),3.);
  vec3 deep=vec3(.025,.28,.35),shallow=vec3(.07,.52,.56);
- vec3 color=mix(deep,shallow,.48+h*.20)+vec3(.22,.40,.42)*sky*.32;
+ vec3 color=mix(deep,shallow,.48+h*.33)+vec3(.22,.40,.42)*sky*.32;
  color=mix(color,vec3(.60,.82,.85),fresnel*.6);
  color+=vec3(1.,.88,.61)*sun*.64;
  vec2 tex=vec2(uv.x,1.-uv.y);
 if(illustrated>.5){if(aspect>imageRatio)tex.x=(tex.x-.5)*aspect/imageRatio+.5;else tex.y=(tex.y-.5)*imageRatio/aspect+.5;if(tex.x<0.||tex.x>1.||tex.y<0.||tex.y>1.)discard;}
-float coverage=texture2D(mask,tex).r;
+if(reflectHull>.5){
+  // The red channel records the bottom of the opaque hull at each column.
+  float contact=texture2D(mask,vec2(tex.x,.5)).r;
+  float depth=tex.y-contact;
+  if(contact<=0. || depth<=0. || depth>.19)discard;
+  float ripple=sin(depth*145.+time*1.6+3.*h);
+  vec2 mirror=vec2(tex.x+depth*(.07*ripple+.035*h),contact-depth*2.9+.006*ripple);
+  vec4 hull=texture2D(art,mirror);
+  float fade=1.-smoothstep(.012,.19,depth);
+  float band=.83+.17*ripple;
+  gl_FragColor=vec4(mix(hull.rgb,deep,.35),hull.a*fade*band*.64);
+  return;
+ }
+ float coverage=texture2D(mask,tex).r;
  if(illustrated>.5){
   vec2 shift=vec2(slope.x,slope.y)*.000055;
   float safe=coverage*texture2D(mask,tex+shift).r;
   vec3 original=texture2D(art,tex+shift*safe).rgb;
-  color=original*(.92+h*.045)+vec3(.30,.55,.58)*sky*.10+vec3(1.,.90,.70)*sun*.34;
+  color=original*(.93+h*.095)+vec3(.30,.55,.58)*sky*.10+vec3(1.,.90,.70)*sun*.34;
   gl_FragColor=vec4(color,coverage*.88);
  }else{gl_FragColor=vec4(color,1.);}
 }`;
@@ -52,6 +66,8 @@ export function WaterSurface({source,scene='',paused=false,className=''}:{source
   const upload=(unit:number,data:TexImageSource)=>{const texture=gl.createTexture()!;textures.push(texture);gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,data);};
   const placeholder=document.createElement('canvas');placeholder.width=placeholder.height=1;upload(0,placeholder);upload(1,placeholder);
   gl.uniform1i(gl.getUniformLocation(program,'art'),0);gl.uniform1i(gl.getUniformLocation(program,'mask'),1);gl.uniform1f(gl.getUniformLocation(program,'illustrated'),source?1:0);
+  const reflection=scene==='sunny-reflection';
+  gl.uniform1f(gl.getUniformLocation(program,'reflectHull'),reflection?1:0);
   const time=gl.getUniformLocation(program,'time'),aspect=gl.getUniformLocation(program,'aspect');
   const draw=()=>{if(disposed||!ready||gl.isContextLost())return;gl.uniform1f(time,elapsed);gl.drawArrays(gl.TRIANGLES,0,6);canvas.dataset.waterReady='true';};
   const target=source?canvas.parentElement?.querySelector<HTMLImageElement>(':scope > img'):null;
@@ -64,7 +80,25 @@ export function WaterSurface({source,scene='',paused=false,className=''}:{source
   document.addEventListener('visibilitychange',wake);media.addEventListener('change',wake);
   const lost=(event:Event)=>{event.preventDefault();cancelAnimationFrame(frame);canvas.dataset.waterReady='false';};canvas.addEventListener('webglcontextlost',lost);
   const image=new Image();
-  image.onload=()=>{if(disposed)return;try{const scratch=document.createElement('canvas');scratch.width=image.naturalWidth;scratch.height=image.naturalHeight;const ctx=scratch.getContext('2d',{willReadFrequently:true})!;ctx.drawImage(image,0,0);const pixels=ctx.getImageData(0,0,scratch.width,scratch.height);const mask=createWaterMask(pixels.data,scratch.width,scratch.height,scene);for(let i=0;i<mask.length;i++){pixels.data[i*4]=pixels.data[i*4+1]=pixels.data[i*4+2]=mask[i];pixels.data[i*4+3]=255;}ctx.putImageData(pixels,0,0);textures.forEach(t=>gl.deleteTexture(t));textures.length=0;upload(0,image);upload(1,scratch);gl.uniform1f(gl.getUniformLocation(program,'imageRatio'),image.naturalWidth/image.naturalHeight);ready=true;resize();wake();}catch{/* Original illustration remains visible if decoding fails. */}};
+  image.onload=()=>{if(disposed)return;try{const scratch=document.createElement('canvas');scratch.width=image.naturalWidth;scratch.height=image.naturalHeight;const ctx=scratch.getContext('2d',{willReadFrequently:true})!;ctx.drawImage(image,0,0);const pixels=ctx.getImageData(0,0,scratch.width,scratch.height);if(reflection){
+    // Store one waterline sample per column of the actual keyed ship art.
+    const line=ctx.createImageData(scratch.width,1);
+    for(let x=0;x<scratch.width;x++){
+      for(let y=scratch.height-1;y>=0;y--){
+        if(pixels.data[(y*scratch.width+x)*4+3]<160)continue;
+        line.data[x*4]=Math.ceil(255*(y+1)/scratch.height);
+        line.data[x*4+3]=255;
+        break;
+      }
+    }
+    scratch.height=1;
+    ctx.putImageData(line,0,0);
+  }else{
+    const mask=createWaterMask(pixels.data,scratch.width,scratch.height,scene);
+    for(let i=0;i<mask.length;i++){pixels.data[i*4]=pixels.data[i*4+1]=pixels.data[i*4+2]=mask[i];pixels.data[i*4+3]=255;}
+    ctx.putImageData(pixels,0,0);
+  }
+  textures.forEach(t=>gl.deleteTexture(t));textures.length=0;upload(0,image);upload(1,scratch);gl.uniform1f(gl.getUniformLocation(program,'imageRatio'),image.naturalWidth/image.naturalHeight);ready=true;resize();wake();}catch{/* Original illustration remains visible if decoding fails. */}};
   if(source)image.src=source;
   resize();wake();
   return()=>{wakeRef.current=()=>{};disposed=true;image.onload=null;cancelAnimationFrame(frame);observer.disconnect();intersection.disconnect();document.removeEventListener('visibilitychange',wake);media.removeEventListener('change',wake);canvas.removeEventListener('webglcontextlost',lost);textures.forEach(t=>gl.deleteTexture(t));shaders.forEach(s=>gl.deleteShader(s));gl.deleteBuffer(buffer);gl.deleteProgram(program);};

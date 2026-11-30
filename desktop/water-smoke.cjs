@@ -1,10 +1,26 @@
 const assert=require('node:assert/strict');
 exports.check=async({js,wait,nav,screenshot,win,state,emit,delay,newConversation,select})=>{
  await wait('document.querySelector(".helm-scene>.water-surface")?.dataset.waterReady==="true"');
+ const reflectionSelector='canvas[data-water-scene="sunny-reflection"]';
+ const reflectionFrame=()=>js(`(()=>{
+   const canvas=document.querySelector(${JSON.stringify(reflectionSelector)});
+   const gl=canvas.getContext('webgl');
+   gl.drawArrays(gl.TRIANGLES,0,6);
+   const pixels=new Uint8Array(canvas.width*canvas.height*4);
+   gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+   let count=0,sum=0;
+   for(let p=3;p<pixels.length;p+=4)if(pixels[p]>10){count++;sum=(sum+Math.imul(p,pixels[p-1]+pixels[p]))|0;}
+   return {count,sum};
+ })()`);
+ await wait(`document.querySelector(${JSON.stringify(reflectionSelector)})?.dataset.waterReady==="true"`);
+ const stillReflection=await reflectionFrame();
+ assert.ok(stillReflection.count>100,'reflected hull produces visible pixels');
+ await delay(180);assert.deepEqual(await reflectionFrame(),stillReflection,'reduced motion holds reflection');
  const crop=async()=>{const r=await js('(()=>{const r=document.querySelector(".helm-scene").getBoundingClientRect();return {x:Math.round(r.x+8),y:Math.round(r.y+8),width:80,height:60};})()');return (await win.webContents.capturePage(r)).toPNG();};
  const a=await crop();await delay(250);assert.deepEqual(await crop(),a,'reduced motion freezes sea');
  state.settings.reducedMotion=false;emit();await wait('document.querySelector(".helm-sea-toggle").disabled===false');await delay(400);
  const b=await crop();await delay(400);assert.notDeepEqual(await crop(),b,'normal sea animates');
+ const movingReflection=await reflectionFrame();await delay(200);assert.notDeepEqual(await reflectionFrame(),movingReflection,'hull ripples with sea motion');
  await screenshot('water-deck-normal.png');
  await js('document.querySelector(".helm-sea-toggle").click()');await delay(150);const c=await crop();await delay(300);assert.deepEqual(await crop(),c,'sea pause freezes pixels');
  await js('document.querySelector(".helm-sea-toggle").click()');await delay(200);assert.notDeepEqual(await crop(),c,'resume sea restarts waves');

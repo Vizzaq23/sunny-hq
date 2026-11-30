@@ -1,3 +1,4 @@
+import {WaterSurface} from '../components/WaterSurface';
 import {WantedPortrait,WantedName,SourcedWantedPoster,hasSourcedPoster} from '../components/WantedPoster';
 import {MorphingDialog,MorphingDialogTrigger,MorphingDialogContainer,MorphingDialogTitle} from '../components/vendor/morphing-dialog';
 import {PaperSurface} from '../components/ShipMaterials';
@@ -54,8 +55,8 @@ export function ShipView({snapshot,context=snapshot.workspace?.context,onWorkspa
     <section className={`ship-board ${life.moment?.cast.includes('sanji')&&life.moment?.cast.includes('zoro')?'rival-scene':''}`}>
       <div className="sun-orb"/><div className="cloud cloud-one"/><div className="cloud cloud-two"/>
       <div className="ship-copy"><span className="eyebrow">Your floating studio</span><h3>The Thousand Sunny</h3><p>Every station is a specialist workspace. Choose a crewmate to set the course.</p></div>
-      <div className="ship-art"><img src={compact?(shipTexture??new URL(`${import.meta.env.BASE_URL}assets/ship-deck.png`,window.location.href).href):new URL(`${import.meta.env.BASE_URL}assets/ship-deck.png`,window.location.href).href} onError={event=>{if(compact)return;const fallback=new URL(`${import.meta.env.BASE_URL}assets/thousand-sunny.png`,window.location.href).href;if(event.currentTarget.src!==fallback)event.currentTarget.src=fallback;}} alt="The open deck of the Thousand Sunny"/><div className="ship-fallback"><ShipWheel/><span>Thousand Sunny</span></div></div>
-      <div className="ocean-lines"/>
+      <div className="ship-art"><img src={compact?(shipTexture??new URL(`${import.meta.env.BASE_URL}assets/ship-deck.png`,window.location.href).href):new URL(`${import.meta.env.BASE_URL}assets/ship-deck.png`,window.location.href).href} onError={event=>{if(compact)return;const fallback=new URL(`${import.meta.env.BASE_URL}assets/thousand-sunny.png`,window.location.href).href;if(event.currentTarget.src!==fallback)event.currentTarget.src=fallback;}} alt="The open deck of the Thousand Sunny"/>{!compact?<WaterSurface source={new URL(`${import.meta.env.BASE_URL}assets/ship-deck.png`,window.location.href).href} scene="ship-deck" paused={paused||snapshot.settings.reducedMotion}/>:null}<div className="ship-fallback"><ShipWheel/><span>Thousand Sunny</span></div></div>
+      {!compact?<WaterSurface paused={paused||snapshot.settings.reducedMotion}/>:null}
       <div className={`crew-deck ${selectedCrew?'has-dialog':''}`}>
         {CREW.map((crew,index)=><DeckCrew key={crew.id} crew={crew} index={index} walker={walkers[index]} state={crewStatus(snapshot,crew.id,context)} projection={crewProjection(snapshot,crew.id,context)} selected={selectedCrew===crew.id} moment={life.moment} line={life.line} textures={{walk:walkTexture,pet:petTexture,actions:actionsTexture,fallback:crewTexture,chopper:chopperPetUrl}} onSelect={()=>onSelectCrew?onSelectCrew(crew.id):selectCrew(crew.id)} onHover={value=>setHoveredCrew(value?crew.id:null)}/>)}
       </div>

@@ -146,6 +146,7 @@ app.whenReady().then(async()=>{
    fs.writeFileSync(path.join(output,'studio-result.json'),JSON.stringify({passed:true,syntheticTransport:true,liveProviderProof:false,checks:['crew-specialty-search-and-reset','tool-search-and-reset','tool-launch-selected-project','home-draft-preservation','desktop-laptop-phone-layout','supporting-destination-layouts','home-200-percent-zoom','user-and-system-reduced-motion','local-ship-art-loaded','ship-and-crew-aligned-at-three-sizes','wanted-posters-fit-at-200-percent']}));
    return;
   }
+  if(process.argv.includes('--water-only')){await require('./water-smoke.cjs').check({js,wait,nav,screenshot,win,state,emit,delay,newConversation,select});fs.writeFileSync(path.join(output,'water-result.json'),JSON.stringify({passed:true,syntheticTransport:true}));console.log('SUNNY_WATER passed');return;}
   if(process.argv.includes('--shipboard-captures')){
    if(!process.argv.includes('--shipboard-baseline')){
     assert.ok(await js('document.fonts.load("16px Barlow").then(fonts=>fonts.length>0&&fonts.every(font=>font.status==="loaded"))'),'bundled Barlow loads');

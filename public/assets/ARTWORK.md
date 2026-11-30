@@ -192,3 +192,8 @@ The opening harbor reuses island-world.png, ship-deck.png, the existing keyed sh
 ### Home Bento integration — 2026-11-25
 
 Home shortcuts reuse existing `luffy-captains-den.png`, `project-quarters.png`, and `island-world.png` without changing artwork bytes or sprite/atlas contracts. Their original provenance above remains authoritative. The Aceternity layout is recorded separately in `docs/aceternity-ui.md`; it supplies no artwork.
+
+
+## Procedural water lighting — 2026-11-30
+
+Original in-repository shader code now supplies layered wave normals, sky/sun reflections and restrained refraction over existing water. No third-party shader, image bytes, atlas geometry or provenance changed. The command deck, illustrated ship, voyage map, ten crew-room apertures and project quarters share `src/components/WaterSurface.tsx`; conservative water masks protect original land/interiors. The transparent companion remains transparent. See [rendering decision and verification](../../docs/water-rendering.md) for motion, fallback, scope and test limits.

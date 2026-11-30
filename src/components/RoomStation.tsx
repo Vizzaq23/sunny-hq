@@ -1,4 +1,5 @@
 import {PaperSurface} from './ShipMaterials';
+import {WaterSurface} from './WaterSurface';
 import {RoomCrewRelay} from './RoomCrewRelay';
 import {useEffect,useId,useState} from 'react';
 import {motion,MotionConfig} from 'motion/react';
@@ -55,6 +56,7 @@ export function RoomStation({visible=true,crew,art,snapshot,task,project,onTools
  return <MotionConfig reducedMotion={reduced?'always':'never'}><aside className={`workspace-room-view crew-station-panel station-${crew.id}`} data-ambient={animate} data-art-expanded={artExpanded} data-room-layout={crew.id} aria-label={`${crew.name} room view`}>
   <header className="station-heading"><span>{room.eyebrow}</span><div><Icon aria-hidden="true"/><h3>{room.title}</h3></div><p>{room.subtitle}</p></header>
   <img width={1536} height={1024} src={art} alt={`${crew.name}'s room aboard the Sunny`}/>
+  <WaterSurface source={art} scene={art.split('/').pop()?.replace('.png','')} paused={!animate}/>
   <div className={`station-atmosphere atmosphere-${crew.id}`} aria-hidden="true"><i/><i/><i/></div>
   <div className="station-scene-controls"><span>Ambient room effects</span><button type="button" aria-label={ambient?'Pause room ambience':'Resume room ambience'} aria-pressed={ambient} onClick={()=>setAmbient(value=>!value)}>{ambient?<Pause aria-hidden="true"/>:<Play aria-hidden="true"/>}{reduced?'Reduced motion':ambient?'Pause':'Play'}</button><button type="button" aria-label={artExpanded?'Compact room artwork':'Expand room artwork'} aria-pressed={artExpanded} onClick={()=>setArtExpanded(value=>!value)}>{artExpanded?<Minimize2 aria-hidden="true"/>:<Maximize2 aria-hidden="true"/>}</button></div>
   <div className="workspace-room-state"><CrewBadge crew={crew}/><span className="station-state-copy"><b role="status">{task?taskLabel(task):'Ready for a new mission'}</b><p>{project?.name??'Choose a project'} · {crew.role}</p></span>{task&&(activity||preview)?<button className="station-latest" onClick={()=>setPanel('activity')} aria-label="Read the latest saved room update" aria-controls={stationId} aria-expanded={panel==='activity'}><span>Latest saved update</span><strong>{activity??preview}</strong><ArrowUpRight aria-hidden="true"/></button>:null}</div>

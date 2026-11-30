@@ -165,3 +165,8 @@ Captain poster partial refinement (2026-11-07): enlarged high-contrast Libre Bod
 ## Harbor composition — 2026-11-09
 
 The opening harbor reuses the existing transparent ship texture, unmodified island-world illustration and full wanted posters. The island image is cropped and softly masked in CSS beside the ship; its embedded distant ship is outside the visible crop. Ship and actors retain the same3:2 rectangle and existing foot anchors. Ocean lines are decorative CSS and stop under reduced motion, crew pause and hidden-document state. Replay portraits are a separate recorded scene with excerpts, not live-actor relocation. No atlas, asset bytes, perspective contract or license status changes. See [studio design](sunny-studio-design.md#harbor-opening-workspace--2026-11-09).
+
+
+## Water lighting extension — 2026-11-30
+
+At the captain's explicit request, water can use more realistic wave lighting and sky/sun reflections while retaining the existing One Piece illustrations and palette. Apply the shared masked renderer to water only; preserve all crew and room geometry. Reduced motion and each scene's pause control freeze the effect. This is decorative lighting, never evidence of work. See [water rendering](water-rendering.md).

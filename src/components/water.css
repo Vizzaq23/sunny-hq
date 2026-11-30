@@ -1,0 +1,10 @@
+.water-surface{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none;z-index:0}
+.water-surface[data-water-ready=false]{visibility:hidden}
+.helm-scene>.water-surface{z-index:-1}
+.helm-scene::before,.helm-scene::after{display:none}
+.island-scene>.water-surface{z-index:1}
+.ship-art>.water-surface{z-index:1}
+.crew-station-panel>.water-surface{z-index:1}
+.project-room-scene>.water-surface{z-index:0}
+.ship-board>.water-surface{top:57%;height:43%}
+.compact-ship>.ship-board>.water-surface{display:none}

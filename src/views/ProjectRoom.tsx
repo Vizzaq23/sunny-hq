@@ -1,3 +1,4 @@
+import {WaterSurface} from '../components/WaterSurface';
 import {useEffect,useRef,useState} from 'react';
 import type {Snapshot} from '../shared';
 import {CREW} from '../data';
@@ -30,6 +31,7 @@ export function ProjectRoom({backLabel="Return to the island",projectId,snapshot
   {error?<p role="alert">{error}</p>:null}
   <div className="project-room-scene" tabIndex={0} aria-label="Project room. Arrow keys move the captain. Enter near the board opens missions." onKeyDown={e=>{if(e.target!==e.currentTarget)return;const steps:Record<string,[number,number]>={ArrowLeft:[-4,0],ArrowRight:[4,0],ArrowUp:[0,-4],ArrowDown:[0,4]};if(steps[e.key]){e.preventDefault();move(...steps[e.key]);}else if(e.key==='Enter'&&nearRoomBoard(position)){e.preventDefault();setBoard(true);}}}>
    <img className="room-illustration" src={new URL(`${import.meta.env.BASE_URL}assets/project-quarters.png`,location.href).href} alt="Sunlit timber project quarters with a map desk, shipwright bench, review desk and clear walking floor." draggable={false}/>
+   <WaterSurface source={new URL(`${import.meta.env.BASE_URL}assets/project-quarters.png`,location.href).href} scene="project-quarters" paused={paused||snapshot.settings.reducedMotion}/>
    <button style={{left:`${ROOM_BOARD_X}%`}} className="room-mission-board" onClick={()=>setBoard(true)}><b>Mission board</b><span>{missions.filter(m=>m.status==='WAITING_FOR_REVIEW').length} ready for review</span></button>
    <div className="room-stations">{ROOM_STATION_CREW.map((id,lane)=>{const c=CREW.find(c=>c.id===id)!;const activity=roomCrew(snapshot,projectId,c.id),task=activity.task;return <button key={c.id} data-station-crew={c.id} style={{left:`${ROOM_STATION_X[lane]}%`}} disabled={!task} className={`room-station ${activity.working?'occupied':''}`} onClick={()=>task&&onOpen(task.id)}><strong>{c.name}</strong><span>{c.role}</span><small>{activity.state}</small></button>;})}</div>
    <RoomActors snapshot={snapshot} projectId={projectId} onOpen={onOpen} paused={paused}/>

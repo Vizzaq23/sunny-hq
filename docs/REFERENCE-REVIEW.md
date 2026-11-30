@@ -220,3 +220,15 @@ User requested substantially more of Paulcodes' actual dashboard layout while re
 Implemented a desktop navigation rail using Sunny's existing navigation controls; a Luffy portrait/welcome header; four summary cards bound to the existing Captain's Watch projection; an asymmetric ship/project-port panel row; and a broad two-column work queue. Summary actions clear old search/project filters and focus the corresponding queue. Project ports open the exact project's Luffy planning desk. No action launches work automatically. Crew art, ship/actor geometry, mission controls and dark appearance remain existing Sunny systems. Narrow windows stack panels and retain the mobile navigation drawer.
 
 The header/card/rail composition now follows the demo at the layout level. Sunny substitutes requests, working/waiting records, review records and real projects for the demo's finance metrics. All markup/CSS is original; no creator assets or source copied and no dependency added. Validation and captures: [dashboard evidence](evidence/dashboard-reference-2026-11-29.md).
+
+
+## Simplification audit — 2026-11-30
+
+The main task is to start work, find work needing attention, and review a result. The updated guidance calls for less repeated prose and fewer competing controls while retaining One Piece artwork and dark mode.
+
+- Opened the current [Project Reference Guide](https://chatgpt.com/library?file_id=libfile_fde3_f-58971c386188819198502db9a26f7729_91ca4dc3d4888191bdc3453c354de996&account_id=personal) in the signed-in browser.
+- Inspected [Paulcodes curved sidebar video](https://www.tiktok.com/@paulcodes4/video/7708661722428476692): one persistent navigation list, a selected item and nested Bookings entries. This was a video frame, not working component source. Applied the restrained secondary-navigation pattern to work filters, tool infrastructure, accepted work and unused build setup; retained Sunny's existing navigation rail. No creator code or assets copied.
+- Opened [Linear](https://linear.app/) and clicked a task in its public Build/review demonstration. Observed a compact work list next to selected detail. Applied that hierarchy to a single-column Captain's Watch, bounded prompt summaries and the existing exact-run inspector. This was a public demo, not an authenticated workspace.
+- Tried [GitHub's agent dashboard](https://github.com/copilot/agents); sign-in blocked inspection. No claim of firsthand dashboard interaction.
+
+Implementation and limitations: [UI simplification audit](ui-simplification-audit-2026-11-30.md). Existing One Piece images, crew identity, review authority and provider contracts are preserved.

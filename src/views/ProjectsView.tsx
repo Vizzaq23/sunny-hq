@@ -11,7 +11,7 @@ export function ProjectsView({projects,tasks,onImport,onOpen,onRemove,onCaptain}
   const visible=projects.filter(project=>[project.name,project.path,project.category].join(' ').toLocaleLowerCase().includes(search));
   return <div className="page projects-page">
     <header className="projects-heading">
-      <div><span className="eyebrow">Your cargo hold</span><h2>Pick a project. Set a course.</h2><p>Tell Luffy what’s next. He’ll bring the right crew.</p></div>
+      <div><span className="eyebrow">Your cargo hold</span><h2>Your projects</h2><p>Choose a project to start work.</p></div>
       <button className="primary-button" onClick={onImport}><FolderPlus size={18}/> Add project</button>
     </header>
     {projects.length>0?<>

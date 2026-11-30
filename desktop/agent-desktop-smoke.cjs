@@ -85,7 +85,6 @@ exports.check=async({js,wait,select,fill,click,nav,screenshot,win,state,emit})=>
    await js("document.querySelector('.logbook-dock').open=true");
    assert.equal(await styleOf('.logbook-dock > .captain-log','animationName'),enabled?'sunny-unfold-log':'none');
    await js("document.querySelector('.logbook-dock').open=false");
-   assert.equal(await styleOf('.home-bento-card button > svg','transitionDuration'),enabled?'0.15s':'0s');
    await js("window.inspectorArrivals=0; window.observeArrival=e=>{if(e.animationName==='sunny-open-run')window.inspectorArrivals++};document.addEventListener('animationstart',window.observeArrival)");
    await click(open);
    assert.equal(await styleOf('.watch-inspector','animationName'),enabled?'sunny-open-run':'none');
@@ -116,7 +115,7 @@ exports.check=async({js,wait,select,fill,click,nav,screenshot,win,state,emit})=>
   assert.equal(await js('document.querySelectorAll(".watch-owner").length'),3);
   const labelContrast=await js(`(()=>{const el=document.querySelector('[data-state="attention"] .watch-label'),s=getComputedStyle(el);const luminance=c=>{const rgb=c.match(/[\\d.]+/g).slice(0,3).map(Number).map(n=>{n/=255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4});return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722};const a=luminance(s.color),b=luminance(s.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)})()`);
   assert.ok(labelContrast>=4.5,appearance+' attention label contrast '+labelContrast);
-  await js('document.querySelector(".home-bento").scrollIntoView({block:"start",behavior:"instant"})');
+  await js('document.querySelector(".captain-overview").scrollIntoView({block:"start",behavior:"instant"})');
   await screenshot('reference-shortcuts-'+appearance+'.png');
   await nav('Projects');await screenshot('reference-projects-'+appearance+'.png');
   await nav('Home');

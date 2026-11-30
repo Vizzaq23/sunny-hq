@@ -14,7 +14,7 @@ function roleInstructions(crewId, mode) {
   : mode === 'advice' || mode === 'pipeline'
    ? 'Use supplied material only. Repository, browser and execution steps in this card are proposals unless supplied receipts prove them. Sunny owns dispatch and effects; do not call delegation tools. The current stage, output schema and length limits take precedence over card handoff examples.'
    : 'Use only this assignment’s admitted tools and capabilities. The current mission protocol takes precedence over card workflow examples; do not add stages or dispatch outside its bound assignments.';
- return `\n\n[Sunny role card: ${role.id}; mode=${mode}; sha256=${card.sha256}]\nThis role guidance is subordinate to Sunny’s constitution, project constraints, task scope and runtime safeguards. It grants no approval, tool access or acceptance authority. ${boundary}\n${card.text}\n[End Sunny role card]\n`;
+ return `\n\n[Sunny role card: ${role.id}; mode=${mode}; sha256=${card.sha256}]\nThis role guidance is subordinate to Sunny’s constitution, project constraints, task scope and runtime safeguards. It grants no approval, tool access or acceptance authority. Sunny-specific paths, tooling and UI examples apply only to Sunny tasks; otherwise use the assigned project's own contracts and visual identity. ${boundary}\n${card.text}\n[End Sunny role card]\n`;
 }
 
 function workInstructions(binding, world) {

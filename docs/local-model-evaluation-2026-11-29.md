@@ -1,10 +1,10 @@
 # Local inference settings and Sunny regression evaluation — 2026-11-29
 
-Scope: local crew advice, council replies and Ollama pipeline generation. Base is installed dashboard source `c8c7fd5`; work is isolated on `codex/local-model-eval-20261129`. No model training, cloud inference, schema migration or saved crew-profile change is part of this source change.
+Scope: local crew advice, council replies and Ollama pipeline generation. Initial base was dashboard source `c8c7fd5`; the concurrently installed UI refinement `414ab75` was carried forward unchanged; work is isolated on `codex/local-model-eval-20261129`. No model training, cloud inference, schema migration or saved crew-profile change is part of this source change.
 
 ## Decision
 
-Use one capability-based request policy. Preserve explicit `think:false` only when `/api/show` advertises boolean false. For a thinking model without that control, reserve 6,144 additional generation tokens because `num_predict` also counts reasoning. The ordinary final-answer allowance remains 2,048 (pipeline callers retain their own allowance). Temperature is zero across these local routes. Chat and each council reply have a four-minute deadline, matching the existing pipeline stage limit.
+Use one capability-based request policy. Preserve explicit `think:false` only when `/api/show` advertises boolean false. For a thinking model without that control, reserve 6,144 additional generation tokens because `num_predict` also counts reasoning. The ordinary generation allowance remains 2,048 (pipeline callers retain their own allowance). Mandatory reasoning raises the combined cap to 8,192; Ollama does not guarantee any portion remains for a final answer. Temperature is zero across these local routes. Chat and each council reply have a four-minute deadline, matching the existing pipeline stage limit.
 
 Keep the existing route context ceilings: 16,384 for chat/pipeline and 32,768 for council, capped by declared model context; missing metadata falls back to 16,384. Count the entire serialized message list in UTF-8 and reserve generation plus 512 template tokens before inference. Oversized requests fail explicitly; do not silently trim memories, history or the assignment. Hidden reasoning is never saved as an answer. Existing cancellation, incomplete-response rejection and no-automatic-retry boundaries remain.
 
@@ -24,4 +24,10 @@ Coding responses use an identical JSON exact-substring edit contract, applied wi
 
 Fourth task: propose a bounded Sunny model-selection change from a supplied objective, respecting identities, sessions, no cloud/training/deployment and evidence limits. Score through Sunny's actual synthesis renderer and constraint checker, then inspect content. Contract success is not proof of factual correctness or an implemented feature.
 
+Separate integration task, declared before running it: all five models receive the new settings helper through the actual `LocalCrew.contribute` service with Franky's same default guidance and isolated in-memory state. Predict three metadata cases and one input-overflow case as JSON (10 field assertions). One call each, no feedback or repair. This is source comprehension and real adapter compatibility, not another bug-fix qualification. It does not access or save daily conversations.
+
 Raw protocol, requests, responses, patches, controls, TAP and metrics are in `C:/Users/Quintin/Documents/Codex/2026-11-29/sunny-local-evaluation/`. Results and release status will be recorded after the run completes.
+
+## Adapter format finding
+
+The initial integration run uses the `4fe5f66` adapter. Its evidence instruction demanded prose quotations even when the caller requested JSON-only fields without a quote field. Score its embedded JSON content separately from strict format compliance; do not mislabel this prompt conflict as inability to read code. The final adapter clarifies that code/JSON-only requests must retain their requested format, with quotations only in supported schema fields. Synthesis still requires exact supplied quotes through its unchanged schema and renderer. Separate post-fix smoke calls will verify this change; they are not counted as new one-shot benchmark successes.

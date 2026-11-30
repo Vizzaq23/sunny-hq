@@ -17,7 +17,7 @@ if (require.main === module) {
  const target = path.join(root, 'desktop/crew-instruction-cards.json');
  const content = compile();
  if (process.argv.includes('--check')) {
-  if (fs.readFileSync(target, 'utf8') !== content) throw Error('Crew instruction bundle is stale. Run node scripts/compile-crew-instructions.cjs and review the diff.');
+  if (fs.readFileSync(target, 'utf8').replace(/\r\n/g, '\n') !== content) throw Error('Crew instruction bundle is stale. Run node scripts/compile-crew-instructions.cjs and review the diff.');
  } else fs.writeFileSync(target, content);
 }
 module.exports = {compile};

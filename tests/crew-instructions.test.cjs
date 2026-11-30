@@ -29,9 +29,21 @@ function assertCard(text, role, mode) {
  assert.ok(text.includes(`[Sunny role card: ${role}; mode=${mode};`));
 }
 
+test('fresh Windows CRLF checkout passes the same bundle freshness gate',t=>{
+ const root=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'sunny-card-crlf-'));
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ for(const directory of ['scripts','desktop','docs/crew-instructions']) fs.mkdirSync(path.join(root,directory),{recursive:true});
+ for(const relative of ['scripts/compile-crew-instructions.cjs','desktop/crew-bindings.json','desktop/crew-instruction-cards.json',...CREW_ROLES.map(role=>'docs/crew-instructions/'+role.crewId+'.md')]) {
+  const source=fs.readFileSync(path.join(__dirname,'..',relative),'utf8').replace(/\r\n/g,'\n').replace(/\n/g,'\r\n');
+  fs.writeFileSync(path.join(root,relative),source);
+ }
+ const child=require('node:child_process').spawnSync(process.execPath,['scripts/compile-crew-instructions.cjs','--check'],{cwd:root,encoding:'utf8'});
+ assert.equal(child.status,0,child.stderr);
+});
+
 test('packaged bundle exactly matches all fifteen reviewed cards and canonical registry',()=>{
  const bundle = fs.readFileSync(path.join(__dirname,'../desktop/crew-instruction-cards.json'),'utf8');
- assert.equal(bundle, require('../scripts/compile-crew-instructions.cjs').compile());
+ assert.equal(bundle.replace(/\r\n/g, '\n'), require('../scripts/compile-crew-instructions.cjs').compile());
  assert.equal(Object.keys(JSON.parse(bundle)).length, 15);
  for (const role of CREW_ROLES) {
   const mode = role.crewId === 'morgans' ? 'reporter' : 'advice';

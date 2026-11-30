@@ -26,7 +26,8 @@ class CrewChat{
    return messages;
   }finally{this.client.close();}
  }
- reply(threadId,prompt,{outputSchema,effort}={}){return new Promise((resolve,reject)=>{
+ reply(threadId,prompt,{outputSchema,effort,timeoutMs=90000}={}){return new Promise((resolve,reject)=>{
+  if(!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>240000){reject(Error('Choose a bounded reply deadline up to four minutes.'));return;}
   let text='',settled=false;
   const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);this.client.off('notification',notify);this.client.off('request',request);this.client.off('disconnected',disconnect);if(error)reject(error);else resolve(text.trim());};
   const disconnect=reason=>finish(Error(this.cancelled?'Discussion cancelled.':String(reason)));
@@ -37,7 +38,7 @@ class CrewChat{
    if(e.method==='item/completed'&&p.item?.type==='agentMessage'){text=p.item.text||text;if(text.length>160000){finish(Error('Crew reply exceeded its output budget.'));this.client.close();return;}}
    if(e.method==='turn/completed'){if(p.turn?.status!=='completed')finish(Error(p.turn?.error?.message||'Discussion did not complete.'));else if(!text.trim())finish(Error('The crewmate returned no reply.'));else finish();}
   };
-  const timer=setTimeout(()=>{finish(Error('Crew reply timed out. Try again when Codex is ready.'));this.client.close();},90000);
+  const timer=setTimeout(()=>{finish(Error('Crew reply timed out. Try again when Codex is ready.'));this.client.close();},timeoutMs);
   this.client.on('notification',notify);this.client.on('request',request);this.client.on('disconnected',disconnect);
   this.client.request('turn/start',{threadId,input:[{type:'text',text:prompt}],...(outputSchema?{outputSchema}:{}),...(effort?{effort}:{})}).catch(finish);
  });}

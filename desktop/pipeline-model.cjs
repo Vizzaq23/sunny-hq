@@ -26,7 +26,7 @@ async function codexReply(hub,{messages,format,signal,onModel,model},factory=()=
   const config={...discussionConfig(effective.config||{}),project_doc_max_bytes:0};
   const thread=await client.request('thread/start',{cwd:root,ephemeral:true,sandbox:'read-only',approvalPolicy:'never',model:choice.model,config,dynamicTools:[],developerInstructions:messages[0].content+' Return only the requested JSON. No tools or repository access. Work exclusively from the supplied evidence; Sunny owns all filesystem effects and approvals.'});
   if(thread.model&&thread.model!==choice.model)throw Error('Codex changed the selected model. Review its catalog before retrying.');
-  signal.throwIfAborted();const content=await chat.reply(thread.thread.id,messages.slice(1).map(m=>m.content).join('\n'),{outputSchema:format,effort:choice.effort});
+  signal.throwIfAborted();const content=await chat.reply(thread.thread.id,messages.slice(1).map(m=>m.content).join('\n'),{outputSchema:format,effort:choice.effort,timeoutMs:240000});
   signal.throwIfAborted();return {done:true,message:{role:'assistant',content}};
  }finally{signal.removeEventListener('abort',cancel);chat.cancel();fs.rmSync(root,{recursive:true,force:true});}
 }

@@ -68,3 +68,8 @@ test('public projection preserves bug-mode controls without exposing stored sour
  assert.equal(projected.pipelines[0].mode,'bugfix-v1');assert.equal(projected.pipelines[0].baselineExecutionId,r.baselineExecutionId);assert.deepEqual(projected.pipelines[0].contextPaths,['helper.cjs']);
  assert.equal(projected.pipelines[0].checkedFiles,undefined);assert.equal(projected.execution[0].files,undefined);
 });
+test('a timed-out baseline does not authorize a repair attempt',async t=>{
+ const f=fixture(t);f.hub.localExecution.execute=async()=>({exitCode:null,timedOut:true,signal:null});
+ const r=await reproduce(f);assert.equal(r.stage,'needs-user');assert.equal(r.baselineFailed,false);assert.equal(r.repairs,0);assert.equal(f.calls.length,0);
+ await assert.rejects(f.p.repair(ref(r)),/No bounded/);
+});

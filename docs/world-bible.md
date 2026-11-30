@@ -210,3 +210,5 @@ Home keeps Captain's Watch outside the captain desk disclosure, beneath the exis
 ## Dashboard reference refinement — 2026-11-29
 
 Home separates the harbor, portrait-led Captain's Watch and existing Aceternity shortcuts with warmer layered surfaces, larger work titles and rounded room selection. Watch cards derive their owner and text status from the same authoritative projection; a portrait is not evidence of a running provider. Desktop cards stack on narrow screens. Existing routes, focus return, approvals, motion preferences, ship/room geometry and sprite atlases remain unchanged. [Reference and evidence](evidence/dashboard-reference-2026-11-29.md).
+
+Palette correction requested by the user: the dashboard chrome now uses white, cool grey and slate with a restrained blue accent. This supersedes the warm surface choice above. Character and world art keep their original colors. Watch filters use a grouped grey track inspired by the saved Paulcodes tabs; card hover/focus emphasizes the border without adding motion.

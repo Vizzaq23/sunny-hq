@@ -1,42 +1,52 @@
-/* Project Reference Guide: curved navigation, warm dashboard surfaces and
+/* Project Reference Guide: curved navigation, neutral dashboard surfaces and
    portrait-led crew cards. Original CSS; existing work projections own status. */
 .voyage-ui.continuous-shell {
-  --dashboard-paper: #fffdf7;
-  --dashboard-soft: #f1f3ed;
-  --dashboard-ink: #193d40;
-  --dashboard-muted: #52686a;
-  --dashboard-line: #cedbd4;
-  --dashboard-accent: #195c60;
-  --dashboard-shadow: 0 12px 32px #163d4010;
+  --dashboard-paper: #ffffff;
+  --dashboard-soft: #f6f7f9;
+  --dashboard-ink: #202936;
+  --dashboard-muted: #5c6675;
+  --dashboard-line: #dfe3e8;
+  --dashboard-accent: #365fc4;
+  --dashboard-shadow: 0 12px 32px #18243808;
 }
 html[data-appearance=dark] .voyage-ui.continuous-shell {
-  --dashboard-paper: #162e38;
-  --dashboard-soft: #10262f;
-  --dashboard-ink: #f4f0e4;
-  --dashboard-muted: #b9cdd0;
-  --dashboard-line: #3b5861;
-  --dashboard-accent: #b1e3da;
+  --dashboard-paper: #202733;
+  --dashboard-soft: #181e28;
+  --dashboard-ink: #f1f3f6;
+  --dashboard-muted: #b4bdca;
+  --dashboard-line: #3c4655;
+  --dashboard-accent: #a7bfff;
   --dashboard-shadow: 0 12px 32px #040f1828;
 }
-.voyage-ui.continuous-shell .home-page { color: var(--dashboard-ink); }
+.voyage-ui.continuous-shell,
+.voyage-ui.continuous-shell :is(.main-shell,.journey-surface,.home-page) { background: var(--dashboard-soft); color: var(--dashboard-ink); }
+.voyage-ui.continuous-shell :is(.voyage-bar,.topbar,.harbor-heading,.harbor-actions,.logbook-dock > summary) { background: var(--dashboard-paper) !important; color: var(--dashboard-ink) !important; border-color: var(--dashboard-line) !important; box-shadow: none; }
+.voyage-ui.continuous-shell .brand-mark { background: #dce6ff; color: #294b98; }
+.voyage-ui.continuous-shell :is(.voyage-bar select,.harbor-actions button,.harbor-project select) { background: var(--dashboard-soft); color: var(--dashboard-ink); border-color: var(--dashboard-line); }
+.voyage-ui.continuous-shell .harbor-actions .harbor-captain { background: #365fc4; color: #fff; border-color: #365fc4; }
+.voyage-ui.continuous-shell .logbook-dock > summary small { color: var(--dashboard-muted); }
+.voyage-ui.continuous-shell .logbook-dock { border-color: var(--dashboard-line); }
+.voyage-ui.continuous-shell .brand-mark { border-color: #dce6ff; }
+.voyage-ui.continuous-shell .harbor-world { border-color: var(--dashboard-line); }
+.voyage-ui.continuous-shell .watch-boundary { background: transparent !important; }
 .voyage-ui.continuous-shell .home-page:has(.harbor-world) { padding: 24px clamp(16px, 2.5vw, 40px) 40px; }
 .voyage-ui.continuous-shell .harbor-world { margin-bottom: 28px; border-radius: 16px; box-shadow: var(--dashboard-shadow); }
 .voyage-ui.continuous-shell .harbor-heading { padding: 22px 24px; }
 .voyage-ui.continuous-shell .harbor-heading h2 { letter-spacing: .02em; }
 
 /* A curved, persistent selection remains legible with motion disabled. */
-.voyage-ui.continuous-shell > .sidebar { background: #12383e; border-bottom: 1px solid #45666a; }
+.voyage-ui.continuous-shell > .sidebar { background: #202936; border-bottom: 1px solid #3c4655; }
 .voyage-ui.continuous-shell .sidebar .main-nav { gap: 6px; }
 .voyage-ui.continuous-shell .sidebar .main-nav > button,
 .voyage-ui.continuous-shell .sidebar .nav-more > button { border-radius: 14px; }
 .voyage-ui.continuous-shell .sidebar .main-nav > button.active,
 .voyage-ui.continuous-shell .sidebar .nav-more > button.active {
-  background: #f3d794;
-  color: #173b3f;
+  background: #dce6ff;
+  color: #294b98;
   box-shadow: none;
 }
-.voyage-ui.continuous-shell .sidebar .main-nav > button:not(.active):hover { background: #264e54; color: #fff8e5; }
-.voyage-ui.continuous-shell .sidebar button:focus-visible { outline: 3px solid #ffe2a0; outline-offset: 2px; }
+.voyage-ui.continuous-shell .sidebar .main-nav > button:not(.active):hover { background: #344155; color: #ffffff; }
+.voyage-ui.continuous-shell .sidebar button:focus-visible { outline: 3px solid #a7bfff; outline-offset: 2px; }
 
 /* Watch reads as crew-owned work, not an undifferentiated activity feed. */
 .voyage-ui.continuous-shell .captain-watch {
@@ -56,9 +66,10 @@ html[data-appearance=dark] .voyage-ui.continuous-shell {
 .voyage-ui.continuous-shell .watch-search label { font-size: 13px; color: var(--dashboard-muted); }
 .voyage-ui.continuous-shell .watch-search :is(input,select) { background: var(--dashboard-soft); color: var(--dashboard-ink); border-color: var(--dashboard-line); min-height: 46px; border-radius: 10px; font-size: 15px; }
 .voyage-ui.continuous-shell .watch-search input::placeholder { color: var(--dashboard-muted); opacity: 1; }
-.voyage-ui.continuous-shell .watch-filters { padding: 0 24px 20px; gap: 8px; }
-.voyage-ui.continuous-shell .watch-filters button { min-height: 44px; border: 1px solid var(--dashboard-line); background: transparent; color: var(--dashboard-muted); padding: 10px 14px; border-radius: 24px; font-size: 13px; }
-.voyage-ui.continuous-shell .watch-filters button[aria-pressed=true] { color: var(--dashboard-paper); background: var(--dashboard-accent); border-color: var(--dashboard-accent); }
+/* Paulcodes Glassy Navigation Tabs V10: grouped grey track, clear selection. */
+.voyage-ui.continuous-shell .watch-filters { padding: 5px; margin: 0 24px 20px; gap: 4px; width: fit-content; max-width: calc(100% - 48px); background: var(--dashboard-soft); border: 1px solid var(--dashboard-line); border-radius: 12px; }
+.voyage-ui.continuous-shell .watch-filters button { min-height: 44px; border: 1px solid transparent; background: transparent; color: var(--dashboard-muted); padding: 10px 14px; border-radius: 8px; font-size: 13px; }
+.voyage-ui.continuous-shell .watch-filters button[aria-pressed=true] { color: var(--dashboard-accent); background: var(--dashboard-paper); border-color: var(--dashboard-line); box-shadow: 0 2px 5px #1824380a; }
 .voyage-ui.continuous-shell .watch-filters b { font-variant-numeric: tabular-nums; margin-left: 8px; }
 .voyage-ui.continuous-shell .watch-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 0 24px 24px; }
 .voyage-ui.continuous-shell .watch-list > li {
@@ -74,11 +85,16 @@ html[data-appearance=dark] .voyage-ui.continuous-shell {
   background: var(--dashboard-soft);
   box-shadow: none;
 }
+/* Dashboard V22: card feedback also appears when keyboard focus enters. */
+.voyage-ui.continuous-shell .watch-list > li:focus-within { border-color: var(--dashboard-accent) !important; box-shadow: var(--dashboard-shadow); }
+@media (hover: hover) {
+  .voyage-ui.continuous-shell .watch-list > li:hover { border-color: var(--dashboard-accent) !important; box-shadow: var(--dashboard-shadow); }
+}
 .voyage-ui.continuous-shell .watch-owner { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; color: var(--dashboard-ink); font-size: 15px; font-weight: 600; }
 .voyage-ui.continuous-shell .watch-owner .crew-badge { flex: none; width: 36px; height: 36px; border-radius: 10px; }
-.voyage-ui.continuous-shell .watch-list .watch-label { display: inline-block; font-size: 12px; line-height: 1.45; font-weight: 600; padding: 5px 9px; border-radius: 6px; color: #24594e; background: #deeee6; }
-.voyage-ui.continuous-shell .watch-list [data-state=attention] .watch-label { color: #843b2b; background: #f9e3d9; }
-.voyage-ui.continuous-shell .watch-list [data-state=review] .watch-label { color: #705022; background: #f4e8c5; }
+.voyage-ui.continuous-shell .watch-list .watch-label { display: inline-block; font-size: 12px; line-height: 1.45; font-weight: 600; padding: 5px 9px; border-radius: 6px; color: #24594e; background: #eaf1ed; }
+.voyage-ui.continuous-shell .watch-list [data-state=attention] .watch-label { color: #843b2b; background: #f8ece8; }
+.voyage-ui.continuous-shell .watch-list [data-state=review] .watch-label { color: #705022; background: #f3efe5; }
 .voyage-ui.continuous-shell .watch-copy h4 { margin: 12px 0 8px; font: 600 20px/1.25 Barlow, sans-serif; color: var(--dashboard-ink); }
 .voyage-ui.continuous-shell .watch-copy small { font-size: 12px; line-height: 1.5; color: var(--dashboard-muted); }
 .voyage-ui.continuous-shell .watch-copy p { font-size: 14px; line-height: 1.6; color: var(--dashboard-ink); margin-top: 14px; }
@@ -98,16 +114,16 @@ html[data-appearance=dark] .voyage-ui.continuous-shell {
 .voyage-ui.continuous-shell .home-bento .home-bento-card p { color: var(--dashboard-muted); font-size: 15px; line-height: 1.6; }
 .voyage-ui.continuous-shell .home-bento .home-bento-icon { color: var(--dashboard-accent); }
 .voyage-ui.continuous-shell .home-bento .home-bento-card button { background: var(--dashboard-soft); color: var(--dashboard-accent); border-color: var(--dashboard-line); border-radius: 8px; }
-.voyage-ui.continuous-shell .home-bento .home-bento-plan { background: #194b50; }
-.voyage-ui.continuous-shell .home-bento .home-bento-plan h3 { color: #fff4d9; font-size: 34px; }
-.voyage-ui.continuous-shell .home-bento .home-bento-plan p { color: #d0e3df; }
-.voyage-ui.continuous-shell .home-bento .home-bento-plan .home-bento-icon { color: #f3d794; }
-.voyage-ui.continuous-shell .home-bento .home-bento-plan button { background: #f3d794; color: #173b3f; border-color: #f3d794; }
+.voyage-ui.continuous-shell .home-bento .home-bento-plan { background: #29364d; }
+.voyage-ui.continuous-shell .home-bento .home-bento-plan h3 { color: #ffffff; font-size: 34px; }
+.voyage-ui.continuous-shell .home-bento .home-bento-plan p { color: #d4dce9; }
+.voyage-ui.continuous-shell .home-bento .home-bento-plan .home-bento-icon { color: #dce6ff; }
+.voyage-ui.continuous-shell .home-bento .home-bento-plan button { background: #dce6ff; color: #294b98; border-color: #dce6ff; }
 
 .voyage-ui.continuous-shell .projects-page .project-card { border-radius: 14px; border-color: var(--dashboard-line); background: var(--dashboard-paper); box-shadow: none; }
 .voyage-ui.continuous-shell .projects-page .project-card:hover { border-color: var(--dashboard-accent); box-shadow: var(--dashboard-shadow); }
 .voyage-ui.continuous-shell .home-page :is(input,textarea) { caret-color: var(--dashboard-accent); }
-.voyage-ui.continuous-shell .home-page ::selection { background: #f3d794; color: #173b3f; }
+.voyage-ui.continuous-shell .home-page ::selection { background: #dce6ff; color: #294b98; }
 .voyage-ui.continuous-shell .home-page :is(button,input,select,textarea):focus-visible { outline: 3px solid var(--dashboard-accent); outline-offset: 3px; }
 
 /* Match the specificity of Sunny's legacy night-theme overrides, locally. */
@@ -131,11 +147,11 @@ html[data-appearance=dark] .voyage-ui.continuous-shell .watch-filters button[ari
 }
 html[data-appearance=dark] .voyage-ui.continuous-shell .watch-filters button[aria-pressed=true] b { color: var(--dashboard-soft) !important; }
 html[data-appearance=dark] .voyage-ui.continuous-shell .sidebar .main-nav > button.active {
-  background: #f3d794 !important;
-  color: #173b3f !important;
+  background: #dce6ff !important;
+  color: #294b98 !important;
 }
-html[data-appearance=dark] .voyage-ui.continuous-shell .sidebar .main-nav > button.active :is(span,svg) { color: #173b3f !important; }
-html[data-appearance=dark] .voyage-ui.continuous-shell .home-bento .home-bento-plan button { background: #f3d794; color: #173b3f; }
+html[data-appearance=dark] .voyage-ui.continuous-shell .sidebar .main-nav > button.active :is(span,svg) { color: #294b98 !important; }
+html[data-appearance=dark] .voyage-ui.continuous-shell .home-bento .home-bento-plan button { background: #dce6ff; color: #294b98; }
 
 @media (max-width: 1100px) {
   .voyage-ui.continuous-shell .watch-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -144,7 +160,7 @@ html[data-appearance=dark] .voyage-ui.continuous-shell .home-bento .home-bento-p
   .voyage-ui.continuous-shell .captain-watch header { align-items: flex-start; flex-direction: column; padding: 20px 16px; gap: 12px; }
   .voyage-ui.continuous-shell .captain-watch h3 { font-size: 28px; }
   .voyage-ui.continuous-shell .watch-search { grid-template-columns: minmax(0, 1fr); padding: 0 16px 16px; }
-  .voyage-ui.continuous-shell .watch-filters { padding: 0 16px 16px; }
+  .voyage-ui.continuous-shell .watch-filters { margin: 0 16px 16px; max-width: calc(100% - 32px); }
   .voyage-ui.continuous-shell .watch-list { grid-template-columns: minmax(0, 1fr); padding: 0 16px 16px; gap: 12px; }
   .voyage-ui.continuous-shell .watch-list > li { padding: 16px; gap: 18px; }
   .voyage-ui.continuous-shell .watch-boundary { padding: 16px; }

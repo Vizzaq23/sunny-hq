@@ -34,3 +34,13 @@ Revert this presentation change (the CSS import/file and Watch portrait markup) 
 - Baseline reproduction: `node --test --test-name-pattern='main routes ordered-control exactly once' tests/packaged-control.test.cjs` fails on unchanged `05945de` in the master-upgrade worktree with `Unexpected ordinary bootstrap import: ./claude-coordinator.cjs`. The dashboard candidate has the same failure; neither the bootstrap nor that test was changed here.
 
 Reviewed captures: [Watch light](dashboard-reference-2026-11-29/watch-light.png), [Watch dark](dashboard-reference-2026-11-29/watch-dark.png), [Home shortcuts](dashboard-reference-2026-11-29/shortcuts-light.png), [320px layout](dashboard-reference-2026-11-29/watch-320.png). Project captures and additional intermediate widths remain in the native receipt folder. These are synthetic fixtures, not real tasks or installed-app screenshots. Physical touch and a screen reader were not tested.
+
+## User correction: cleaner palette and Paulcodes components
+
+The user rejected the warm palette and explicitly requested the collected TikTok components. The signed-in guide was re-read: Paulcodes Dashboard V22 informs white/blue surfaces and card hover feedback; Glassy Navigation Tabs V10 informs the grey grouped Watch filter track. See the exact links in `docs/REFERENCE-REVIEW.md`. Caption-level guide evidence, not recovered creator source. Original CSS; no new dependency.
+
+White/cool grey/slate replace cream/teal/gold across the Home canvas, navigation selection, mission strip, harbor controls, logbook chrome and cards. Original artwork stays colored. Hover and keyboard focus share a border emphasis; no motion added. Existing authoritative status text remains.
+
+Build/typecheck passed (`.sunny-dev-palette-build.log`, build ID `f95770103375cec85f01951c24c930ba0d54575aedb0914fb3d86bcf79bdacdb`). Updated full hidden Electron workflow passed, exit 0 (`.sunny-dev/palette-components-full/result.json`); all 18 Watch checks passed, exit 0 (`.sunny-dev/palette-components-watch/result.json`). Reviewed both appearances and 320px screenshot. The earlier full unit-suite result above remains the latest broad run; it was not repeated for this CSS-only refinement and palette assertion update. Whitespace-only EOF normalization followed the build; rendered styles unchanged. Diff checked and reviewed.
+
+Current previews superseding the warm version: [clean light](dashboard-reference-2026-11-29/clean-watch-light.png), [clean dark](dashboard-reference-2026-11-29/clean-watch-dark.png), [clean 320px](dashboard-reference-2026-11-29/clean-watch-320.png). Local candidate only; not installed, pushed or merged.

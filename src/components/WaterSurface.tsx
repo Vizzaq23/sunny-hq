@@ -1,6 +1,5 @@
 import {useEffect,useRef} from 'react';
 import {createWaterMask} from '../waterMask';
-import './water.css';
 
 const vertex=`attribute vec2 position;varying vec2 uv;void main(){uv=position*.5+.5;gl_Position=vec4(position,0.,1.);}`;
 const fragment=`precision highp float;

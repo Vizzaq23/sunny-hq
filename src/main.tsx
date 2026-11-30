@@ -34,3 +34,5 @@ import './work-motion.css';
 import './dashboard-refinement.css';
 
 import './dashboard-layout.css';
+
+import './components/water.css';

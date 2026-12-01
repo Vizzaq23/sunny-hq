@@ -16,7 +16,7 @@
 .island-page .island-district small{font-size:10px;line-height:1.25;color:#4e6969}
 .island-page .island-district.selected{background:#124d53;color:#fff7dc;border-color:#ffd17c}
 .island-page .island-district.selected small{color:#fff0c9}
-.island-page .island-dock-link{left:50%;top:51%;transform:translate(-50%,-50%);background:#0d515fdc;border:1px solid #fff6d7;color:#fff9e9;box-shadow:0 4px 12px #062d4870;font-weight:700}
+.island-page .island-dock-link{left:48%;top:33%;transform:translate(-50%,-50%);background:#0d515fdc;border:1px solid #fff6d7;color:#fff9e9;box-shadow:0 4px 12px #062d4870;font-weight:700}
 .destination-header{border-bottom:1px solid #e0d9c9;background:linear-gradient(145deg,#fbf8eb,#edf2df)}
 .destination-header.destination-justice{background:linear-gradient(145deg,#fffaf0,#e3eef3)}
 .destination-header.destination-scholar{background:linear-gradient(145deg,#fbf8eb,#e4efdd)}

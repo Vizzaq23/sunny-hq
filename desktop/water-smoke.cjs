@@ -21,6 +21,13 @@ exports.check=async({js,wait,nav,screenshot,win,state,emit,delay,newConversation
  state.settings.reducedMotion=false;emit();await wait('document.querySelector(".helm-sea-toggle").disabled===false');await delay(400);
  const b=await crop();await delay(400);assert.notDeepEqual(await crop(),b,'normal sea animates');
  const movingReflection=await reflectionFrame();await delay(200);assert.notDeepEqual(await reflectionFrame(),movingReflection,'hull ripples with sea motion');
+ const disturbOcean=async selector=>{
+  const point=await js(`(()=>{const r=document.querySelector('${selector}').getBoundingClientRect();return {x:Math.round(r.left+24),y:Math.round(r.top+r.height*.45)};})()`);
+  win.webContents.sendInputEvent({type:'mouseDown',button:'left',clickCount:1,...point});
+  win.webContents.sendInputEvent({type:'mouseUp',button:'left',clickCount:1,...point});
+  await wait(`(()=>{const gl=document.querySelector('${selector}').getContext('webgl');return gl.getUniform(gl.getParameter(gl.CURRENT_PROGRAM),gl.getUniformLocation(gl.getParameter(gl.CURRENT_PROGRAM),'drops[0]'))[2]>=0})()`);
+ };
+ await disturbOcean('.helm-scene>.water-surface');
  await screenshot('water-deck-normal.png');
  await js('document.querySelector(".helm-sea-toggle").click()');await delay(150);const c=await crop();await delay(300);assert.deepEqual(await crop(),c,'sea pause freezes pixels');
  await js('document.querySelector(".helm-sea-toggle").click()');await delay(200);assert.notDeepEqual(await crop(),c,'resume sea restarts waves');
@@ -42,6 +49,7 @@ exports.check=async({js,wait,nav,screenshot,win,state,emit,delay,newConversation
   win.setSize(width,height);await delay(250);
   await js('document.querySelector(".harbor-scene").scrollIntoView({block:"center",behavior:"instant"})');await delay(200);
   const harborCrop=async()=>{const r=await js('(()=>{const r=document.querySelector(".harbor-scene").getBoundingClientRect();return {x:Math.round(r.x+4),y:Math.round(r.y+4),width:40,height:30};})()');return (await win.webContents.capturePage(r)).toPNG();};
+  await disturbOcean('.harbor-water>.water-surface');
   const moving=await harborCrop();await delay(350);assert.notDeepEqual(await harborCrop(),moving,'visible harbor waves animate at '+label);
   await js('document.querySelector(".harbor-water-toggle").click()');await delay(150);const frozen=await harborCrop();await delay(300);assert.deepEqual(await harborCrop(),frozen,'harbor pause freezes waves at '+label);
   await screenshot('water-harbor-'+label+'.png');

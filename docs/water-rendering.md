@@ -58,3 +58,6 @@ Installed source `80daa272ed86332ada22c47c6502f4ede0222931` as `0.11.0-water-80d
 ## Larger swells and hull reflection
 
 Open water and painted seas use longer wavelengths. On the deck and in the harbor, the keyed Sunny texture supplies both the reflected colors and the lower hull contour. Each column is mirrored from that contour, compressed, displaced with the swell, tinted teal and faded with distance. The sea pause control and reduced motion also freeze the reflection. The floating desktop companion has no surrounding ocean. The native water fixture checks rendered reflection pixels in motion and at rest.
+
+## Reference correction
+The saved water review identifies Evan Wallace's WebGL Water (https://madebyevan.com/webgl-water/) and the three.js GPGPU water demo (https://threejs.org/examples/webgl_gpgpu_water.html). Open water now accepts pointer disturbances, with traveling rings, overlapping surface slopes, distorted sky highlights and moving refracted light patterns. Illustrated water mixes its original pixels with this lighting. Yahyavision Deep Ocean (09/20, attachment 12) supplies the five quarter stops. Brightest colors are confined to glints and focused light so the crew silhouettes stay clear. The renderer models four decaying disturbances analytically and approximates caustics and hull reflections in 2D.

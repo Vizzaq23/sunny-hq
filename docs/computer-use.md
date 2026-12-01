@@ -32,3 +32,11 @@ Windows input shares the physical desktop. Foreground/window/geometry checks red
 - Broad `npm test` began before the last refinements and is still running at this milestone. Do not call it a final-revision clean suite. Logs are ignored `.sunny-computer-*.log`; durable receipts and screenshots are under `.sunny-dev/computer-native-check`, `.sunny-dev/computer-live-check`, and `.sunny-dev/workflow-check`.
 
 Branch: `codex/computer-use-20261201`, base3211ccf (latest island-water installed lineage). Primary checkout and its staged Tailwind work are untouched. No hosted CI, merge or public deployment. Packaging/install status is recorded separately below.
+
+## Installed package — 2026-12-01
+
+Installed side by side at `%LOCALAPPDATA%\Programs\Sunny HQ\versions\0.11.0-computer-1e5ae01`, source commit1e5ae01. Both Desktop and Start Menu shortcuts were read back and point there; previous island-water3211ccf remains installed and original shortcuts are backed up in `.sunny-dev/shortcut-backups`. All252 installed files match the tested output.
+
+Exact package checks: bundled computer modules and Hub/captain match source; PowerShell helper is unpacked and successfully runs through the actual packaged Electron runtime; contained startup supervisor accepted with observed process cleanup and no provider effects. Receipt: `.sunny-dev/computer-startup/out/supervisor-result.json`; install receipt: `.sunny-dev/install.json`.
+
+Read-only profile comparison preserved20 project IDs,113 task IDs, settings, localCrew, world and REA configuration hashes. No production profile write, mission replay or running-session restart was performed. The observed running process remains ui-polish1297667: use tray Quit, reopen through the updated shortcut, then start a new conversation to activate this build and its tool catalog. Activation and human acceptance remain unverified.

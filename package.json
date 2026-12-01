@@ -71,6 +71,7 @@
     },
     "npmRebuild": false,
     "asarUnpack": [
+      "desktop/computer-native.ps1",
       "node_modules/node-pty/**/*"
     ]
   }

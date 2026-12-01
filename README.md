@@ -53,6 +53,10 @@ Current verification and open issues are recorded in the [stabilization audit](d
 - Read-only existing Codex history. Import ChatGPT's `conversations.json` from Settings; imported history stays read-only and local. The importer keeps the selected conversation branch and text messages, not binary attachments.
 - SQLite persistence with JSON fallback, recovery preservation, settings, backup export and Windows Win+H dictation.
 
+## Windows computer control
+
+New direct Codex conversations can use `sunny_computer` to list windows, view a selected window, click, type, press supported keys and scroll. Each observation and action asks for approval. Ask Luffy to use a named app; review the exact target before allowing the action. Existing conversations may need a new conversation to receive the tool. See [computer-use scope, checks and limitations](docs/computer-use.md). Source changes do not update an already running package.
+
 ## Current boundaries
 
 The source now includes an optional **Crew → Journal → Local developer** workspace. Each crewmate can use a downloaded Ollama model with its own saved engineering skills, editable developer guidelines, project conversations and pinned project lessons. Start with Franky for senior developer-style advice. Local chat supplies advice; reviewed local execution and the Luffy-led pipeline can apply exact file proposals and run approved package tests. Existing Codex missions remain a separate work path. Ollama must be running separately on this computer. Memories affect recall, not model weights. A separate-profile preview launcher and live-runtime check are included; setup, data scope and rollback: [local crew developer](docs/local-crew.md). The current verified installation includes this workspace; see the stabilization audit for the exact installed revision.

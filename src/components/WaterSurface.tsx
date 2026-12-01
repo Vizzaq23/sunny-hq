@@ -3,7 +3,7 @@ import {createWaterMask} from '../waterMask';
 
 const vertex=`attribute vec2 position;varying vec2 uv;void main(){uv=position*.5+.5;gl_Position=vec4(position,0.,1.);}`;
 const fragment=`precision highp float;
-varying vec2 uv;uniform float time;uniform float illustrated;uniform float reflectHull;uniform float aspect;uniform float imageRatio;uniform sampler2D art;uniform sampler2D mask;
+varying vec2 uv;uniform float time;uniform float illustrated;uniform float reflectHull;uniform float islandChart;uniform float aspect;uniform float imageRatio;uniform sampler2D art;uniform sampler2D mask;
 uniform vec3 drops[4];
 float heightAt(vec2 p){
  vec2 drift=vec2(sin(p.y*4.+time*.32),cos(p.x*3.-time*.27));
@@ -52,7 +52,7 @@ void main(){
  color=mix(color,ocean(.19),.24*skyPatch*sky+.31*caustic);
  color=mix(color,ocean(.0),sun*.66);
  vec2 tex=vec2(uv.x,1.-uv.y);
-if(illustrated>.5){if(aspect>imageRatio)tex.x=(tex.x-.5)*aspect/imageRatio+.5;else tex.y=(tex.y-.5)*imageRatio/aspect+.5;if(tex.x<0.||tex.x>1.||tex.y<0.||tex.y>1.)discard;}
+if(illustrated>.5 && islandChart<.5){if(aspect>imageRatio)tex.x=(tex.x-.5)*aspect/imageRatio+.5;else tex.y=(tex.y-.5)*imageRatio/aspect+.5;if(tex.x<0.||tex.x>1.||tex.y<0.||tex.y>1.)discard;}
 if(reflectHull>.5){
   // The red channel records the bottom of the opaque hull at each column.
   float contact=texture2D(mask,vec2(tex.x,.5)).r;
@@ -72,7 +72,24 @@ if(reflectHull>.5){
   float safe=coverage*texture2D(mask,tex+shift).r;
   vec3 original=texture2D(art,tex+shift*safe).rgb;
   color=mix(original,color,.30)+ocean(.10)*(.075*caustic+.16*sun);
-  gl_FragColor=vec4(color,coverage*.88);
+  if(islandChart>.5){
+   // The chart artwork fills its bounds, including when its viewport stretches.
+   // Sea carries the swell; retain the painting's shoreline and underwater detail.
+   vec3 sea=ocean(clamp(.63-.24*sky-.10*h,0.,1.));
+   sea=mix(sea,ocean(.08),clamp(.38*caustic+.65*sun,0.,1.));
+   color=mix(original,sea,.77);
+   // Lower hull contour measured on the original 1536 x 1024 voyage chart.
+   float hullX=(tex.x-.481)/.057;
+   float keel=.506-.043*hullX*hullX-.012*hullX;
+   float below=tex.y-keel;
+   if(abs(hullX)<1. && below>0. && below<.052){
+    vec2 mirrored=vec2(tex.x+below*.12*sin(235.*below+time*1.7+slope.x),keel-2.4*below+.0015*slope.y);
+    float fade=(1.-smoothstep(.0,.052,below))*(1.-smoothstep(.78,1.,abs(hullX)));
+    float solid=1.-texture2D(mask,mirrored).r;
+    color=mix(color,texture2D(art,mirrored).rgb,solid*fade*.53);
+   }
+  }
+  gl_FragColor=vec4(color,coverage*(islandChart>.5?1.:.88));
  }else{gl_FragColor=vec4(color,1.);}
 }`;
 
@@ -94,6 +111,7 @@ export function WaterSurface({source,scene='',paused=false,className=''}:{source
   const upload=(unit:number,data:TexImageSource)=>{const texture=gl.createTexture()!;textures.push(texture);gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,data);};
   const placeholder=document.createElement('canvas');placeholder.width=placeholder.height=1;upload(0,placeholder);upload(1,placeholder);
   gl.uniform1i(gl.getUniformLocation(program,'art'),0);gl.uniform1i(gl.getUniformLocation(program,'mask'),1);gl.uniform1f(gl.getUniformLocation(program,'illustrated'),source?1:0);
+  gl.uniform1f(gl.getUniformLocation(program,'islandChart'),scene==='grand-line-voyage-map'?1:0);
   const reflection=scene==='sunny-reflection';
   gl.uniform1f(gl.getUniformLocation(program,'reflectHull'),reflection?1:0);
   const time=gl.getUniformLocation(program,'time'),aspect=gl.getUniformLocation(program,'aspect');
@@ -113,7 +131,7 @@ export function WaterSurface({source,scene='',paused=false,className=''}:{source
     nextDrop=(nextDrop+1)%4;lastDrop=elapsed;
     gl.uniform3fv(disturbances,drops);
   };
-  const sceneRoot=canvas.closest('.harbor-scene,.helm-scene')??canvas.parentElement;
+  const sceneRoot=canvas.closest('.island-viewport,.harbor-scene,.helm-scene')??canvas.parentElement;
   sceneRoot?.addEventListener('pointerdown',disturb as EventListener,{passive:true});
   sceneRoot?.addEventListener('pointermove',disturb as EventListener,{passive:true});
   const draw=()=>{if(disposed||!ready||gl.isContextLost())return;gl.uniform1f(time,elapsed);gl.drawArrays(gl.TRIANGLES,0,6);canvas.dataset.waterReady='true';};

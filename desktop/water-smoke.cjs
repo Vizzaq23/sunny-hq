@@ -32,7 +32,12 @@ exports.check=async({js,wait,nav,screenshot,win,state,emit,delay,newConversation
  await js('document.querySelector(".helm-sea-toggle").click()');await delay(150);const c=await crop();await delay(300);assert.deepEqual(await crop(),c,'sea pause freezes pixels');
  await js('document.querySelector(".helm-sea-toggle").click()');await delay(200);assert.notDeepEqual(await crop(),c,'resume sea restarts waves');
  win.setSize(480,850);await delay(300);await screenshot('water-deck-mobile.png');win.setSize(1440,1050);await delay(200);
- await nav('The Island');await wait('document.querySelector(".island-scene>.water-surface")?.dataset.waterReady==="true"');await screenshot('water-island.png');
+ await nav('The Island');await wait('document.querySelector(".island-scene>.water-surface")?.dataset.waterReady==="true"');await js('document.querySelector(".island-viewport").scrollIntoView({block:"center",behavior:"instant"})');
+ await disturbOcean('.island-scene>.water-surface');await delay(300);await screenshot('water-island.png');
+ win.setSize(480,850);await delay(300);
+ await js('document.querySelector(".island-viewport").scrollIntoView({block:"center",behavior:"instant"})');
+ await disturbOcean('.island-scene>.water-surface');await screenshot('water-island-phone.png');
+ win.setSize(1440,1050);await delay(200);
  assert.equal(await js('getComputedStyle(document.querySelector(".water-surface")).pointerEvents'),'none');
  await js('Array.from(document.querySelectorAll(".island-map-toolbar button")).find(b=>b.textContent==="Quiet map").click()');await screenshot('water-island-quiet.png');
  await js('document.querySelector(".island-project-doors").open=true;document.querySelector(".island-project-doors button").click()');await wait('document.querySelector(".project-room-scene>.water-surface")?.dataset.waterReady==="true"');await screenshot('water-project-quarters.png');

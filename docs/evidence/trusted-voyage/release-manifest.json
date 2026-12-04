@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "1c0cda6d2ab6785049d93e635ebebd84c2982464",
+  "sourceFingerprint": null,
+  "packageSha256": null,
+  "profileVersion": 3,
+  "includedChanges": [
+    "Installed computer-control lineage, crew cards, island water and UI polish"
+  ],
+  "excludedChanges": [
+    "Primary staged Tailwind changes",
+    "Uninstalled coding-context and saved-palette candidates"
+  ],
+  "checks": [
+    {
+      "name": "baseline-local-execution-pipeline",
+      "status": "passed",
+      "sourceCommit": "1c0cda6d2ab6785049d93e635ebebd84c2982464",
+      "receiptPath": ".sunny-voyage-baseline-focused.log",
+      "tests": 38
+    },
+    {
+      "name": "baseline-windows",
+      "status": "incomplete",
+      "sourceCommit": "1c0cda6d2ab6785049d93e635ebebd84c2982464",
+      "receiptPath": null
+    }
+  ],
+  "knownFailures": [
+    "Historical full workflow Watch assertion 3 != 4; fresh baseline pending",
+    "Managed execution not admitted; live qualification and human acceptance remain outstanding"
+  ]
+}

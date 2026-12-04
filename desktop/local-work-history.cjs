@@ -61,7 +61,15 @@ class LocalWorkHistory{
   const activeIds=[this.hub.localExecution?.active?.record?.id,this.hub.localPipeline?.active?.record?.id].filter(Boolean);
   const plan=planHistoryArchive({pipelines:activePipelines,executions:activeExecutions,unresolvedIds:activeIds,reservedIds:[...(this.hub.gate?.active?.keys()||[])]});
   const selected=[];let executionCount=activeExecutions.length,pipelineCount=activePipelines.length;
-  for(const group of plan.groups){if(executionCount+executions<=ACTIVE_LIMIT&&pipelineCount+pipelines<=ACTIVE_LIMIT)break;selected.push(group);executionCount-=group.executions.length;if(group.pipeline)pipelineCount--;}
+  for(const group of plan.groups){
+   const needsExecution=executionCount+executions>ACTIVE_LIMIT;
+   const needsPipeline=pipelineCount+pipelines>ACTIVE_LIMIT;
+   if(!needsExecution&&!needsPipeline)break;
+   if(!(needsExecution&&group.executions.length)&&!(needsPipeline&&group.pipeline))continue;
+   selected.push(group);
+   executionCount-=group.executions.length;
+   if(group.pipeline)pipelineCount--;
+  }
   if(executionCount+executions>ACTIVE_LIMIT||pipelineCount+pipelines>ACTIVE_LIMIT)throw Error('Local history is full of protected work. Reconcile earlier work before starting more.');
   const prior=this.data,entries=[...prior.entries],removed=new Set();
   for(const group of selected){

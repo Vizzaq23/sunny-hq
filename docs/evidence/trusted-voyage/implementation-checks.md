@@ -26,3 +26,14 @@ Further fixture traversal found assertions for retired Bento cards and a former 
 ## Remaining qualification
 
 Full unchanged baseline and complete clean candidate validation must reach final results. Continuous journey/recovery, contained exact-package matrix, hosted CI, admitted live-provider qualification and human acceptance are separate gates; no focused or synthetic result substitutes for them.
+
+## Python regression scripts
+
+From the candidate checkout under Windows with Python 3 and Node 24:
+
+    python scripts/test_voyage_archive.py
+    python scripts/test_voyage_desktop.py
+
+The archive script uses Python's standard library to generate records, independently hash the expected archive, and check the result returned by the production Node service. Both cases passed. The final-slot test first reproduced the review finding at 1,023 entries. After the correction only a group that frees a required slot moves into the archive.
+
+The desktop script requires the locked Electron installation and a current production build. It launches the existing isolated fixture, checks its exit status and fresh receipt, and reads each screenshot's dimensions. Both cases passed on December 3. The project test creates separate drafts in Studio and Launch, starts the Launch task and checks the saved project after reloading. Each case runs at 1440×900, 390×844 and 200% zoom at desktop size. The script prints the unique evidence directory under .sunny-dev/voyage-python for each case.

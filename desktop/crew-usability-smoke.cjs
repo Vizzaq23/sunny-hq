@@ -59,7 +59,8 @@ async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}
  await wait('Boolean(document.querySelector(".local-crew-panel"))');
  await screenshot('crew-profile-purpose.png');
  assert.ok(await js(`Boolean(document.querySelector('[aria-label="Ask Brook"]'))`),'profile opens directly to its specialist conversation');
- assert.match(await js('document.querySelector(".local-specialty-output").textContent'),/wording/);
+ await click(".local-role-details summary");
+ assert.match(await js('document.querySelector(".local-role-details[open] p").textContent'),/wording/);
  await profileButton('Refresh local models');await wait(`document.querySelector('[aria-label="Local model"]').options.length===2`);
  await select('[aria-label="Local model"]','fixture:local');await fill('[aria-label="Personal instructions"]','Keep my own voice and concise preferences.');
  await profileButton('Use Brook’s recommended skills');assert.equal(await js(`document.querySelector('[aria-label="Personal instructions"]').value`),'Keep my own voice and concise preferences.');

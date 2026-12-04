@@ -10,7 +10,7 @@
 
 **Spec:** [December 3 audit](</C:/Users/Quintin/Documents/Obsidian/Applied AI Studio/50 Research/Sunny HQ - product and engineering audit 2026-12-03.md>); repository `docs/agent-platform-roadmap.md` and `docs/crew-voyage-qualification-2026-11-09.md` in the installed lineage. The existing M0–M7 roadmap remains the milestone authority; this plan scopes the next delivery sequence.
 
-**Status:** Proposed plan only. No runtime edits, tests, application launch, model evaluation or installation performed for this plan.
+**Status:** Release A implementation authorized on December 3 and in progress in `codex/trusted-voyage-20261203`. Current evidence is indexed in `docs/evidence/trusted-voyage/release-manifest.json`; installation, gate opening, live paid evaluation and acceptance remain separate prerequisites.
 
 ## Global constraints
 

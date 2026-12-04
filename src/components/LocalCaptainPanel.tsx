@@ -3,6 +3,7 @@ import type {CrewId,LocalCouncil,Snapshot} from '../shared';
 import {CREW_BY_ID} from '../data';
 import {useDraft,clearSubmittedDraft} from '../useDraft';
 import {CrewJournal} from './CrewJournal';
+import {LocalWorkHistory} from './LocalWorkHistory';
 import {LocalPipelinePanel} from './LocalPipelinePanel';
 import {LocalSourcePicker} from './LocalSourcePicker';
 import {LocalReporterSettings} from './LocalReporterSettings';
@@ -47,6 +48,7 @@ export function LocalCaptainPanel({initialProjectId,onProjectChange,snapshot,inv
   <small>Advice does not change files. Use “Build and test” for work you approve.</small>
   {promptDraft?.error?<div role="alert"><p>Request not saved: {promptDraft.error}</p><button onClick={()=>promptDraft.export()}>Export request</button><button onClick={()=>void promptDraft.save().catch(e=>setError(String(e)))}>Save my request</button><button onClick={()=>void promptDraft.refresh().catch(e=>setError(String(e)))}>Refresh saved request revision</button></div>:<p role="status">{promptDraft?.saving?'Saving request…':promptDraft?.dirty?'Request not saved yet.':promptDraft?.draft.revision?'Request saved with this project.':'Requests save with this project.'}</p>}
   <LocalPipelinePanel beforeStart={()=>promptDraft!.save()} projectId={projectId} objective={prompt} snapshot={snapshot} invoke={invoke}/>
+  <LocalWorkHistory projectId={projectId} invoke={invoke}/>
   {current?.status==='ready'?<section className="local-captain-handoff" aria-label="Local Ollama file work"><h3>Make a small change locally</h3><p>Open Franky’s local tools, choose source files, and describe one change. Review the exact edits before applying them, then approve a project check. This uses Ollama without Codex.</p><button disabled={busy||Boolean(active)||otherChat} onClick={()=>setJournal({crewId:'franky',projectId:current.projectId})}>Open Franky’s local tools</button></section>:null}
   {current?.status==='ready'&&onOpenCodingDraft?<section className="local-captain-handoff" aria-label="Single Codex coding task"><h3>Turn your brief into a coding task</h3><p>Open Franky’s workspace with your original request. Review and edit it before pressing Start task. Local proposals are unverified and are not copied into the draft.</p><button disabled={busy||Boolean(active)||otherChat||!snapshot.projects.some(project=>project.id===current.projectId)} onClick={()=>onOpenCodingDraft(current.projectId,'Inspect the project and carry out this request within its stated scope. Verify changes with appropriate checks and report what actually ran. Do not merge, deploy, or treat local-model advice as verified evidence.\n\nOriginal request:\n'+current.objective,current.id)}>Open Codex coding draft</button><small>Opening a draft starts no model call. Starting the task uses your Codex connection.</small></section>:null}
   {otherChat?<p role="status">Another local reply is in progress. Stop it or wait before starting a council.</p>:null}

@@ -40,7 +40,7 @@ ipcMain.handle('sunny:invoke',async(_event,action,args)=>{
  if(action==='mission:checks'){if(!state.missions.some(m=>m.id===args.missionId))throw Error('Fixture mission unavailable');return [];}
  if(action==='diagnostics:timeline'||action==='diagnostics:copy'){const report=require('./diagnostic-timeline.cjs').timeline(state,args,{persistence:state.persistence.state});if(action==='diagnostics:copy'){diagnosticCopy=JSON.stringify(report);return {copied:true};}return report;}
  if(action==='tools:open'){toolLaunches.push({...args});return;}
- if(action.startsWith('localPipeline:')||action.startsWith('localExecution:')||action.startsWith('localCrew:')||action.startsWith('localCouncil:'))return localFixture.invoke(action,args);
+ if(action.startsWith('localWorkHistory:')||action.startsWith('localPipeline:')||action.startsWith('localExecution:')||action.startsWith('localCrew:')||action.startsWith('localCouncil:'))return localFixture.invoke(action,args);
  if(action==='transcript:page')return projection.page(state,args);
  if(action==='mission:resultStatus'){const mission=state.missions.find(item=>item.id===args.missionId);return {epoch:projection.snapshot(state).epoch,missionId:mission.id,revision:mission.revision,attemptId:mission.activeAttemptId,available:false,unavailable:'Fixture: no accepted result selected.'};}
  if(action==='workspace:get')return structuredClone(state.workspace);
@@ -250,6 +250,7 @@ app.whenReady().then(async()=>{
   await wait('document.querySelector(".helm-live-update strong")?.textContent==="Fixture live deck update"');await click('[aria-label="Open saved work activity"]');
   await wait('Boolean(document.querySelector(".helm-activity"))');assert.ok(await js('document.querySelector(".helm-activity").textContent.includes("Fixture live deck update")'),'deck update and activity use the same streamed snapshot');
   Object.assign(state.tasks[0],originalDeckTask);emit();await nav('Home');await wait('Boolean(document.querySelector(".home-page"))');await revealConversations();await delay(250);
+  if(process.argv.includes('--history-only')){await require('./local-work-history-smoke.cjs').check({js,wait,select,nav,screenshot,win,localFixture});fs.writeFileSync(path.join(output,'history-result.json'),JSON.stringify({passed:true,syntheticTransport:true,liveProviderProof:false}));return;}
   if(process.argv.includes('--crew-usability-only')){await require('./crew-usability-smoke.cjs').check({js,wait,fill,select,click,nav,screenshot,win,localFixture});fs.writeFileSync(path.join(output,'crew-usability-result.json'),JSON.stringify({passed:true,syntheticModel:true}));console.log('SUNNY_CREW_USABILITY passed (synthetic model)');return;}
   if(process.argv.includes('--local-council-only')){await require('./local-council-smoke.cjs').check({js,wait,fill,select,click,nav,screenshot,win,localFixture});fs.writeFileSync(path.join(output,'local-council-result.json'),JSON.stringify({passed:true,syntheticModel:true}));console.log('SUNNY_LOCAL_COUNCIL_UI passed (synthetic model)');return;}
   if(process.argv.includes('--bug-loop-only')){await require('./local-bug-loop-smoke.cjs').check({js,wait,fill,select,nav,screenshot,win,localFixture,reload});fs.writeFileSync(path.join(output,'bug-loop-result.json'),JSON.stringify({passed:true,syntheticModel:true,realTests:true}));return;}
@@ -259,6 +260,10 @@ app.whenReady().then(async()=>{
   // Captain's watch follows streamed facts and only navigates to the guarded request.
   await click('.harbor-captain');
   await wait('Boolean(document.querySelector(".captain-watch"))');
+  assert.equal(await js('document.querySelectorAll(".watch-list li").length'),3);
+  assert.equal(await js('document.querySelector(".watch-more").textContent'),'Show more (1 remaining)');
+  await click('.watch-more');
+  await wait('document.querySelectorAll(".watch-list li").length===4');
   assert.equal(await js('document.querySelectorAll(".watch-list li").length'),4);
   assert.equal(await js('document.querySelector("[data-watch-id$=design] .watch-label").textContent'),'Permission requested');
   assert.equal(await js('document.querySelector("[data-watch-id$=design] .watch-copy p").textContent'),'npm test');
@@ -294,45 +299,29 @@ app.whenReady().then(async()=>{
    await new Promise(resolve=>win.once('closed',resolve));return;
   }
   await delay(250);await screenshot('home-desktop.png');
-  const bentoAppearance=await js('document.documentElement.dataset.appearance');
-  await js('document.documentElement.dataset.appearance="light"');
-  assert.equal(await js('document.querySelectorAll(".home-bento-card").length'),3,'Aceternity shortcuts appear on Home');
-  await js('document.querySelector(".harbor-captain-desk").open=false');
-  await prepare('[data-bento-action=plan]');win.webContents.focus();
-  win.webContents.debugger.attach('1.3');
+  // The November simplification replaced Bento shortcuts with the overview and ports.
+  // Verify the current controls through their real navigation and folder-picker paths.
+  assert.equal(await js('document.querySelectorAll(".overview-stat").length'),4);
+  assert.equal(await js('document.querySelector("[data-overview-lane=all] strong").textContent'),'4');
+  await prepare('.overview-plan');win.webContents.debugger.attach('1.3');
   try{
    await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled',{enabled:true});
-   await js('document.querySelector("[data-bento-action=plan]").focus()');
-   assert.equal(await js('document.activeElement.dataset.bentoAction'),'plan','Bento action receives focus');
+   await js('document.querySelector(".overview-plan").focus()');
+   assert.equal(await js('document.activeElement.className'),'overview-plan');
    await win.webContents.debugger.sendCommand('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',text:'\r',windowsVirtualKeyCode:13});
    await win.webContents.debugger.sendCommand('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
   }finally{await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled',{enabled:false});win.webContents.debugger.detach();}
   await wait('document.activeElement.id==="luffy-objective"');
-  assert.equal(await js('document.querySelector(".harbor-captain-desk").open'),true,'Plan opens the collapsed captain desk');
-  const picksBefore=projectPicks;await click('[data-bento-action=project]');assert.equal(projectPicks,picksBefore+1,'project card opens existing folder picker');
-  await click('[data-bento-action=island]');await wait('Boolean(document.querySelector(".island-page"))');await nav('Home');
-  assert.equal(starts,0,'Home shortcuts never dispatch work');
+  assert.equal(await js('document.querySelector(".harbor-captain-desk").open'),true);
+  const picksBefore=projectPicks;await click('.overview-import');assert.equal(projectPicks,picksBefore+1);
+  await nav('The Island');await wait('Boolean(document.querySelector(".island-page"))');await nav('Home');
+  assert.equal(starts,0,'Overview controls never dispatch work');
   for(const [width,height,label] of [[1440,1050,'desktop'],[390,844,'mobile']]){
-   win.setSize(width,height);await delay(150);await js('document.querySelector(".home-bento").scrollIntoView({block:"start",behavior:"instant"})');
-   assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),'Bento fits '+label);
-   assert.ok(await js('Array.from(document.querySelectorAll(".home-bento-art")).every(img=>img.complete&&img.naturalWidth>0)'),'Bento art loaded');
-   await screenshot('bento-'+label+'.png');
+   win.setSize(width,height);await delay(150);await js('document.querySelector(".captain-overview").scrollIntoView({block:"start",behavior:"instant"})');
+   assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),'Overview fits '+label);
+   await screenshot('overview-'+label+'.png');
   }
-  win.setSize(1280,720);win.webContents.setZoomFactor(2);await delay(150);assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),'Bento fits 200% zoom');await screenshot('bento-zoom.png');win.webContents.setZoomFactor(1);win.setSize(1440,1050);
-  const bentoMotion='getComputedStyle(document.querySelector(".home-bento-card > div")).transitionDuration';
-  assert.equal(await js(bentoMotion),'0s','Sunny reduced motion disables Bento transitions');
-  win.webContents.debugger.attach('1.3');
-  try{
-   await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
-   state.settings.reducedMotion=false;emit();await wait('!document.querySelector(".reduce-motion")');assert.notEqual(await js(bentoMotion),'0s','normal-motion transition available');
-   await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});assert.equal(await js(bentoMotion),'0s','OS reduced motion disables Bento transitions');
-  }finally{await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[]});win.webContents.debugger.detach();state.settings.reducedMotion=true;emit();}
-  await js('document.documentElement.dataset.appearance="dark"');
-  await js('document.querySelector(".home-bento").scrollIntoView({block:"start",behavior:"instant"})');
-  assert.equal(await js('getComputedStyle(document.querySelector(".home-bento-plan")).backgroundColor'),'rgb(41, 54, 77)','Luffy shortcut retains its slate emphasis');
-  assert.equal(await js('getComputedStyle(document.querySelector(".home-bento-project")).backgroundColor'),'rgb(32, 39, 51)','Secondary Bento honors Sunny dark appearance');
-  await screenshot('bento-dark.png');
-  await js(`document.documentElement.dataset.appearance=${JSON.stringify(bentoAppearance)}`);
+  win.setSize(1280,720);win.webContents.setZoomFactor(2);await delay(150);assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),'Overview fits 200% zoom');await screenshot('overview-zoom.png');win.webContents.setZoomFactor(1);win.setSize(1440,1050);
 
   assert.equal(await js('document.querySelectorAll("button button").length'),0,'no nested buttons');
   const contractBefore=structuredClone(state.workspace),probe={id:'workflow-contract-probe',kind:'message',projectId:'studio',taskId:'done',text:'Keep exact fixture input',revision:0,updatedAt:Date.now()};
@@ -373,7 +362,7 @@ app.whenReady().then(async()=>{
   assert.equal(await js('document.querySelector(".launch-main>textarea").value'),'Build a clearer task dashboard','failed start retains draft');
   await js('Array.from(document.querySelectorAll(".home-task-title")).find(button=>button.textContent.includes("Compare three launch ideas")).click()');await wait('Boolean(document.querySelector(".workbench"))');
   assert.equal(await js('document.querySelector(".workbench").dataset.crewId'),'robin','workbench identifies its assigned crewmate');
-  assert.equal(await js('document.querySelector(".project-chip").textContent.includes("Library")'),true,'character room is named in the chat header');
+  assert.equal(await js('document.querySelector(".project-chip").textContent'),'Launch planning · Original working copy','chat header identifies the authoritative project and checkout');
   assert.equal(await js('getComputedStyle(document.querySelector(".workbench")).getPropertyValue("--room-accent").trim()'),'#80629b','Robin receives her distinct library palette');
   assert.equal(await js('document.querySelector(".room-sound-toggle").getAttribute("aria-pressed")'),'false','room sounds begin opt-in');
   await js(`window.__sunnySfxStarts=0;window.AudioContext=class{constructor(){this.state='suspended';this.currentTime=1;this.destination={};}resume(){this.state='running';return Promise.resolve();}createGain(){return{gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};}createOscillator(){return{frequency:{setValueAtTime(){}},connect(){},start(){window.__sunnySfxStarts++;},stop(){},set onended(value){}};}};true`);

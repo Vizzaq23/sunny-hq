@@ -23,7 +23,7 @@ const ROOM_ART:Partial<Record<CrewId,string>>={luffy:'luffy-captains-den.png',zo
 
 const subscribeTranscript=(handler:Parameters<NonNullable<Window['sunny']>['subscribe']>[0])=>window.sunny?.subscribe?.(handler)??(()=>{});
 
-export function Workbench({snapshot,initial,invoke,toast,onClose,onSettings,onOpenLibrary,embedded=false,onNavigationGuard,onTaskChange}:{snapshot:Snapshot;initial:{taskId?:string;projectId?:string;missionId?:string;attemptId?:string;crewId?:CrewId;prompt?:string;draftKey?:string};invoke:Invoke;toast:(message:string,tone?:'default'|'success'|'error')=>void;onClose:()=>void;onSettings?:()=>void;onOpenLibrary?:()=>void;embedded?:boolean;onNavigationGuard?:(guard:(()=>boolean)|null)=>void;onTaskChange?:(taskId:string)=>void}){
+export function Workbench({snapshot,initial,invoke,toast,onClose,onSettings,onOpenLibrary,embedded=false,onNavigationGuard,onTaskChange}:{snapshot:Snapshot;initial:{taskId?:string;projectId?:string;missionId?:string;attemptId?:string;crewId?:CrewId;prompt?:string;draftKey?:string};invoke:Invoke;toast:(message:string,tone?:'default'|'success'|'error')=>void;onClose:()=>void;onSettings?:()=>void;onOpenLibrary?:()=>void;embedded?:boolean;onNavigationGuard?:(guard:(()=>boolean)|null)=>void;onTaskChange?:(taskId:string,projectId?:string)=>void}){
   const task=snapshot.tasks.find(item=>item.id===initial.taskId);
   const [projectId,setProjectId]=useState(initial.projectId??task?.projectId??'');
   const [crewId,setCrewId]=useState<CrewId>(initial.crewId??task?.crewId??'luffy');
@@ -35,7 +35,7 @@ export function Workbench({snapshot,initial,invoke,toast,onClose,onSettings,onOp
   const [activeTaskId,setActiveTaskId]=useState(initial.taskId);
   const [selectedSkills,setSelectedSkills]=useState<SkillChoice[]>([]);
   const [skillsReady,setSkillsReady]=useState(false);
-  const [prompt,setPrompt,messageDraft]=useDraft(activeTaskId?`task:${activeTaskId}`:initial.draftKey??`new:${projectId}`,activeTaskId?'':initial.prompt??'',initial.missionId&&activeTaskId?{id:'message:'+activeTaskId,projectId,taskId:activeTaskId,workspace:snapshot.workspace,invoke}:undefined);
+  const [prompt,setPrompt,messageDraft]=useDraft(activeTaskId?`task:${activeTaskId}`:(projectId===initial.projectId?initial.draftKey:undefined)??`new:${projectId}`,activeTaskId||projectId!==initial.projectId?'':initial.prompt??'',initial.missionId&&activeTaskId?{id:'message:'+activeTaskId,projectId,taskId:activeTaskId,workspace:snapshot.workspace,invoke}:undefined);
   const activeTask=snapshot.tasks.find(item=>item.id===activeTaskId);
   const activeRun=snapshot.runs?.find(run=>run.id===activeTask?.runId||snapshot.missions?.some(m=>m.id===initial.missionId&&m.runId===run.id));
   const transcript=useTaskTranscript({projectId:activeTask?.projectId,taskId:activeTask?.id,epoch:snapshot.epoch,revision:activeTask?.transcriptRevision,sequence:snapshot.sequence,invoke,subscribe:subscribeTranscript});
@@ -57,7 +57,7 @@ export function Workbench({snapshot,initial,invoke,toast,onClose,onSettings,onOp
   const submit=async()=>{
     if(crew.id==='morgans'||activeTask?.launchNotSubmitted||!prompt.trim()||!project||!activeTask&&!skillsReady||pending.current||(activeTask&&taskIsBusy(activeTask)))return;
     pending.current=true;setSending(true);setOperationError('');
-    try{if(activeTask){const submitted=messageDraft?await messageDraft.save():undefined;await invoke('task:send',{taskId:activeTask.id,prompt:(submitted?.text??prompt).trim()});if(submitted)try{await messageDraft!.clear(submitted);}catch(error){setOperationError('Message sent. Draft cleanup failed; do not send it again. '+String(error));}else setPrompt('');}else{const next=await invoke<Task>('task:start',{projectId:project.id,crewId,prompt:prompt.trim(),model:snapshot.settings.model,selectedSkills});setPrompt('');setActiveTaskId(next.id);onTaskChange?.(next.id);}}
+    try{if(activeTask){const submitted=messageDraft?await messageDraft.save():undefined;await invoke('task:send',{taskId:activeTask.id,prompt:(submitted?.text??prompt).trim()});if(submitted)try{await messageDraft!.clear(submitted);}catch(error){setOperationError('Message sent. Draft cleanup failed; do not send it again. '+String(error));}else setPrompt('');}else{const next=await invoke<Task>('task:start',{projectId:project.id,crewId,prompt:prompt.trim(),model:snapshot.settings.model,selectedSkills});setPrompt('');setActiveTaskId(next.id);onTaskChange?.(next.id,next.projectId);}}
     catch(error){setOperationError(error instanceof Error?error.message:String(error));}
     finally{pending.current=false;setSending(false);}
   };
@@ -66,7 +66,7 @@ export function Workbench({snapshot,initial,invoke,toast,onClose,onSettings,onOp
     if(!activeTask){setCrewId(nextCrew);return;}
     if(!confirmDiscard())return;
     pending.current=true;setSending(true);setOperationError('');
-    try{const next=await invoke<Task>('task:handoff',{taskId:activeTask.id,crewId:nextCrew,prompt:`Continue this mission as ${CREW_BY_ID.get(nextCrew)?.role}. Review the existing context and take the next useful step.`});setEditorDirty(false);setEditorSession(value=>value+1);setActiveTaskId(next.id);onTaskChange?.(next.id);}
+    try{const next=await invoke<Task>('task:handoff',{taskId:activeTask.id,crewId:nextCrew,prompt:`Continue this mission as ${CREW_BY_ID.get(nextCrew)?.role}. Review the existing context and take the next useful step.`});setEditorDirty(false);setEditorSession(value=>value+1);setActiveTaskId(next.id);onTaskChange?.(next.id,next.projectId);}
     catch(error){setOperationError(error instanceof Error?error.message:String(error));}
     finally{pending.current=false;setSending(false);}
   };

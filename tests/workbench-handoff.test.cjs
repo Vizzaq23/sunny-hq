@@ -14,10 +14,10 @@ test('specialist handoff publishes new task ID for persisted navigation',async()
  global.window={sunny:{},confirm:()=>true,location:{href:'https://fixture.invalid/'},addEventListener(){},removeEventListener(){}};global.location=window.location;global.sessionStorage={getItem:()=>null};
  const Workbench=componentForNode(),calls=[],opened=[];
  const snapshot={projects:[{id:'p',name:'Fixture project'}],tasks:[{id:'old',projectId:'p',crewId:'franky',status:'finished',transcriptRevision:1,messageCount:0}],approvals:[],settings:{reducedMotion:true},workspace:{version:1,revision:0,context:null,drafts:[],seenAcceptanceIds:[]},world:{residents:[]}};
- const element=Workbench({snapshot,initial:{taskId:'old',projectId:'p'},invoke:async(action,args)=>{calls.push({action,args});return {id:'new',projectId:'p',crewId:'robin'};},toast(){},onClose(){},onTaskChange:id=>opened.push(id)});
+ const element=Workbench({snapshot,initial:{taskId:'old',projectId:'p'},invoke:async(action,args)=>{calls.push({action,args});return {id:'new',projectId:'p',crewId:'robin'};},toast(){},onClose(){},onTaskChange:(id,projectId)=>opened.push({id,projectId})});
  const select=findElement(element,e=>e.type==='select'&&e.props['aria-label']==='Assigned crewmate');assert.ok(select);assert.equal(select.props.disabled,false);
  select.props.onChange({target:{value:'robin'}});await new Promise(resolve=>setImmediate(resolve));
- assert.deepEqual(calls.map(call=>call.action),['task:handoff']);assert.equal(calls[0].args.taskId,'old');assert.equal(calls[0].args.crewId,'robin');assert.deepEqual(opened,['new']);
+ assert.deepEqual(calls.map(call=>call.action),['task:handoff']);assert.equal(calls[0].args.taskId,'old');assert.equal(calls[0].args.crewId,'robin');assert.deepEqual(opened,[{id:'new',projectId:'p'}]);
 });
 
 test('existing task never seeds its follow-up from a submitted conversation template',()=>{
@@ -74,4 +74,18 @@ test('actual managed Git pane sends workspace IDs for status diff and commit',as
  const snapshot={projects:[{id:'p',name:'Fixture',path:'original'}],tasks:[{id:'worker',projectId:'p',crewId:'franky',runId:'run',workspaceId:'copy',status:'finished',transcriptRevision:1,messageCount:0}],approvals:[],settings:{reducedMotion:true},workspace:{version:1,revision:0,context:null,drafts:[],seenAcceptanceIds:[]},world:{residents:[]}};
  const element=Workbench({snapshot,initial:{taskId:'worker'},invoke:async(action,args)=>{calls.push({action,args});return action==='git:status'?{branch:'worker',files:[],diff:''}:'worker diff';},toast(){},onClose(){}}),pane=findElement(element,e=>typeof e.type==='function'&&e.type.name==='GitPane');assert.ok(pane,'real rendered Git pane');mode='git';const git=pane.type(pane.props);for(const effect of effects)effect();findElement(git,e=>e.type==='button'&&e.props.children?.[0]?.type==='span')?.props.onClick();findElement(git,e=>e.type==='button'&&e.props.className==='commit-button').props.onClick();await new Promise(resolve=>setImmediate(resolve));
  for(const action of ['git:status','git:diff','git:commit']){const call=calls.find(c=>c.action===action);assert.ok(call,action+' actual pane callback');assert.equal(call.args.taskId,'worker');assert.equal(call.args.runId,'run');assert.equal(call.args.workspaceId,'copy');assert.equal(call.args.projectId,'p');}
+});
+
+
+test('new task in project B uses B draft and returns membership before snapshots catch up',async()=>{
+ global.window={sunny:{},confirm:()=>true,location:{href:'https://fixture.invalid/'},addEventListener(){},removeEventListener(){},dispatchEvent(){}};global.location=window.location;
+ const drafts=new Map([['sunny:draft:v1:original-a','Draft A'],['sunny:draft:v1:new:b','Draft B']]);global.sessionStorage={getItem:key=>drafts.get(key)??null,setItem:(key,value)=>drafts.set(key,value)};global.CustomEvent=class {};
+ let index=0,resolveStart;const opened=[],calls=[];
+ const Workbench=componentForNode({state(value){const n=index++;return n===0?'b':n===10?true:value;},effect(){}});
+ const snapshot={projects:[{id:'a',name:'A'},{id:'b',name:'B'}],tasks:[],approvals:[],settings:{reducedMotion:true},workspace:{version:1,revision:0,context:null,drafts:[],seenAcceptanceIds:[]},world:{residents:[]}};
+ const tree=Workbench({snapshot,initial:{projectId:'a',draftKey:'original-a',prompt:'A template'},invoke:(action,args)=>{calls.push({action,args});return new Promise(r=>resolveStart=r);},toast(){},onClose(){},onTaskChange:(id,projectId)=>opened.push({id,projectId})});
+ assert.equal(findElement(tree,e=>e.type==='textarea').props.value,'Draft B');
+ const start=findElement(tree,e=>e.type==='button'&&e.props.children?.some?.(c=>c?.type==='span'&&c.props.children==='Start task'));assert.ok(start);assert.equal(start.props.disabled,false);start.props.onClick();
+ assert.equal(calls[0].args.projectId,'b');assert.equal(calls[0].args.prompt,'Draft B');assert.deepEqual(opened,[]);
+ resolveStart({id:'task-b',projectId:'b'});await new Promise(r=>setImmediate(r));assert.deepEqual(opened,[{id:'task-b',projectId:'b'}]);assert.equal(drafts.get('sunny:draft:v1:original-a'),'Draft A');assert.equal(drafts.get('sunny:draft:v1:new:b'),'');
 });

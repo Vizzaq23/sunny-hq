@@ -133,3 +133,16 @@ test('opt-in Claude captain assigns a Codex reviewer and receives reviewed execu
  forged.events.find(e=>e.crewId!=='luffy').provider='claude';
  assert.throws(()=>restorePipelines([forged]),/recovery/);
 });
+
+
+test('normal pipeline start archives a complete prior group at execution capacity',async t=>{
+ const f=fixture(t),first=await f.pipeline.start(f.args);await f.pipeline.cancel(ref(first));
+ const originalExecutions=structuredClone(f.hub.localExecution.records),pipelines=[],executions=[];
+ assert.equal(originalExecutions.length,2,'independent test proposal plus builder proposal');
+ for(let i=0;i<10;i++){const pipeline=structuredClone(first),ids=new Map(originalExecutions.map((e,j)=>[e.id,'local-execution:prior-'+i+'-'+j]));pipeline.id='local-pipeline:prior-'+i;pipeline.executions=pipeline.executions.map(id=>ids.get(id));pipeline.executionId=ids.get(pipeline.executionId);pipeline.events=pipeline.events.map(e=>({...e,...(e.executionId?{executionId:ids.get(e.executionId)}:{})}));pipelines.push(pipeline);executions.push(...originalExecutions.map(e=>({...e,id:ids.get(e.id),pipelineId:pipeline.id})));}
+ f.pipeline.records.splice(0,f.pipeline.records.length,...pipelines);f.hub.localExecution.records.splice(0,f.hub.localExecution.records.length,...executions);
+ const next=await f.pipeline.start(f.args);assert.equal(next.stage,'awaiting-apply');assert.equal(f.hub.localExecution.records.length,20);
+ const archived=f.hub.localWorkHistory.data.entries;assert.equal(archived.length,1);assert.equal(archived[0].group.executions.length,2);
+ assert.equal(new Set([...f.hub.localExecution.records,...archived.flatMap(e=>e.group.executions)].map(e=>e.id)).size,22);
+ await assert.rejects(f.hub.localExecution.apply({id:archived[0].group.executions[0].id}),/owning|not found|unavailable/i);
+});

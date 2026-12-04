@@ -151,6 +151,8 @@ async function handle(action,args={},surface='hub'){
  case 'localCouncil:start':return hub.localCouncil.start(args);
  case 'localCouncil:stop':return hub.localCouncil.stop(args);
  case 'localCouncil:roster':if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).length)throw Error('Invalid roster request.');return hub.localCouncil.roster();
+ case 'localWorkHistory:list':return hub.localWorkHistory.list(args);
+ case 'localWorkHistory:read':return hub.localWorkHistory.read(args);
  case 'localPipeline:start':return hub.localPipeline.start(args);
  case 'localPipeline:apply':return hub.localPipeline.apply(args);
  case 'localPipeline:repair':return hub.localPipeline.repair(args);

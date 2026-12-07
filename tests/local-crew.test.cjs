@@ -1,5 +1,11 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
+
+test('council transport rejects an oversized multibyte prompt before inference',async()=>{
+ const f=await fixture();
+ await assert.rejects(f.local.contribute('franky','p','界'.repeat(12000),new AbortController().signal),/safe input budget/);
+ assert.equal(f.calls.filter(call=>call.route==='chat').length,0);
+});
 const {Growth}=require('../desktop/growth.cjs');
 const {LocalCrew,initialLocalCrew,conversationContext}=require('../desktop/local-crew.cjs');
 const {Hub}=require('../desktop/hub.cjs');
@@ -11,7 +17,7 @@ test('only Luffy routing requests JSON output; normal advice retains free text',
  await f.local.contribute('luffy','p','Return a JSON council plan.',signal,'plan');
  await f.local.contribute('luffy','p','Summarize the actual reports.',signal);
  const [plan,advice]=f.calls.filter(call=>call.route==='chat').map(call=>call.body);
- assert.equal(plan.format.type,'object');assert.equal(plan.format.properties.assignments.maxItems,3);assert.ok(!plan.format.properties.assignments.items.properties.crewId.enum.includes('morgans'));assert.equal(plan.options.temperature,0);assert.equal(advice.format,undefined);assert.equal(advice.options.temperature,undefined);
+ assert.equal(plan.format.type,'object');assert.equal(plan.format.properties.assignments.maxItems,3);assert.ok(!plan.format.properties.assignments.items.properties.crewId.enum.includes('morgans'));assert.equal(plan.options.temperature,0);assert.equal(advice.format,undefined);assert.equal(advice.options.temperature,0);
  await assert.rejects(f.local.contribute('franky','p','Plan.',signal,'plan'),/Invalid local contribution mode/);
  await assert.rejects(f.local.contribute('luffy','p','Plan.',signal,'tools'),/Invalid local contribution mode/);
 });
@@ -22,12 +28,16 @@ test('every specialist receives current role guidance and only their own persona
   await f.local.configure({crewId,model:'fixture:local',skills:entry.skills,instructions:'Private preference for '+crewId});
   await f.local.contribute(crewId,'p','Give the requested bounded contribution.',new AbortController().signal);
   const content=f.calls.filter(call=>call.route==='chat').at(-1).body.messages[0].content;
+  const roleId=require('../desktop/crew-registry.cjs').roleDefinition(crewId).id;
+  assert.ok(content.includes('[Sunny role card: '+roleId+';'));
+  assert.equal((content.match(/\[Sunny role card:/g)||[]).length,1);
   assert.ok(content.includes(entry.useWhen));assert.ok(content.includes(entry.deliverable));assert.ok(content.includes(entry.guidelines));
   assert.ok(content.includes('Private preference for '+crewId));
   for(const other of Object.keys(specialties.crew).filter(id=>id!==crewId))assert.ok(!content.includes('Private preference for '+other));
  }
  await f.local.ask({crewId:'brook',projectId:'p',prompt:'Draft a short message.'});
  const content=f.calls.filter(call=>call.route==='chat').at(-1).body.messages[0].content;
+ assert.ok(content.includes('[Sunny role card: creator; mode=advice;'));
  assert.ok(content.includes(specialties.crew.brook.guidelines));assert.ok(!content.includes('Give concrete code drafts'));
  const restored=initialLocalCrew(f.saved().localCrew);
  assert.deepEqual(restored.profiles.vivi.skills,specialties.crew.vivi.skills);assert.equal(restored.profiles.brook.instructions,'Private preference for brook');
@@ -50,6 +60,18 @@ test('missing or unsupported thinking controls retain the server default',async(
   }});
   await f.local.ask({...scope,prompt:'Review.'});
  }
+});
+test('mandatory reasoning receives reserved tokens through chat and council without storing reasoning',async()=>{
+ const f=await fixture({request:async(route,body)=>{
+  if(route==='tags')return {models:[{name:'fixture:local',size:1,details:{format:'gguf'}}]};
+  if(route==='show')return {details:{format:'gguf'},capabilities:['completion','thinking']};
+  assert.equal(body.options.num_predict,8192);assert.equal(body.options.temperature,0);assert.ok(!Object.hasOwn(body,'think'));
+  return {done:true,message:{role:'assistant',content:'Proposed bounded change; tests have not been run.',thinking:'PRIVATE_REASONING_FIXTURE'}};
+ }});
+ await f.local.ask({...scope,prompt:'Review the supplied boundary.'});
+ await f.local.contribute('franky','p','Review the supplied boundary.',new AbortController().signal);
+ assert.ok(!JSON.stringify(f.saved()).includes('PRIVATE_REASONING_FIXTURE'));
+ assert.equal(f.calls.filter(call=>call.route==='chat').length,2);
 });
 async function fixture(options={}){
  const calls=[],growth=new Growth();let saved;

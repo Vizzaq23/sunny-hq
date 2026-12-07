@@ -22,10 +22,10 @@ app.whenReady().then(async()=>{
  const wait=async code=>{for(let i=0;i<100;i++){if(await js(code))return;await delay(50);}throw Error('Timed out: '+code);};
  try{
   await win.loadFile(path.join(__dirname,'../dist/index.html'));
-  await wait('Boolean(document.querySelector(".home-page,.island-page"))');
-  await js('Array.from(document.querySelectorAll("button")).find(b=>b.textContent.trim()==="The Island").click()');
-  await wait('Boolean(document.querySelector(".island-project-doors button"))');
-  await js('document.querySelector(".island-project-doors button").click()');
+  await wait('Boolean(document.querySelector(".home-page,.ship-directory"))');
+  await js('Array.from(document.querySelectorAll("button")).find(b=>b.textContent.trim()==="The Sunny").click()');
+  await wait('Boolean(document.querySelector(".ship-project-doors button"))');
+  await js('document.querySelector(".ship-project-doors").open=true;document.querySelector(".ship-project-doors button").click()');
   await wait('Boolean(document.querySelector(".project-room-scene"))');
   assert.equal(await js('Boolean(document.querySelector(".project-charts"))'),true,'Room exposes project charts');
   assert.equal(lists,0,'No filesystem listing until explicitly opened');assert.equal(reads,0);

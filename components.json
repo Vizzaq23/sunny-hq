@@ -1,0 +1,23 @@
+{
+  "registries": {
+    "@aceternity": "https://ui.aceternity.com/registry/{name}.json"
+  },
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": {
+    "baseColor": "neutral",
+    "prefix": "",
+    "cssVariables": true,
+    "css": "src/tailwind.css",
+    "config": ""
+  },
+  "aliases": {
+    "lib": "@/lib",
+    "hooks": "@/hooks",
+    "utils": "@/lib/utils",
+    "components": "@/components",
+    "ui": "@/components/ui"
+  }
+}

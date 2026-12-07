@@ -20,7 +20,7 @@ function rosterKeyboard(surface,{slice=false}={}){
   return {buttons,querySelector:selector=>{assert.equal(selector,'[data-world-destination]');return buttons.find(button=>button.dataset.worldDestination);},querySelectorAll:selector=>{assert.equal(selector,'button');return buttons;}};
  });
  const before={},controls=[before,...cards.flatMap(card=>card.buttons)],document={activeElement:null,querySelectorAll:selector=>{assert.equal(selector,surface+' .world-roster-card');return cards;},querySelector:selector=>{
-  if(selector===(surface==='.island-page'?'.island-intro .primary-button':'.room-movement button:last-child'))return before;
+  if(selector===(surface==='.ship-directory'?'.ship-roster-details > summary':'.room-movement button:last-child'))return before;
   const match=selector.match(/\.world-roster-card:nth-child\((\d+)\) > button:nth-of-type\((\d+)\)$/);assert.ok(match,'unexpected predecessor selector: '+selector);return cards[Number(match[1])-1].buttons[Number(match[2])-1];
  }};
  const tabThenEnter=id=>{
@@ -31,7 +31,7 @@ function rosterKeyboard(surface,{slice=false}={}){
  return {cards,tabThenEnter};
 }
 
-for(const surface of ['.island-page','.project-room']){
+for(const surface of ['.ship-directory','.project-room']){
  test(surface+' idle roster Tab passes Robin Inspect before the next actual destination',()=>{
   const keyboard=rosterKeyboard(surface),robin=keyboard.cards.findIndex(card=>card.buttons[0].dataset.worldDestination==='robin');
   assert.equal(keyboard.cards[robin].buttons[1].className,'world-inspect','retained idle task renders Robin Inspect');
@@ -103,32 +103,13 @@ test('renderer asset sample crosses the bridge as bounded scalars before receipt
  assert.ok(Buffer.byteLength(worldEvidence.progressJSON({samples:[sample]}))<3072);assert.throws(()=>worldEvidence.progressJSON({samples:['A'.repeat(4*1024*1024)]}),/4 MiB/);
 });
 
-test('pannable island viewport and real actor contact govern the scene, while raw map cropping stays visible in telemetry',()=>{
- const css=fs.readFileSync(require('node:path').join(__dirname,'../src/island.css'),'utf8');assert.match(css,/\.island-viewport\{height:580px;overflow:auto/);assert.match(css,/\.island-page \.island-scene\{min-width:860px/);
- const element=(rect,parent=null,extra={})=>({dataset:{},className:'',parentElement:parent,getBoundingClientRect:()=>({...rect,x:rect.left,y:rect.top,width:rect.right-rect.left,height:rect.bottom-rect.top}),...extra});
- const viewport=element({left:489,top:73.3125,right:912,bottom:718.3125},null,{className:'island-viewport',scrollLeft:437,scrollTop:0,scrollWidth:860,scrollHeight:645,clientWidth:423,clientHeight:645});
- const art=element({left:52,top:73.3125,right:912,bottom:718.3125},viewport),actor=element({left:613.390625,top:151.15,right:677.390625,bottom:208.75},viewport),sprite=element({left:620,top:153,right:672,bottom:205},actor);
- const targets={'.island-art':art,'.island-viewport':viewport,'.deck-crew[data-crew-id="franky"]':actor,'.deck-crew[data-crew-id="franky"] .deck-sprite':sprite};
- const document={visibilityState:'visible',documentElement:{scrollWidth:1424},images:[],querySelector:selector=>targets[selector]||null,querySelectorAll:()=>[]};
- const sample=vm.runInNewContext(worldEvidence.RENDERER_SAMPLE_SCRIPT,{document,innerWidth:1424,innerHeight:961,getComputedStyle:e=>({overflowX:e===viewport?'auto':'visible',overflowY:e===viewport?'auto':'visible',visibility:'visible'})});
- assert.ok(Math.abs(sample.island.visibleFraction-.49186)<.001);assert.equal(sample.deck.visibleFraction,1);assert.equal(sample.mapClip[0].className,'island-viewport');
- const evidence=worldEvidence.sceneVisibility(sample,'island');assert.equal(evidence.viewportCoverage,1);assert.equal(evidence.contactVisible,true);assert.ok(evidence.artVisibleFraction<.7);
- assert.equal(worldEvidence.visibleMotionPair({first:sample,second:sample},'island').second,sample);
- assert.throws(()=>worldEvidence.visibleMotionPair({first:sample,second:{...sample,deckSpriteBox:{...sample.deckSpriteBox,contactVisible:false}}},'island'),/actor contact/);
- assert.throws(()=>worldEvidence.sceneVisibility({...sample,mapViewport:null},'island'),/map viewport/);
- assert.throws(()=>worldEvidence.sceneVisibility({...sample,deckSpriteBox:{...sample.deckSpriteBox,contactVisible:false}},'island'),/actor contact/);
- assert.throws(()=>worldEvidence.sceneVisibility({...sample,island:{...sample.island,visibleRect:{...sample.island.visibleRect,width:100}}},'island'),/does not cover/);
-});
-
-test('resident map labels stay out of busy art while roster status retains a readable backed presentation',()=>{
- const {contrastRatio,sceneVisibility}=worldEvidence;
- assert.ok(contrastRatio('rgb(35, 78, 72)','rgb(255, 248, 233)')>4.5);
- assert.equal(contrastRatio('rgb(128, 128, 128)','rgba(255, 255, 255, 0)'),0);
- const visible={visibleFraction:1,contactVisible:true,visibleRect:{x:0,y:0,width:100,height:100}},sample={island:visible,mapViewport:visible,deck:visible,deckSpriteBox:visible,residentMapLabels:0,residentAccess:[{id:'law',label:'Law: Run effects require reconciliation. Talk to Law'}],roster:[{id:'law',label:'Run effects require reconciliation'}],rosterColors:{background:'rgb(255, 248, 233)',foreground:'rgb(35, 78, 72)'}};
- assert.doesNotThrow(()=>sceneVisibility(sample,'island'));
- assert.throws(()=>sceneVisibility({...sample,residentMapLabels:1},'island'),/obscures the island art/);
- assert.throws(()=>sceneVisibility({...sample,residentAccess:[{id:'law',label:'Law: unknown'}]},'island'),/status must remain complete/);
- assert.throws(()=>sceneVisibility({...sample,rosterColors:{background:'rgb(128, 128, 128)',foreground:'rgb(128, 128, 128)'}},'island'),/opaque contrasting backdrop/);
+test('ship evidence requires visible art, sprite contact and legible crew status',()=>{
+ const visible={visibleFraction:1,contactVisible:true};
+ const sample={shipArt:visible,deck:visible,deckSpriteBox:visible,roster:[{id:'law',label:'Available'}],rosterColors:{background:'rgb(255, 248, 233)',foreground:'rgb(35, 78, 72)'}};
+ assert.equal(worldEvidence.visibleMotionPair({first:sample,second:sample},'ship').first,sample);
+ assert.throws(()=>worldEvidence.sceneVisibility({...sample,shipArt:{visibleFraction:.5}},'ship'),/art is clipped/);
+ assert.throws(()=>worldEvidence.sceneVisibility({...sample,deckSpriteBox:{...visible,contactVisible:false}},'ship'),/actor contact/);
+ assert.throws(()=>worldEvidence.sceneVisibility({...sample,rosterColors:{background:'rgb(128, 128, 128)',foreground:'rgb(128, 128, 128)'}},'ship'),/opaque contrasting backdrop/);
 });
 
 test('quarters and workshop retain art, actor, and contact visibility requirements',()=>{

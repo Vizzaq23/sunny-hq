@@ -9,7 +9,7 @@ class MissionPublisher{
  async prepare(root,mission,base){
   if(typeof base!=='string'||!base||base.length>200||base.startsWith('-')||/\s|\0/.test(base))throw Error('Choose a valid target branch.');
   await this.evidence.command(root,['check-ref-format','--branch',base]);
-  const source=await this.evidence.gitState(root);if(!mission.branch||mission.branch.state!=='ready'||source.branch!==mission.branch.name||!source.branch.startsWith('codex/sunny-'))throw Error('Prepare and select this mission branch first.');
+  const source=await this.evidence.gitState(root);if(!mission.branch||mission.branch.state!=='ready'||source.branch!==mission.branch.name||!(source.branch.startsWith('sunny/')||source.branch.startsWith('codex/sunny-')))throw Error('Prepare and select this mission branch first.');
   if(source.dirty||base===source.branch)throw Error('Commit the changes and choose a different target branch before publishing.');
   const repository=await this.repository(root);
   const latestChecks=new Map();

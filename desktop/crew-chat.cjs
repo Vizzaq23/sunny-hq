@@ -1,4 +1,4 @@
-const {CodexClient}=require('./codex.cjs');
+const {CodexClient}=require('./provider-client.cjs');
 const {characterInstructions}=require('./crew.cjs');
 
 function discussionConfig(effective={}){
@@ -26,19 +26,21 @@ class CrewChat{
    return messages;
   }finally{this.client.close();}
  }
- reply(threadId,prompt){return new Promise((resolve,reject)=>{
+ reply(threadId,prompt,{outputSchema,effort,timeoutMs=90000}={}){return new Promise((resolve,reject)=>{
+  if(!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>240000){reject(Error('Choose a bounded reply deadline up to four minutes.'));return;}
   let text='',settled=false;
   const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);this.client.off('notification',notify);this.client.off('request',request);this.client.off('disconnected',disconnect);if(error)reject(error);else resolve(text.trim());};
   const disconnect=reason=>finish(Error(this.cancelled?'Discussion cancelled.':String(reason)));
   const request=r=>{this.client.rejectRequest(r.id,'Crew discussions cannot call tools.');finish(Error('A tool was requested; this discussion was stopped.'));this.client.close();};
   const notify=e=>{const p=e.params||{};if(p.threadId!==threadId)return;
+   if(outputSchema&&['item/started','item/completed'].includes(e.method)&&!['userMessage','reasoning','agentMessage','plan'].includes(p.item?.type)){finish(Error('A non-message operation was attempted; this proposal was stopped.'));this.client.close();return;}
    if(e.method==='item/started'&&['commandExecution','fileChange','mcpToolCall','webSearch','imageGeneration','collabAgentToolCall'].includes(p.item?.type)){finish(Error('A tool was attempted; this discussion was stopped.'));this.client.close();return;}
-   if(e.method==='item/completed'&&p.item?.type==='agentMessage')text=p.item.text||text;
+   if(e.method==='item/completed'&&p.item?.type==='agentMessage'){text=p.item.text||text;if(text.length>160000){finish(Error('Crew reply exceeded its output budget.'));this.client.close();return;}}
    if(e.method==='turn/completed'){if(p.turn?.status!=='completed')finish(Error(p.turn?.error?.message||'Discussion did not complete.'));else if(!text.trim())finish(Error('The crewmate returned no reply.'));else finish();}
   };
-  const timer=setTimeout(()=>{finish(Error('Crew reply timed out. Try again when Codex is ready.'));this.client.close();},90000);
+  const timer=setTimeout(()=>{finish(Error('Crew reply timed out. Try again when Codex is ready.'));this.client.close();},timeoutMs);
   this.client.on('notification',notify);this.client.on('request',request);this.client.on('disconnected',disconnect);
-  this.client.request('turn/start',{threadId,input:[{type:'text',text:prompt}]}).catch(finish);
+  this.client.request('turn/start',{threadId,input:[{type:'text',text:prompt}],...(outputSchema?{outputSchema}:{}),...(effort?{effort}:{})}).catch(finish);
  });}
 }
 module.exports={CrewChat,discussionConfig};

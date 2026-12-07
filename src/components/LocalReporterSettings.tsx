@@ -1,10 +1,12 @@
+import {CrewInstructions} from './CrewInstructions';
+import {CouncilTeamLog} from './CouncilTeamLog';
 import {useEffect,useRef,useState} from 'react';
-import type {LocalCrewProfile} from '../shared';
+import type {LocalCrewProfile,LocalCouncil} from '../shared';
 import {useDraft} from '../useDraft';
 import specialties from '../../desktop/local-specialties.json';
 
 type Invoke=<T=unknown>(action:string,args?:unknown)=>Promise<T>;
-export function LocalReporterSettings({profile,disabled,invoke}:{profile?:LocalCrewProfile;disabled:boolean;invoke:Invoke}){
+export function LocalReporterSettings({profile,councils,disabled,invoke}:{profile?:LocalCrewProfile;councils:LocalCouncil[];disabled:boolean;invoke:Invoke}){
  const [model,setModel]=useState(profile?.model??'');
  const [instructions,setInstructions]=useDraft('local-reporter:instructions',profile?.instructions??specialties.crew.morgans.guidelines);
  const [models,setModels]=useState<{name:string}[]>([]),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState('');
@@ -14,6 +16,8 @@ export function LocalReporterSettings({profile,disabled,invoke}:{profile?:LocalC
  return <details><summary>Reporter model and style</summary>
   <p>Morgans has his own local model binding and writing guidelines. He still receives only sanitized status packets, with no private journal recall.</p>
   <p><b>Specialist skills:</b> {(profile?.skills??specialties.crew.morgans.skills).map(id=>specialties.skills[id as keyof typeof specialties.skills]?.label??id).join(' · ')}. {specialties.crew.morgans.deliverable}</p>
+  <CrewInstructions crewId="morgans"/>
+  <CouncilTeamLog councils={councils} crewId="morgans"/>
   <fieldset disabled={disabled||busy}>
    <legend>Morgans’ local setup</legend>
    <button onClick={()=>void perform(async()=>{const found=await invoke<{name:string}[]>('localCrew:models',{});setModels(found);setNotice(`${found.length} downloaded models found.`);})}>Find reporter models</button>

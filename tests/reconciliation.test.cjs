@@ -6,7 +6,7 @@ const {Hub}=require('../desktop/hub.cjs');
 function fixture(t,read){
  const hub=new Hub({home:process.cwd(),store:receiptStore({load:()=>({}),save(){},close(){}}),catalog:{discoverProjects:()=>[{id:'p',path:process.cwd()}],discoverTools:()=>[],discoverAutomations:()=>[]}});
  t.after(()=>hub.close());hub.client.connected=true;hub.state.codex.status='connected';
- const parent={id:'parent',threadId:'captain-thread',projectId:'p',crewId:'luffy',captain:true,captainVersion:3,status:'unknown',messages:[]};
+ const parent={id:'parent',threadId:'captain-thread',projectId:'p',crewId:'luffy',captain:true,captainVersion:4,status:'unknown',messages:[]};
  const child={id:'child',threadId:'child-thread',projectId:'p',crewId:'chopper',parentTaskId:parent.id,status:'unknown',messages:[]};
  hub.state.tasks.push(parent,child);hub.gate.acquire(child.id,process.cwd());hub.loaded.add(parent.id);
  const calls=[];hub.client.request=async(method,params)=>{calls.push({method,params});if(method==='thread/read')return {thread:await read(params.threadId)};if(method==='turn/interrupt')return {};if(method==='turn/start')return {turn:{id:'new-turn'}};throw Error('Unexpected '+method);};

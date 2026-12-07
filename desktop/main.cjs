@@ -8,11 +8,13 @@ const packagedFixture=fixtureArg?require('./packaged-acceptance.cjs'):null;
 const fixture=packagedFixture?packagedFixture.admitFixture({manifestPath:fixtureArg.slice('--packaged-fixture='.length),nonce:process.env.SUNNY_FIXTURE_NONCE,defaultProfile:path.join(process.env.USERPROFILE||os.homedir(),'AppData','Local','Sunny HQ')}):null;
 const fixtureStage=fixture?require('./fixture-stages.cjs').createStages(fixture):()=>{};
 if(fixture&&process.env.SUNNY_DATA_DIR&&path.resolve(process.env.SUNNY_DATA_DIR).toLowerCase()!==fixture.profileDir.toLowerCase())throw Error('Fixture cannot use a live profile override.');
+if(fixture)delete process.env.SUNNY_ANTHROPIC_API_KEY;
 if(fixture?.scenario==='ordered-control'){
  void require('./packaged-control.cjs').runPackagedControl(fixture).catch(error=>{console.error(error);app.exit(1);});
 }else if(fixture?.scenario==='stopped-profile-copy'){
  void require('./copied-window.cjs').runCopiedWindow(fixture,{app,BrowserWindow,ipcMain}).then(()=>app.exit(0),error=>{console.error(error);app.exit(1);});
 }else{
+if(!fixture)require('./claude-coordinator.cjs').claimDesktopCredential();
 const {guardedPath,readText,writeText,hash}=require('./core.cjs');const catalog=fixture?packagedFixture.fixtureCatalog():require('./catalog.cjs');
 const {scanMorgansInbox}=require('./morgans-inbox.cjs');
 const {searchProjectFiles}=require('./project-search.cjs');
@@ -40,7 +42,7 @@ async function invalidateWorkspaceSource(project){if(project.executionWorkspace.
 async function manualWrite(project){await assertExecution(project);if(hub.gate.blocked(project.path,{projectId:project.id}))throw Error('An agent is writing in this project. Finish or interrupt it first.');}
 function assertProjectRemoval(project){
  const active=task=>['starting','working','waiting','unknown'].includes(task.status)||hub.hasTaskRecoveryIntent(task)||hub.launchingTasks.has(task.id)||hub.preparingTurns.has(task.id)||hub.pendingDispatches?.has(task.id)||hub.providerCalls?.has(task.id);
- if(hub.localCouncil.active?.record.projectId===project.id||hub.localCouncil.reporter?.record.projectId===project.id||hub.localCrew.active?.projectId===project.id||hub.gate.blocked(project.path,{projectId:project.id})||hub.state.tasks.some(task=>task.projectId===project.id&&active(task))||hub.state.runs.filter(run=>run.projectId===project.id).some(run=>run.controlIntent?.state==='pending'||require('./run-control.cjs').report(hub,run.id).unknownEffects.length))throw Error('Reconcile active tasks and owned effects before removing this project.');
+ if(hub.localPipeline.active?.record.projectId===project.id||hub.localCouncil.active?.record.projectId===project.id||hub.localCouncil.reporter?.record.projectId===project.id||hub.localCrew.active?.projectId===project.id||hub.gate.blocked(project.path,{projectId:project.id})||hub.state.tasks.some(task=>task.projectId===project.id&&active(task))||hub.state.runs.filter(run=>run.projectId===project.id).some(run=>run.controlIntent?.state==='pending'||require('./run-control.cjs').report(hub,run.id).unknownEffects.length))throw Error('Reconcile active tasks and owned effects before removing this project.');
 }
 async function withManualFileWrite(project,args){
  await assertExecution(project);const id='manual-file:'+randomUUID();
@@ -74,7 +76,7 @@ async function handle(action,args={},surface='hub'){
  require('./workspace-routing.cjs').validateWorkspaceRoute(action,args);
  require('./task-commands.cjs').validateTaskCommand(action,args);
  require('./supervision-commands.cjs').validateSupervisionCommand(action,args);
- if(hub?.quiescing&&!['snapshot','workspace:get','app:export','mission:resultStatus','transcript:page','run:inspect'].includes(action))throw Error('Sunny is stopping and storage needs attention. Keep this window open to copy or export drafts before restarting.');
+ if(hub?.quiescing&&!['snapshot','workspace:get','app:export','mission:resultStatus','transcript:page','run:inspect','diagnostics:timeline','diagnostics:copy'].includes(action))throw Error('Sunny is stopping and storage needs attention. Keep this window open to copy or export drafts before restarting.');
  switch(action){
  case 'result:play':{const receipt=await require('./playable-launches.cjs').launchPlayable(args,{hub,stageRoot:path.join(dataDir,'playable-builds'),openPreview:({origin,entrypoint})=>require('./playable-preview.cjs').openPlayablePreview({BrowserWindow,session,parent:win,origin,entrypoint,fixture:fixture?.scenario==='playable'||fixture?.scenario==='journey-cue'})});return require('./playable-receipts.cjs').publicReceipt(receipt);}
  case 'result:stop':return require('./playable-launches.cjs').stopPlayable(args,{hub});
@@ -84,6 +86,8 @@ async function handle(action,args={},surface='hub'){
  case 'rea:connect':await hub.rea.client.connect();return hub.rea.status();
  case 'rea:disconnect':await hub.rea.close();return hub.rea.status();
  case 'snapshot':return publicState();
+ case 'diagnostics:timeline':return hub.diagnosticTimeline(args);
+ case 'diagnostics:copy':{const report=hub.diagnosticTimeline(args);require('electron').clipboard.writeText(JSON.stringify(report,null,2));return {copied:true};}
  case 'run:ackCall':return hub.ackCall(args);
  case 'goal:start':{const result=await hub.startGoal(args);return {...result,run:result.run?publicTransport.runReply(result.run):undefined,task:result.task?publicTransport.taskReply(result.task):undefined};}
  case 'run:create':return publicTransport.runReply(await hub.createRun(args));
@@ -92,6 +96,11 @@ async function handle(action,args={},surface='hub'){
  case 'run:inspect':return publicTransport.runReply(hub.inspectRun(args));
  case 'transcript:page':return publicTransport.page(args);
  case 'mission:resultStatus':return publicTransport.resultStatus(args);
+ case 'mission:handoffs':return require('./handoff-parcels.cjs').query(hub.state,args);
+ case 'mission:reviewEvidence':return require('./review-table.cjs').query(hub.state,args);
+ case 'shelf:correctDecision':return hub.missionMutation(book=>require('./project-decisions.cjs').correct(book,hub.state,args));
+ case 'shelf:search':return require('./accepted-work.cjs').query(hub.state,args);
+ case 'shelf:preview':return require('./accepted-work.cjs').preview({getState:()=>hub.state,readArtifact:artifact=>hub.readVerifiedMissionResultArtifact(hub.project(args.projectId),artifact)},args);
  case 'mission:prepareMerge':return hub.merger.act(args,'prepare');
  case 'mission:submitMerge':return hub.merger.act(args,'submit');
  case 'mission:recheckMerge':return hub.merger.act(args,'recheck');
@@ -143,6 +152,19 @@ async function handle(action,args={},surface='hub'){
  case 'localCouncil:start':return hub.localCouncil.start(args);
  case 'localCouncil:stop':return hub.localCouncil.stop(args);
  case 'localCouncil:roster':if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).length)throw Error('Invalid roster request.');return hub.localCouncil.roster();
+ case 'localWorkHistory:list':return hub.localWorkHistory.list(args);
+ case 'localWorkHistory:read':return hub.localWorkHistory.read(args);
+ case 'localPipeline:start':return hub.localPipeline.start(args);
+ case 'localPipeline:apply':return hub.localPipeline.apply(args);
+ case 'localPipeline:repair':return hub.localPipeline.repair(args);
+ case 'localPipeline:accept':return hub.localPipeline.accept(args);
+ case 'localPipeline:cancel':return hub.localPipeline.cancel(args);
+ case 'localPipeline:stop':return hub.localPipeline.stop(args);
+ case 'localPipeline:check':{const plan=hub.localPipeline.checkPlan(args);const answer=await dialog.showMessageBox(win,{type:'warning',title:'Run crew pipeline tests',message:'Run npm run test?',detail:'Project: '+plan.record.root+'\nScript: '+plan.command+'\n\nThis runs project code with your Windows account permissions, not in a sandbox. Two-minute limit plus cleanup.',buttons:['Cancel','Run check'],defaultId:0,cancelId:0,noLink:true});if(answer.response!==1)return {cancelled:true};return hub.localPipeline.check(args,plan);}
+ case 'localExecution:prepare':return hub.localExecution.prepare(args);
+ case 'localExecution:apply':return hub.localExecution.apply(args);
+ case 'localExecution:stop':return hub.localExecution.stop(args);
+ case 'localExecution:check':{const plan=hub.localExecution.checkPlan(args);const response=await dialog.showMessageBox(win,{type:'warning',title:'Run local project check',message:'Run npm run '+plan.script+'?',detail:'Project: '+plan.record.root+'\nScript: '+plan.command+'\n\nThis executes project code with your Windows account permissions. It is not sandboxed and may access files or the network. Sunny will stop the owned process tree after two minutes.',buttons:['Cancel','Run check'],defaultId:0,cancelId:0,noLink:true});if(response.response!==1)return {cancelled:true};return hub.localExecution.check(args,plan);}
  case 'localCrew:configure':return hub.localCrew.configure(args);
  case 'localCrew:source':return hub.localCrew.source(args);
  case 'localCrew:recall':return hub.localCrew.recall(args);
@@ -226,8 +248,9 @@ async function showCompanion(){
  })();
  try{await companionLoading;}catch(e){companion?.destroy();companion=undefined;throw e;}finally{companionLoading=undefined;}
 }
-async function createWindow(){fixtureStage('window-enter');win=new BrowserWindow({title:crewDevelopment?'Sunny HQ · Separate crew development profile':'Sunny HQ',width:1520,height:980,minWidth:1000,minHeight:700,show:!smoke&&!fixture,backgroundColor:'#f7f5ef',autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),offscreen:['run-ui','playable','journey-cue','journey-motion-user','journey-motion-system'].includes(fixture?.scenario),backgroundThrottling:!smoke&&!fixture,contextIsolation:true,nodeIntegration:false,sandbox:true}});win.webContents.setWindowOpenHandler(({url})=>{if(fixture)return {action:'deny'};openUrl(url).catch(()=>{});return {action:'deny'};});win.webContents.on('will-navigate',event=>event.preventDefault());win.webContents.session.setPermissionRequestHandler((_w,_p,cb)=>cb(false));
+async function createWindow(){fixtureStage('window-enter');win=new BrowserWindow({title:crewDevelopment?'Sunny HQ · Separate crew development profile':'Sunny HQ',width:1520,height:980,minWidth:1000,minHeight:700,show:!smoke&&!fixture,backgroundColor:'#f7f5ef',autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),offscreen:['run-ui','playable','journey-cue','journey-motion-user','journey-motion-system'].includes(fixture?.scenario),backgroundThrottling:fixture?.scenario==='journey-audio'||!smoke&&!fixture,contextIsolation:true,nodeIntegration:false,sandbox:true}});win.webContents.setWindowOpenHandler(({url})=>{if(fixture)return {action:'deny'};openUrl(url).catch(()=>{});return {action:'deny'};});win.webContents.on('will-navigate',event=>event.preventDefault());win.webContents.session.setPermissionRequestHandler((_w,_p,cb)=>cb(false));
  fixtureStage('window-created');watchSurface(win,'hub');
+ if(!smoke&&!fixture)require('./first-paint.cjs').prepareFirstPaint(win,{record:diagnostic});
   if(crewDevelopment)win.on('page-title-updated',event=>event.preventDefault());
  require('./trusted-ipc.cjs').registerTrustedIpc({ipcMain,surfaces:()=>[win,companion],companion:()=>companion,dispatch:handle});
  hub.on('event',event=>{if(event.type==='diagnostic'){diagnostic(event.data.event,{surface:'backend'});return;}if(event.type==='snapshot')emit('snapshot');else emit(event.type,event.data);if(event.type==='completed'&&hub.state.settings.notifications&&!win.isFocused()&&Notification.isSupported())new Notification({title:event.data.status==='finished'?'Work ready to review':'Your crew needs attention',body:event.data.title}).show();});

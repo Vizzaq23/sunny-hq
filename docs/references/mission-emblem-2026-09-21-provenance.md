@@ -11,10 +11,10 @@ Tool: image_gen__imagegen (built-in image-generation tool, called through functi
 One generation call; no input reference images, API fallback, purchases, installations, Git operations, or publication.
 
 Original generated output path:
-C:\Users\Quintin\.codex\generated_images\01a0c5ac-000a-7971-bb64-54c4f6f9bf59\exec-32c30ef7-940f-4d95-ad9c-883c772afe96.png
+generated_images/01a0c5ac-000a-7971-bb64-54c4f6f9bf59\exec-32c30ef7-940f-4d95-ad9c-883c772afe96.png
 
 Project output path:
-C:\Users\Quintin\AppData\Local\Temp\sunny-live-visual-aoH5FL\project\mission-emblem.png
+%USERPROFILE%/AppData\Local\Temp\sunny-live-visual-aoH5FL\project\mission-emblem.png
 
 ## Exact prompt used
 

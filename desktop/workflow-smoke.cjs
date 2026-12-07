@@ -9,6 +9,7 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const now=Date.now();
 const task=(id,title,status,crewId='luffy',extra={})=>({id,title,status,crewId,projectId:'studio',createdAt:now-300000,updatedAt:now-30000,messages:[],threadId:'thread-'+id,turnId:'turn-'+id,...extra});
 const skillOption={id:'ecc-frontend-a11y',name:'ecc-frontend-a11y',category:'Engineering',purpose:'Check interactive UI access.',roles:['builder','designer','reviewer'],revision:'a'.repeat(64)};
+const approvalWire=[];
 const state={runs:[],workspace:emptyWorkspace(),persistence:{state:'saved',failures:0},missions:[],missionRoles:[],projects:[{id:'studio',name:'Sunny Studio',path:output,category:'development'},{id:'launch',name:'Launch planning',path:output,category:'creative'}],tasks:[
  task('captain','Polish the customer dashboard','working','luffy',{captain:true}),
  task('design','Refresh the dashboard layout','waiting','sanji',{parentTaskId:'captain'}),
@@ -16,21 +17,44 @@ const state={runs:[],workspace:emptyWorkspace(),persistence:{state:'saved',failu
  task('unknown','Recover the settings update','unknown','chopper',{error:'The connection was interrupted.'}),
  task('done','Write the onboarding guide','finished','robin',{messages:[{id:'reply',role:'assistant',text:'The onboarding guide is ready. It covers setup, first tasks, and reviewing the crew’s results.',time:now-60000}]})
 ],settings:{reducedMotion:true,notifications:false},codex:{status:'connected'},approvals:[{id:'permission',taskId:'design',method:'item/commandExecution/requestApproval',params:{command:'npm test',reason:'Verify the updated dashboard.'}}],models:[],tools:[],automations:[],usage:null,world:{paused:true,residents:[],jobs:[],ledger:[]}};
-const watchdog=setTimeout(()=>{const health={mainPid:process.pid,mainAlive:true,windowDestroyed:win?.isDestroyed()??true,rendererPid:win&&!win.isDestroyed()?win.webContents.getOSProcessId():null};fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:false,syntheticTransport:true,liveProviderProof:false,error:'Fixture watchdog exceeded 150 seconds',health}));console.error('SUNNY_WORKFLOW_WATCHDOG '+JSON.stringify(health));app.exit(1);},150000);
+const watchdog=setTimeout(()=>{const health={mainPid:process.pid,mainAlive:true,windowDestroyed:win?.isDestroyed()??true,rendererPid:win&&!win.isDestroyed()?win.webContents.getOSProcessId():null};fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:false,syntheticTransport:true,liveProviderProof:false,error:'Fixture watchdog expired',health}));console.error('SUNNY_WORKFLOW_WATCHDOG '+JSON.stringify(health));app.exit(1);},process.argv.includes('--whole-ui-audit')?300000:150000);
 app.on('will-quit',()=>clearTimeout(watchdog));
- let win,failStart=true,starts=0,answers=0,failSnapshot=false,raceSnapshot=true,startDelay=150,stops=0,failCheck=true,taskRace=false;
+ let win,failStart=true,starts=0,answers=0,failSnapshot=false,raceSnapshot=true,startDelay=150,stops=0,failCheck=true,taskRace=false,projectPicks=0;
 const projection=require('./state-projection.cjs').createStateProjection();
 const emit=()=>win.webContents.send('sunny:event',projection.event('snapshot',state));
 const localFixture=require('./local-crew-smoke.cjs').fixture(state,emit);
-const toolLaunches=[];
 let reaFixture={state:'disabled',error:'',toolCount:0,config:{enabled:false,command:'',args:[],timeoutMs:120000}},reaPolls=0,reaConnectFailure=false;
+const toolLaunches=[];
+let diagnosticCopy;
 ipcMain.handle('sunny:invoke',async(_event,action,args)=>{
+ if(action==='news:update'&&process.argv.includes('--morgans-briefing-only'))return new (require('./news.cjs').News)({state,changed:emit}).update(args.id,args.status);
+ if(action==='project:add'){projectPicks++;return null;} // Synthetic cancelled folder selection.
  if(action==='rea:status'){reaPolls++;return structuredClone(reaFixture);}
  if(action==='rea:configure'){reaFixture={state:args.enabled?'disconnected':'disabled',error:'',toolCount:0,config:structuredClone(args)};return structuredClone(reaFixture);}
  if(action==='rea:connect'){reaFixture.state='connecting';await delay(150);if(reaConnectFailure){reaFixture.state='failed';reaFixture.error='Fixture: Node runtime is missing. Choose an installed runtime.';throw Error(reaFixture.error);}reaFixture.state='ready';reaFixture.toolCount=170;return structuredClone(reaFixture);}
  if(action==='rea:disconnect'){reaFixture.state=reaFixture.config.enabled?'disconnected':'disabled';reaFixture.error='';reaFixture.toolCount=0;return structuredClone(reaFixture);}
+ if(action==='mission:accept'&&process.argv.includes('--accepted-work')){
+  const book=new (require('./missions.cjs').MissionBook)({version:3,missions:state.missions,runs:state.runs,workspace:state.workspace});
+  const m=book.get(args.missionId),result=m.selectedResult;
+  if(m.title!=='Remember crew layout'||m.projectId!=='studio'||result.id!==args.resultId||result.ref.sha256!==args.resultSha256)throw Error('Unexpected fixture acceptance');
+  const decision=require('./project-decisions.cjs').initial(args.projectDecision);
+  book.accept(m.id,args.revision,args.criteria,{resultId:result.id,producerTaskId:result.producerTaskId,attemptId:result.attemptId,ref:result.ref});
+  m.acceptance.projectDecision=decision;state.missions=book.data.missions;emit();return m;
+ }
+ if(action==='shelf:correctDecision'){
+  const book=new (require('./missions.cjs').MissionBook)({version:3,missions:state.missions,runs:state.runs,workspace:state.workspace});
+  const decision=require('./project-decisions.cjs').correct(book,state,args);
+  state.missions=book.data.missions;emit();return decision;
+ }
+ if(action==='shelf:search')return require('./accepted-work.cjs').query(state,args);
+ if(action==='shelf:preview')return require('./accepted-work.cjs').preview({getState:()=>state},args);
+ if(action==='mission:handoffs')return require('./handoff-parcels.cjs').query(state,args);
+ if(action==='mission:reviewEvidence')return require('./review-table.cjs').query(state,args);
+ if(action==='mission:resultStatus')return {...await require('./mission-result-status.cjs').getMissionResultStatus({getState:()=>state},args),epoch:projection.epoch};
+ if(action==='mission:checks'){if(!state.missions.some(m=>m.id===args.missionId))throw Error('Fixture mission unavailable');return [];}
+ if(action==='diagnostics:timeline'||action==='diagnostics:copy'){const report=require('./diagnostic-timeline.cjs').timeline(state,args,{persistence:state.persistence.state});if(action==='diagnostics:copy'){diagnosticCopy=JSON.stringify(report);return {copied:true};}return report;}
  if(action==='tools:open'){toolLaunches.push({...args});return;}
- if(action.startsWith('localCrew:')||action.startsWith('localCouncil:'))return localFixture.invoke(action,args);
+ if(action.startsWith('localWorkHistory:')||action.startsWith('localPipeline:')||action.startsWith('localExecution:')||action.startsWith('localCrew:')||action.startsWith('localCouncil:'))return localFixture.invoke(action,args);
  if(action==='transcript:page')return projection.page(state,args);
  if(action==='mission:resultStatus'){const mission=state.missions.find(item=>item.id===args.missionId);return {epoch:projection.snapshot(state).epoch,missionId:mission.id,revision:mission.revision,attemptId:mission.activeAttemptId,available:false,unavailable:'Fixture: no accepted result selected.'};}
  if(action==='workspace:get')return structuredClone(state.workspace);
@@ -39,18 +63,25 @@ ipcMain.handle('sunny:invoke',async(_event,action,args)=>{
  if(action==='snapshot'){
   if(failSnapshot)throw Error('Fixture: connection unavailable');
   if(raceSnapshot){raceSnapshot=false;const stale=projection.snapshot({...structuredClone(state),tasks:[]});setTimeout(emit,20);await delay(180);return stale;}
-  if(taskRace){taskRace=false;const stale=projection.snapshot(state);setTimeout(()=>{state.tasks[0].title='Latest streamed task';win.webContents.send('sunny:event',projection.event('task',state.tasks[0]));},20);await delay(180);return stale;}
+  if(taskRace){taskRace=false,projectPicks=0;const stale=projection.snapshot(state);setTimeout(()=>{state.tasks[0].title='Latest streamed task';win.webContents.send('sunny:event',projection.event('task',state.tasks[0]));},20);await delay(180);return stale;}
   return projection.snapshot(state);
  }
  if(action==='task:start'){starts++;await delay(startDelay);if(failStart)throw Error('Fixture: unable to connect');const next=task('new-'+starts,args.prompt,'working',args.crewId,{projectId:args.projectId,captain:args.crewId==='luffy',selectedSkills:args.selectedSkills?.map(choice=>({...skillOption,...choice})),messages:[{id:'user',role:'user',text:args.prompt,time:Date.now()}]});state.tasks.unshift(next);emit();return next;}
  if(action==='task:send'){const target=state.tasks.find(task=>task.id===args.taskId);target.status='working';target.messages.push({id:'followup',role:'user',text:args.prompt,time:Date.now()});const delta=projection.transcriptChanged(target);win.webContents.send('sunny:event',{type:'transcript:delta',epoch:delta.epoch,sequence:delta.sequence,data:delta});emit();return;}
- if(action==='approval:respond'){answers++;await delay(150);state.approvals=[];state.tasks.find(task=>task.id==='design').status='working';emit();return;}
+ if(action==='approval:respond'){const source=state.approvals.find(a=>a.id===args.id);if(!source)throw Error('This request is no longer pending.');const owner=state.tasks.find(t=>t.id===source.taskId),{createApproval,approvalResult}=require('./approvals.cjs'),bound=createApproval({id:source.id,method:source.method,params:{...source.params,threadId:owner.threadId,turnId:owner.turnId}},owner);const result=approvalResult(bound,args,owner);approvalWire.push({id:source.id,result});answers++;await delay(150);state.approvals=[];owner.status='working';emit();return;}
  if(action==='task:checkStatus'){if(failCheck)throw Error('Fixture: status check offline');const target=state.tasks.find(task=>task.id===args.taskId);target.status='working';target.error=undefined;emit();return target;}
  if(action==='task:interrupt'){stops++;state.tasks.find(task=>task.id===args.taskId).status='interrupted';state.tasks.find(task=>task.id===args.taskId).error=undefined;emit();return;}
+ // Isolated surface audit data: no Git or terminal process is executed.
+ if(process.argv.includes('--surface-details-audit')){
+  if(action==='git:status')return {branch:'fixture/ui-audit',files:[{path:'hello.txt',status:'M'}],diff:'--- hello.txt\n+++ hello.txt\n-Hello\n+Hello Sunny'};
+  if(action==='git:diff')return '--- hello.txt\n+++ hello.txt\n-Hello\n+Hello Sunny';
+  if(action==='terminal:create'){const id='fixture-terminal';setTimeout(()=>win.webContents.send('sunny:event',{type:'terminal:data',data:{id,data:'UI fixture only. No shell process is running.\r\n'}}),100);return {id};}
+  if(action==='terminal:close'||action==='terminal:resize')return;
+ }
  if(action==='files:list')return args.path===path.join(output,'nested')?[{name:'notes.txt',path:path.join(output,'nested','notes.txt'),directory:false}]:[{name:'nested',path:path.join(output,'nested'),directory:true},{name:'hello.txt',path:path.join(output,'hello.txt'),directory:false}];
  if(action==='files:read')return {path:args.path,text:'Hello Sunny\n',hash:'fixture'};
  if(action==='library:search')return [{path:'00 Projects/Launch Notes.md',title:'Launch Notes',excerpt:'A useful saved project note.'},{path:'00 Projects/Long Notes.md',title:'Long Notes',excerpt:'A large reference note.'}];
- if(action==='library:read')return {path:args.path,text:args.path.includes('Long Notes')?'x'.repeat(16001):'Keep the launch focused on a small, verifiable first release.',hash:'fixture-note'};
+ if(action==='library:read')return {path:args.path,text:args.path.includes('Long Notes')?'Other first line.\r\nOther second line.\nSelected passage for Robin.\nOutside the selection.\n'+'more notes\n'.repeat(1601):'Keep the launch focused on a small, verifiable first release.',hash:'fixture-note'};
  if(action==='settings:update'){if(Object.hasOwn(args,'roomSoundEnabled'))state.settings.roomSoundEnabled=args.roomSoundEnabled;if(Object.hasOwn(args,'roomSoundVolume'))state.settings.roomSoundVolume=args.roomSoundVolume;emit();return state.settings;}
  if(action==='task:history')return [];
  if(action==='app:diagnostic'||action==='asset:crewTexture')return null;
@@ -60,6 +91,12 @@ app.whenReady().then(async()=>{
  win=new BrowserWindow({width:1440,height:1050,show:false,webPreferences:{offscreen:process.env.SUNNY_SMOKE_HIDDEN==='1'||(process.argv.includes('--local-crew-only')||process.argv.includes('--local-council-only')),preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});
  assert.equal(win.isVisible(),false); // Always hidden; retain optional offscreen rendering.
  const js=async code=>{let timer;try{return await Promise.race([win.webContents.executeJavaScript(code),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Runtime.evaluate timed out after 10 seconds')),10000);})]);}catch(error){throw Error(code+'\n'+error.message);}finally{clearTimeout(timer);}};
+ // Keep expected IPC rejections inside the renderer rather than rejecting the evaluation.
+ // Settle the rejection in the renderer and transport plain evidence to Node.
+ const expectInvokeRejection=async(action,args,expected)=>{
+  const result=await js(`window.sunny.invoke(${JSON.stringify(action)},${JSON.stringify(args)}).then(()=>({rejected:false}),error=>({rejected:true,message:String(error.message)}))`);
+  assert.equal(result.rejected,true,`${action} must reject`);assert.match(result.message,expected);
+ };
  const wait=async(code)=>{for(let i=0;i<120;i++){if(await js(code))return;await delay(50);}throw Error('UI wait timed out: '+code);};
  const revealConversations=async()=>{await js('(()=>{const details=document.querySelector(".home-conversations");if(details&&!details.open)details.querySelector("summary").click();})()');};
  const prepare=async selector=>{await js(`(()=>{const element=document.querySelector(${JSON.stringify(selector)});if(!element)throw Error('Missing fixture target '+${JSON.stringify(selector)});let parent=element.parentElement;while(parent){if(parent.tagName==='DETAILS'&&!parent.open)parent.querySelector(':scope > summary').click();parent=parent.parentElement;}element.scrollIntoView({block:'center',behavior:'instant'});})()`);await delay(40);};
@@ -119,14 +156,167 @@ app.whenReady().then(async()=>{
   state.missions=state.missions.filter(m=>m.id!==reaMission.id);state.workspace.context=null;emit();await nav('Home');
  };
  try{
-  await win.loadFile(path.join(root,process.argv.includes('--shipboard-baseline')?'.sunny-dev/baseline-dist':'dist','index.html'));await wait('Boolean(document.querySelector(".local-captain"))');await nav('The Sunny');await wait('Boolean(document.querySelector(".helm-workspace"))');await screenshot('command-deck.png');
+  await win.loadFile(path.join(root,process.argv.includes('--shipboard-baseline')?'.sunny-dev/baseline-dist':'dist','index.html'));await wait('Boolean(document.querySelector(".local-captain"))');await nav('The Sunny');await wait('Boolean(document.querySelector(".helm-workspace"))');await wait('Boolean(document.querySelector(".ship-art img")?.complete&&document.querySelector(".ship-art img")?.naturalWidth)');await require('./ship-scene-smoke.cjs').check({js,wait});await screenshot('command-deck.png');
+  if(process.argv.includes('--crew-team-only')){
+   const result=await require('./council-team-log-smoke.cjs').check({js,wait,fill,select,click,nav,screenshot,win,localFixture});
+   fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result));return;
+  }
+  if(process.argv.includes('--crew-routes-only')){
+   const count=state.tasks.length;
+   for(const [width,crewId,projectId] of [[1440,'franky','studio'],[390,'robin','launch']]){
+    win.setContentSize(width,900);
+    await nav('Home');
+    await select('[aria-label="Luffy project"]',projectId);
+    const brief='Check the current '+projectId+' brief at '+width+' pixels';
+    await fill('#luffy-objective',brief);
+    const button='[aria-label="Single specialist drafts"] button:'+ (crewId==='franky'?'first-child':'last-child');
+    await wait(`Boolean(document.querySelector('${button}') && !document.querySelector('${button}').disabled)`);
+    await screenshot('crew-routes-'+width+'.png');
+    await click(button);
+    await wait('Boolean(document.querySelector(".mission-start"))');
+    assert.deepEqual(await js('Array.from(document.querySelectorAll(".start-fields select"),s=>s.value).slice(0,2)'),[projectId,crewId]);
+    assert.ok((await js('document.querySelector(".composer textarea").value')).includes(brief));
+    assert.equal(state.tasks.length,count);
+   }
+   fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,sizes:[1440,390],startedTasks:state.tasks.length-count}));
+   return;
+  }
+
+  if(process.argv.includes('--morgans-briefing-only')){
+   await require('./morgans-briefing-smoke.cjs').check({win,state,emit,js,wait,nav,click,screenshot});
+   fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,sizes:[[1440,900],[390,900]],syntheticTransport:true}));return;
+  }
+  if(process.argv.includes('--obsidian-passage-only')){
+   for(const width of [1440,390]){
+    win.setSize(width,900);await nav('Library');await fill('.search-box input','launch');
+    await wait('document.querySelectorAll(".search-results button").length===2');
+    await click('.search-results button:nth-child(2)');await wait('Boolean(document.querySelector(".robin-note-limit"))');
+    await select('[aria-label="Robin project"]','launch');
+    const button='.library-note-actions .secondary-button';
+    assert.ok(await js('document.querySelector(".library-note-actions .secondary-button").disabled'));
+    const line='.library-editor-wrap .view-line:nth-child(3)';
+    await wait('Boolean(document.querySelector('+JSON.stringify(line)+'))');
+    await js('document.querySelector('+JSON.stringify(line)+').scrollIntoView({block:"center"})');await delay(250);
+    const point=await js('(()=>{const e=document.querySelector('+JSON.stringify(line)+');const r=document.createRange();r.selectNodeContents(e);const b=r.getBoundingClientRect();return {x:Math.ceil(b.left)+1,end:Math.ceil(b.right),y:Math.round(b.top+b.height/2)};})()');
+    if(!win.webContents.debugger.isAttached())win.webContents.debugger.attach();
+    const mouse=(type,x,buttons)=>win.webContents.debugger.sendCommand('Input.dispatchMouseEvent',{type,x,y:point.y,button:'left',buttons,clickCount:1});
+    await mouse('mousePressed',point.x,1);await mouse('mouseMoved',point.end,1);await mouse('mouseReleased',point.end,0);
+    await wait('document.querySelector(".robin-note-limit").textContent.includes("27 characters")');
+    await screenshot('robin-passage-'+width+'.png');await click(button);
+    await wait('Boolean(document.querySelector(".composer textarea"))');
+    const prompt=await js('document.querySelector(".composer textarea").value');
+    assert.match(prompt,/selected lines 3–3/);assert.ok(prompt.endsWith(JSON.stringify('Selected passage for Robin.')));assert.doesNotMatch(prompt,/Outside the selection/);
+    assert.equal(await js('document.querySelector(".workbench").dataset.crewId'),'robin');assert.equal(starts,0);
+    await click('[aria-label="Back to workspace"]');
+   }
+   fs.writeFileSync(path.join(output,'robin-passage-result.json'),JSON.stringify({passed:true,widths:[1440,390],syntheticNotes:true,startedTasks:starts}));return;
+  }
+  if(process.argv.includes('--sunny-deck-only')){
+   const sizes=[];
+   for(const [width,height] of [[1440,900],[390,844]]){
+    win.setContentSize(width,height);await wait('innerWidth==='+width+'&&innerHeight==='+height);await nav('Home');
+    const row='[data-watch-id="task:design"] .watch-open';
+    await wait('document.querySelector(".deck-alert")?.textContent.includes("npm test")');
+    assert.ok(await js('document.querySelector(".deck-alert").getBoundingClientRect().bottom<=document.querySelector(".harbor-scene").getBoundingClientRect().top'));
+    assert.ok(await js('document.querySelector(".harbor-scene").getBoundingClientRect().bottom<=document.querySelector(".captain-watch").getBoundingClientRect().top'));
+    assert.equal(await js('document.querySelector(".watch-list li").dataset.state'),'active');
+    await screenshot('crew-bridge-'+width+'.png');
+    await click('.deck-alert');
+    await wait('Boolean(document.querySelector(".approval-card"))');
+    await click('[aria-label="Back to workspace"]');
+    await wait('document.activeElement?.classList.contains("deck-alert")');
+    await prepare(row);
+    await js('document.querySelector(".captain-watch").scrollIntoView({block:"start",behavior:"instant"})');
+    await screenshot('crew-jobs-'+width+'.png');
+    const hit=await js(`(()=>{const title=document.querySelector('[data-watch-id="task:design"] h4');
+     title.scrollIntoView({block:'center',behavior:'instant'});const box=title.getBoundingClientRect();
+     const x=Math.round(box.left+8),y=Math.round(box.top+box.height/2);
+     return {x,y,job:document.elementFromPoint(x,y)?.closest('[data-watch-id]')?.dataset.watchId};})()`);
+    assert.equal(hit.job,'task:design');
+    win.webContents.sendInputEvent({type:'mouseDown',button:'left',clickCount:1,x:hit.x,y:hit.y});
+    win.webContents.sendInputEvent({type:'mouseUp',button:'left',clickCount:1,x:hit.x,y:hit.y});
+    await wait('Boolean(document.querySelector(".approval-card"))');
+    await click('[aria-label="Back to workspace"]');
+    await wait('document.activeElement?.closest("[data-watch-id]")?.dataset.watchId==="task:design"');
+    await js(`document.querySelector('${row}').focus()`);
+    win.webContents.focus();
+    win.webContents.sendInputEvent({type:'keyDown',keyCode:'Enter'});
+    win.webContents.sendInputEvent({type:'char',keyCode:'\r'});
+    win.webContents.sendInputEvent({type:'keyUp',keyCode:'Enter'});
+    await wait('Boolean(document.querySelector(".approval-card"))');
+    assert.equal(answers,0,'inspecting a request never approves it');
+    await click('[aria-label="Back to workspace"]');
+    await wait('document.activeElement?.closest("[data-watch-id]")?.dataset.watchId==="task:design"');
+    await click('[data-watch-id="task:research"] .watch-open');
+    await wait('document.querySelector(".workbench")?.dataset.crewId==="robin"');
+    await wait('document.querySelector(".workbench .project-chip")?.textContent.includes("Launch planning")');
+    await screenshot('crew-job-details-'+width+'.png');
+    await click('[aria-label="Back to workspace"]');
+    await wait('document.activeElement?.closest("[data-watch-id]")?.dataset.watchId==="task:research"');
+    const savedTasks=state.tasks,savedApprovals=state.approvals;
+    state.tasks=savedTasks.filter(item=>item.id==='research');state.approvals=[];emit();
+    await wait('!document.querySelector(".deck-alert")&&document.querySelectorAll(".watch-list li").length===1');
+    state.tasks=[];emit();
+    await wait('document.querySelector(".watch-empty")?.textContent.includes("All quiet")&&!document.querySelector(".deck-alert")');
+    state.tasks=savedTasks;state.approvals=savedApprovals;emit();
+    await wait('document.querySelector(".deck-alert")?.textContent.includes("npm test")');
+    await select('[aria-label="Harbor project"]','launch');
+    await wait('document.querySelector(".harbor-world .ship-art img")?.naturalWidth>0');
+    assert.equal(await js('Boolean(document.querySelector(".harbor-island-art,.island-art"))'),false);
+    assert.equal(await js('Array.from(document.querySelectorAll(".sidebar button")).some(b=>b.textContent.trim()==="The Island")'),false);
+    const home=await js('document.querySelector(".harbor-scene").getBoundingClientRect().toJSON()');
+    await js('document.querySelector(".harbor-scene").scrollIntoView({block:"center"})');await screenshot('sunny-home-'+width+'.png');
+    await js('Array.from(document.querySelectorAll(".harbor-actions button")).find(b=>b.textContent.trim()==="Open the deck").click()');
+    await wait('Boolean(document.querySelector(".ship-directory .ship-roster-details"))');
+    await require('./ship-scene-smoke.cjs').check({js,wait});
+    const deck=await js('document.querySelector(".helm-scene .ship-board").getBoundingClientRect().toJSON()');
+    assert.ok(deck.width>Math.min(700,width*.68),'deck has room to select crew');
+    assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'));
+    await js('document.querySelector(".helm-world").scrollIntoView({block:"start"})');await screenshot('sunny-deck-'+width+'.png');
+    await js('document.querySelector(".ship-project-doors").open=true');await click('.ship-project-doors [data-project-room="launch"]');
+    await wait('Boolean(document.querySelector(".project-room .room-illustration"))');await js('Array.from(document.querySelectorAll(".project-room button")).find(b=>b.textContent.includes("Return to the Sunny")).click()');
+    await wait('document.activeElement?.dataset.projectRoom==="launch"');
+    await js('document.querySelector(".ship-roster-details").open=true');await click('.ship-directory [data-world-destination="robin"]');
+    await wait('document.querySelector(".workbench")?.dataset.crewId==="robin"');await wait('document.querySelector(".workbench .project-chip")?.textContent.includes("Launch planning")');await click('[aria-label="Back to workspace"]');
+    await wait('Boolean(document.querySelector(".ship-directory"))');await js('document.querySelector(".ship-operations").open=true');assert.ok(await js('document.querySelector(".ship-operations").innerText.includes("Create a job")'));
+    sizes.push({width,height,home:home.height,board:deck.width});
+   }
+   fs.writeFileSync(path.join(output,'sunny-deck-result.json'),JSON.stringify({passed:true,syntheticTransport:true,liveProviderProof:false,sizes}));return;
+  }
+  if(process.argv.includes('--computer-only')){
+   const command='Computer '+JSON.stringify({action:'type',text:'Sunny live proof',target:{windowId:'42',title:'Sunny computer use isolated test',processId:123,width:500,height:350}});
+   state.approvals[0].params={title:'Use your computer',description:'Review the exact window and action below. Approval permits this one request only.',command,reason:'Allow this exact input in the named window. Observations are shared with the conversation provider.'};emit();await nav('Home');await fill('[aria-label="Search tasks"]','dashboard layout');
+   await wait('Boolean(document.querySelector(".home-task-open"))');await click('.home-task-open');await wait('Boolean(document.querySelector(".approval-card"))');
+   for(const [width,height] of [[1440,1050],[390,844]]){win.setSize(width,height);await delay(250);await js(`document.querySelector('.approval-card').scrollIntoView({block:'start',behavior:'instant'})`);assert.equal(await js(`document.querySelector('.approval-evidence pre').textContent`),command);assert.equal(await js(`document.querySelectorAll('.approval-card input,.approval-card textarea,[contenteditable=true]').length`),0);assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'));await screenshot('computer-approval-'+width);}
+   assert.equal(answers,0);await js(`document.querySelector('.approve').focus()`);assert.equal(await js(`document.activeElement===document.querySelector('.approve')`),true);await js(`document.querySelector('.approve').click();document.querySelector('.approve').click()`);await wait('!document.querySelector(".approval-card")');assert.equal(answers,1);assert.deepEqual(approvalWire,[{id:'permission',result:{decision:'accept'}}]);
+   const result={passed:true,scope:'computer-approval',syntheticTransport:true,liveProviderProof:false,sizes:[[1440,1050],[390,844]],exactCommand:true,readOnlyPreview:true,duplicateClickOneResponse:true,keyboardFocus:true};fs.writeFileSync(path.join(output,'computer-result.json'),JSON.stringify(result));console.log('SUNNY_COMPUTER_UI '+JSON.stringify(result));return;
+  }
+  if(process.argv.includes('--rea-only')){await nav('Settings');await wait('Boolean(document.querySelector(".settings-page"))');await checkReaSettings();await checkReaMappings();fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,hidden:!win.isVisible(),syntheticTransport:true,liveProviderProof:false,scope:'rea-only'}));console.log('SUNNY_REA_UI passed (synthetic transport)');return;}
+  if(process.argv.includes('--surface-details-audit')){const result=await require('./surface-details-smoke.cjs').check({js,wait,select,fill,click,nav,screenshot,win,state,emit});fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result));return;}
+  if(process.argv.includes('--whole-ui-audit')){const result=await require('./whole-ui-smoke.cjs').check({js,wait,select,fill,click,nav,screenshot,win,state,emit});fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result));return;}
+  if(process.argv.includes('--simplicity-audit')){const result=await require('./simplicity-smoke.cjs').check({js,wait,select,fill,click,nav,screenshot,win,state,emit});fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result));return;}
+  if(process.argv.includes('--agent-desktop-only')){const result=await require('./agent-desktop-smoke.cjs').check({js,wait,select,fill,click,nav,screenshot,win,state,emit});fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result));console.log('SUNNY_AGENT_DESKTOP '+JSON.stringify(result));return;}
+  if(process.argv.includes('--harbor-only')){const result=await require('./harbor-smoke.cjs').check({js,wait,select,click,nav,screenshot,win,state,emit});fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result));console.log('SUNNY_HARBOR '+JSON.stringify(result));return;}
+  if(process.argv.includes('--accepted-work')){const result=await require('./accepted-work-smoke.cjs').check({js,wait,select,fill,click,nav,screenshot,win,state,emit,projection});fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result));console.log('SUNNY_ACCEPTED_WORK '+JSON.stringify(result));return;}
+  if(process.argv.includes('--review-table')){const result=await require('./review-table-smoke.cjs').check({js,wait,select,click,screenshot,win,state,emit});fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result));console.log('SUNNY_REVIEW_TABLE '+JSON.stringify(result));return;}
+  if(process.argv.includes('--handoff-parcels')){const result=await require('./handoff-parcels-smoke.cjs').check({js,wait,fill,select,click,nav,screenshot,win,state,emit});fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result));console.log('SUNNY_HANDOFFS '+JSON.stringify(result));return;}
+  if(process.argv.includes('--voyage-bar')){const result=await require('./voyage-bar-smoke.cjs').check({js,wait,fill,select,click,nav,screenshot,win,state,emit});fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result));console.log('SUNNY_VOYAGE '+JSON.stringify(result));return;}
+  const diagnosticsResult=await require('./diagnostic-smoke.cjs').check({js,wait,select,click,screenshot,win,state,copy:()=>diagnosticCopy,captures:process.argv.includes('--diagnostics-captures')});
+  fs.writeFileSync(path.join(output,'diagnostics-result.json'),JSON.stringify(diagnosticsResult));
+  if(process.argv.includes('--diagnostics-captures'))return;
   if(process.argv.includes('--crew-map-only')){await require('./crew-map-smoke.cjs').check({js,wait,fill,click,nav,screenshot,win,state,emit,projection});fs.writeFileSync(path.join(output,'crew-map-result.json'),JSON.stringify({passed:true,syntheticTransport:true,liveProviderProof:false}));console.log('SUNNY_CREW_MAP passed');return;}
   if(process.argv.includes('--studio-captures')){
    await require('./studio-ui-smoke.cjs').check({js,wait,fill,select,click,nav,screenshot,win,state,emit,toolLaunches});
-   fs.writeFileSync(path.join(output,'studio-result.json'),JSON.stringify({passed:true,syntheticTransport:true,liveProviderProof:false,checks:['crew-specialty-search-and-reset','tool-search-and-reset','tool-launch-selected-project','home-draft-preservation','desktop-laptop-phone-layout','supporting-destination-layouts','home-200-percent-zoom','user-and-system-reduced-motion','local-ship-art-loaded']}));
+   fs.writeFileSync(path.join(output,'studio-result.json'),JSON.stringify({passed:true,syntheticTransport:true,liveProviderProof:false,checks:['crew-specialty-search-and-reset','tool-search-and-reset','tool-launch-selected-project','home-draft-preservation','desktop-laptop-phone-layout','supporting-destination-layouts','home-200-percent-zoom','user-and-system-reduced-motion','local-ship-art-loaded','ship-and-crew-aligned-at-three-sizes','wanted-posters-fit-at-200-percent']}));
    return;
   }
-  if(process.argv.includes('--rea-only')){await nav('Settings');await wait('Boolean(document.querySelector(".settings-page"))');await checkReaSettings();await checkReaMappings();fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,hidden:!win.isVisible(),syntheticTransport:true,liveProviderProof:false,scope:'rea-only'}));console.log('SUNNY_REA_UI passed (synthetic transport)');return;}
+  if(process.argv.includes('--ipc-rejections-only')){
+   const before=structuredClone(state.workspace);
+   for(let i=0;i<50;i++)await expectInvokeRejection('workspace:update',{expectedRevision:state.workspace.revision+1},/revision changed/i);
+   assert.deepEqual(state.workspace,before,'rejected IPC calls never mutate workspace');assert.equal(starts,0);
+   fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,hidden:true,syntheticTransport:true,liveProviderProof:false,rejections:50}));return;
+  }
+  if(process.argv.includes('--water-only')){await require('./water-smoke.cjs').check({js,wait,nav,screenshot,win,state,emit,delay,newConversation,select});fs.writeFileSync(path.join(output,'water-result.json'),JSON.stringify({passed:true,syntheticTransport:true}));console.log('SUNNY_WATER passed');return;}
   if(process.argv.includes('--shipboard-captures')){
    if(!process.argv.includes('--shipboard-baseline')){
     assert.ok(await js('document.fonts.load("16px Barlow").then(fonts=>fonts.length>0&&fonts.every(font=>font.status==="loaded"))'),'bundled Barlow loads');
@@ -151,7 +341,7 @@ app.whenReady().then(async()=>{
     await screenshot(name+'-zoom.png');win.webContents.setZoomFactor(1);win.setSize(1440,1050);await delay(200);
    };
    await nav('Home');await js('document.querySelectorAll(".home-page details[open]").forEach(d=>d.open=false)');
-   await captureSizes('design-home','.home-heading');
+   await captureSizes('design-home','.harbor-heading');
    await click('[data-watch-id="task:design"] .watch-open');await wait('Boolean(document.querySelector(".approval-card"))');
    await captureSizes('design-approval','.approval-card');
    win.webContents.debugger.attach('1.3');
@@ -179,24 +369,56 @@ app.whenReady().then(async()=>{
   }
   assert.equal(await js('document.querySelector(".helm-workspace").dataset.motion'),'reduced');
   assert.equal(await js('getComputedStyle(document.querySelector(".helm-scene"),"::before").animationName'),'none');
-  state.settings.reducedMotion=false;emit();await wait('document.querySelector(".helm-workspace").dataset.motion==="full"');
-  assert.equal(await js('getComputedStyle(document.querySelector(".helm-scene"),"::before").animationName'),'helm-tide');
-  await click('.helm-sea-toggle');assert.equal(await js('getComputedStyle(document.querySelector(".helm-scene"),"::before").animationName'),'none');
-  await click('.helm-sea-toggle');
   win.webContents.debugger.attach('1.3');
-  try{await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await wait('document.querySelector(".helm-workspace").dataset.motion==="reduced"');assert.equal(await js('getComputedStyle(document.querySelector(".helm-scene"),"::before").animationName'),'none');}
+  try{
+   // The hosted desktop may already request reduced motion. Explicitly exercise
+   // both OS preferences in this fixture window, never change the host setting.
+   const motion=async value=>win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value}]});
+   await motion('no-preference');
+   assert.equal(await js('document.querySelector(".helm-workspace").dataset.motion'),'reduced','application preference wins with OS motion enabled');
+   state.settings.reducedMotion=false;emit();await wait('document.querySelector(".helm-workspace").dataset.motion==="full"');
+   assert.equal(await js('getComputedStyle(document.querySelector(".helm-scene"),"::before").animationName'),'helm-tide');
+   await click('.helm-sea-toggle');assert.equal(await js('getComputedStyle(document.querySelector(".helm-scene"),"::before").animationName'),'none');
+   await click('.helm-sea-toggle');
+   await motion('reduce');await wait('document.querySelector(".helm-workspace").dataset.motion==="reduced"');assert.equal(await js('getComputedStyle(document.querySelector(".helm-scene"),"::before").animationName'),'none');
+   state.settings.reducedMotion=true;emit();await wait('document.querySelector(".helm-workspace").dataset.motion==="reduced"');
+   assert.equal(await js('getComputedStyle(document.querySelector(".helm-scene"),"::before").animationName'),'none','both preferences reduce motion');
+  }
   finally{await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[]});win.webContents.debugger.detach();}
   state.settings.reducedMotion=true;emit();await wait('document.querySelector(".helm-workspace").dataset.motion==="reduced"');
   const originalDeckTask={title:state.tasks[0].title,updatedAt:state.tasks[0].updatedAt};state.tasks[0].title='Fixture live deck update';state.tasks[0].updatedAt=Date.now();emit();
   await wait('document.querySelector(".helm-live-update strong")?.textContent==="Fixture live deck update"');await click('[aria-label="Open saved work activity"]');
   await wait('Boolean(document.querySelector(".helm-activity"))');assert.ok(await js('document.querySelector(".helm-activity").textContent.includes("Fixture live deck update")'),'deck update and activity use the same streamed snapshot');
   Object.assign(state.tasks[0],originalDeckTask);emit();await nav('Home');await wait('Boolean(document.querySelector(".home-page"))');await revealConversations();await delay(250);
+  if(process.argv.includes('--continuity-only')){
+   failStart=false;
+   for(const [width,height,zoom] of [[1440,900,1],[390,844,1],[1440,900,2]]){
+    win.setSize(width,height);win.webContents.setZoomFactor(zoom);await nav('Missions');await conversationStarters();await newConversation('studio');
+    const projectSelect='.start-fields label:first-child select',a='Studio draft '+width+' '+zoom,b='Launch draft '+width+' '+zoom;
+    await fill('.composer textarea',a);await select(projectSelect,'launch');await fill('.composer textarea',b);await select(projectSelect,'studio');assert.equal(await js('document.querySelector(".composer textarea").value'),a);
+    await select(projectSelect,'launch');assert.equal(await js('document.querySelector(".composer textarea").value'),b);
+    const before=starts;await wait('!document.querySelector(".composer-foot button").disabled');await click('.composer-foot button');await wait('!document.querySelector(".mission-start")');
+    await wait('document.querySelector(".project-chip").textContent.includes("Launch planning")');
+    await delay(150);assert.equal(starts,before+1);assert.equal(state.workspace.context.projectId,'launch');assert.equal(state.workspace.context.taskId,'new-'+starts);
+    const selected=state.workspace.context.taskId;await reload();await wait('Boolean(document.querySelector(".workbench"))');assert.equal(state.workspace.context.taskId,selected);assert.ok(await js('document.querySelector(".project-chip").textContent.includes("Launch planning")'));
+    assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'));await screenshot('continuity-'+width+'-zoom-'+zoom+'.png');
+   }
+   fs.writeFileSync(path.join(output,'continuity-result.json'),JSON.stringify({passed:true,syntheticTransport:true,liveProviderProof:false,checks:['two-project-drafts','A-B-A-B','selected-project-after-launch','reload-membership','desktop-narrow-zoom']}));return;
+  }
+  if(process.argv.includes('--history-only')){await require('./local-work-history-smoke.cjs').check({js,wait,select,nav,screenshot,win,localFixture});fs.writeFileSync(path.join(output,'history-result.json'),JSON.stringify({passed:true,syntheticTransport:true,liveProviderProof:false}));return;}
   if(process.argv.includes('--crew-usability-only')){await require('./crew-usability-smoke.cjs').check({js,wait,fill,select,click,nav,screenshot,win,localFixture});fs.writeFileSync(path.join(output,'crew-usability-result.json'),JSON.stringify({passed:true,syntheticModel:true}));console.log('SUNNY_CREW_USABILITY passed (synthetic model)');return;}
   if(process.argv.includes('--local-council-only')){await require('./local-council-smoke.cjs').check({js,wait,fill,select,click,nav,screenshot,win,localFixture});fs.writeFileSync(path.join(output,'local-council-result.json'),JSON.stringify({passed:true,syntheticModel:true}));console.log('SUNNY_LOCAL_COUNCIL_UI passed (synthetic model)');return;}
+  if(process.argv.includes('--bug-loop-only')){await require('./local-bug-loop-smoke.cjs').check({js,wait,fill,select,nav,screenshot,win,localFixture,reload});fs.writeFileSync(path.join(output,'bug-loop-result.json'),JSON.stringify({passed:true,syntheticModel:true,realTests:true}));return;}
+  if(process.argv.includes('--local-pipeline-only')||process.argv.includes('--agent-pipeline-only')){await require('./local-pipeline-smoke.cjs').check({js,wait,fill,select,click,nav,screenshot,win,reload,localFixture,inspectFromWatch:process.argv.includes('--agent-pipeline-only')});fs.writeFileSync(path.join(output,'local-pipeline-result.json'),JSON.stringify({passed:true,syntheticModel:true}));return;}
   if(process.argv.includes('--local-crew-only')){await require('./local-crew-smoke.cjs').check({js,wait,fill,select,click,nav,screenshot,win,localFixture});fs.writeFileSync(path.join(output,'local-crew-result.json'),JSON.stringify({passed:true,syntheticModel:true}));console.log('SUNNY_LOCAL_CREW passed (synthetic model)');return;}
   assert.equal(await js('document.querySelectorAll(".home-task").length'),4,'newer snapshot wins over stale initial response');
   // Captain's watch follows streamed facts and only navigates to the guarded request.
+  await click('.harbor-captain');
   await wait('Boolean(document.querySelector(".captain-watch"))');
+  assert.equal(await js('document.querySelectorAll(".watch-list li").length'),3);
+  assert.equal(await js('document.querySelector(".watch-more").textContent'),'Show more (1 remaining)');
+  await click('.watch-more');
+  await wait('document.querySelectorAll(".watch-list li").length===4');
   assert.equal(await js('document.querySelectorAll(".watch-list li").length'),4);
   assert.equal(await js('document.querySelector("[data-watch-id$=design] .watch-label").textContent'),'Permission requested');
   assert.equal(await js('document.querySelector("[data-watch-id$=design] .watch-copy p").textContent'),'npm test');
@@ -232,19 +454,47 @@ app.whenReady().then(async()=>{
    await new Promise(resolve=>win.once('closed',resolve));return;
   }
   await delay(250);await screenshot('home-desktop.png');
+  // The ship header opens the captain desk and the session queue owns its status counts.
+  // Verify the current controls through their real navigation and folder-picker paths.
+  assert.equal(await js('document.querySelectorAll("[data-watch-lane]").length'),4);
+  assert.equal(await js('document.querySelector("[data-watch-lane=all] b").textContent'),'4');
+  await prepare('.harbor-captain');win.webContents.debugger.attach('1.3');
+  try{
+   await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled',{enabled:true});
+   await js('document.querySelector(".harbor-captain").focus()');
+   assert.equal(await js('document.activeElement.className'),'harbor-captain');
+   await win.webContents.debugger.sendCommand('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',text:'\r',windowsVirtualKeyCode:13});
+   await win.webContents.debugger.sendCommand('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+  }finally{await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled',{enabled:false});win.webContents.debugger.detach();}
+  await wait('document.activeElement.id==="luffy-objective"');
+  assert.equal(await js('document.querySelector(".harbor-captain-desk").open'),true);
+  const picksBefore=projectPicks;await click('.overview-import');assert.equal(projectPicks,picksBefore+1);
+  await nav('The Sunny');await wait('Boolean(document.querySelector(".helm-workspace .ship-board"))');await nav('Home');
+  assert.equal(starts,0,'Overview controls never dispatch work');
+  for(const [width,height,label] of [[1440,1050,'desktop'],[390,844,'mobile']]){
+   win.setSize(width,height);await delay(150);await js('document.querySelector(".harbor-heading").scrollIntoView({block:"start",behavior:"instant"})');
+   assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),'Overview fits '+label);
+   await screenshot('overview-'+label+'.png');
+  }
+  win.setSize(1280,720);win.webContents.setZoomFactor(2);await delay(150);assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),'Overview fits 200% zoom');await screenshot('overview-zoom.png');win.webContents.setZoomFactor(1);win.setSize(1440,1050);
+
   assert.equal(await js('document.querySelectorAll("button button").length'),0,'no nested buttons');
   const contractBefore=structuredClone(state.workspace),probe={id:'workflow-contract-probe',kind:'message',projectId:'studio',taskId:'done',text:'Keep exact fixture input',revision:0,updatedAt:Date.now()};
   const probeSaved=await js(`window.sunny.invoke('workspace:update',${JSON.stringify({expectedRevision:contractBefore.revision,draft:probe})})`);assert.equal(probeSaved.drafts.find(d=>d.id===probe.id).revision,1,'fixture uses actual draft revision increment');
-  await assert.rejects(js(`window.sunny.invoke('workspace:update',${JSON.stringify({expectedRevision:contractBefore.revision,draft:{...probe,text:'Stale overwrite'}})})`),/revision changed/i);
+  await expectInvokeRejection('workspace:update',{expectedRevision:contractBefore.revision,draft:{...probe,text:'Stale overwrite'}},/revision changed/i);
   assert.equal(state.workspace.drafts.find(d=>d.id===probe.id).text,probe.text,'stale fixture write preserves useful draft');
-  await assert.rejects(js(`window.sunny.invoke('workspace:update',${JSON.stringify({expectedRevision:state.workspace.revision,deleteDraft:{id:probe.id,expectedDraftRevision:0}})})`),/draft revision changed/i);
+  await expectInvokeRejection('workspace:update',{expectedRevision:state.workspace.revision,deleteDraft:{id:probe.id,expectedDraftRevision:0}},/draft revision changed/i);
   await js(`window.sunny.invoke('workspace:update',${JSON.stringify({expectedRevision:state.workspace.revision,deleteDraft:{id:probe.id,expectedDraftRevision:1}})})`);assert.equal(state.workspace.drafts.some(d=>d.id===probe.id),false,'only exact fixture revision is deleted');assert.equal(starts,0,'presentation contract probe dispatches no task');
   await fill('[aria-label="Search tasks"]','dashboard layout');await wait('document.querySelectorAll(".home-task").length===1');
   await click('.home-task-open');await wait('Boolean(document.querySelector(".approval-card"))');
   assert.equal(await js('document.querySelector(".workbench-head h2").textContent'),'Refresh the dashboard layout');
+  assert.equal(await js('document.querySelector(".approval-evidence pre").textContent'),state.approvals[0].params.command,'preview is the exact provider command');
+  assert.equal(await js('document.querySelectorAll(".approval-card input,.approval-card textarea,.approval-card [contenteditable=true]").length'),0,'command approval offers no replacement editor');
+  await expectInvokeRejection('approval:respond',{id:state.approvals[0].id,decision:'accept',answers:{command:'edited command'}},/cannot replace/);assert.equal(approvalWire.length,0,'edited command produces no wire decision');
   await fill('.composer textarea','Keep this follow-up for Sanji');
   assert.equal(await js('document.querySelector(".composer-foot button").disabled'),true,'waiting task cannot send');
   await js('document.querySelector(".approve").click();document.querySelector(".approve").click()');await wait('!document.querySelector(".approval-card")');assert.equal(answers,1);
+  assert.deepEqual(approvalWire,[{id:'permission',result:{decision:'accept'}}],'read-only displayed command yields one decision-only response');
   await click('.captain-return');await wait('document.querySelector(".workbench-head h2").textContent==="Polish the customer dashboard"');
   await fill('.composer textarea','Keep a separate captain draft');await click('.crew-assignment');
   await wait('document.querySelector(".composer textarea").value==="Keep this follow-up for Sanji"');
@@ -267,7 +517,7 @@ app.whenReady().then(async()=>{
   assert.equal(await js('document.querySelector(".launch-main>textarea").value'),'Build a clearer task dashboard','failed start retains draft');
   await js('Array.from(document.querySelectorAll(".home-task-title")).find(button=>button.textContent.includes("Compare three launch ideas")).click()');await wait('Boolean(document.querySelector(".workbench"))');
   assert.equal(await js('document.querySelector(".workbench").dataset.crewId'),'robin','workbench identifies its assigned crewmate');
-  assert.equal(await js('document.querySelector(".project-chip").textContent.includes("Library")'),true,'character room is named in the chat header');
+  assert.equal(await js('document.querySelector(".project-chip").textContent'),'Launch planning · Original working copy','chat header identifies the authoritative project and checkout');
   assert.equal(await js('getComputedStyle(document.querySelector(".workbench")).getPropertyValue("--room-accent").trim()'),'#80629b','Robin receives her distinct library palette');
   assert.equal(await js('document.querySelector(".room-sound-toggle").getAttribute("aria-pressed")'),'false','room sounds begin opt-in');
   await js(`window.__sunnySfxStarts=0;window.AudioContext=class{constructor(){this.state='suspended';this.currentTime=1;this.destination={};}resume(){this.state='running';return Promise.resolve();}createGain(){return{gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};}createOscillator(){return{frequency:{setValueAtTime(){}},connect(){},start(){window.__sunnySfxStarts++;},stop(){},set onended(value){}};}};true`);
@@ -330,7 +580,7 @@ app.whenReady().then(async()=>{
   await nav('Home');
   await fill('[aria-label="Search tasks"]','');
   win.setSize(1000,740);await delay(150);await screenshot('home-compact.png');assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'));
-  await nav('The Island');await wait('Boolean(document.querySelector(".island-scene"))');await nav('Home');
+  await nav('The Sunny');await wait('Boolean(document.querySelector(".helm-workspace .ship-board"))');await nav('Home');
   // A late launcher response must not steal navigation or erase a newer draft.
   failStart=false;startDelay=650;await select('[aria-label="Task project"]','studio');await fill('[aria-label="Task brief"]','A launch that finishes after navigation');await wait('!document.querySelector(".launch-submit").disabled');await click('.launch-submit');await nav('Projects');await nav('Home');
   assert.equal(await js('document.querySelector(".launch-submit").disabled'),true,'launch remains pending across navigation');
@@ -355,7 +605,7 @@ app.whenReady().then(async()=>{
   assert.ok(await js('document.querySelector(".home-task-title").textContent.includes("Latest streamed task")'),'early streamed task is preserved over initial snapshot');
   win.setSize(1440,1050);
   const roomAssets={luffy:'luffy-captains-den.png',zoro:'zoro-dojo-room.png',nami:'nami-chart-room.png',usopp:'usopp-inventors-workshop.png',sanji:'sanji-galley-room.png',chopper:'chopper-infirmary-room.png',robin:'robin-ship-library.png',franky:'franky-shipwright-room.png',brook:'brook-music-room.png',jinbe:'jinbe-helm-room.png'};failStart=false;
-  for(const [crewId,asset] of Object.entries(roomAssets)){state.settings.reducedMotion=crewId==='chopper';emit();await nav('Missions');await conversationStarters();await newConversation('studio');await select('[aria-label="Assigned crewmate"]',crewId);await wait(`document.querySelector(".workbench").dataset.crewId==="${crewId}"`);const startsBefore=starts;await fill('.composer textarea','Captain constraints.');await click('.room-starters button:first-child');assert.ok(await js('document.querySelector(".composer textarea").value.startsWith("Captain constraints.\\n\\n")'),'starter appends instead of replacing draft');assert.equal(starts,startsBefore,'starter never submits task');await fill('.composer textarea',`Fixture-only ${crewId} room preview`);await wait('!document.querySelector(".composer-foot button").disabled');await click('.composer-foot button');await wait('!document.querySelector(".mission-start")');await wait(`document.querySelector(".workbench").dataset.crewId==="${crewId}"`);await wait('Boolean(document.querySelector(".workspace-room-view>img"))');await wait('document.querySelector(".workspace-room-view>img").complete&&document.querySelector(".workspace-room-view>img").naturalWidth===1536');
+  for(const [crewId,asset] of Object.entries(roomAssets)){state.settings.reducedMotion=crewId==='chopper';emit();await nav('Missions');await conversationStarters();await newConversation('studio');await select('[aria-label="Assigned crewmate"]',crewId);await wait(`document.querySelector(".workbench").dataset.crewId==="${crewId}"`);const startsBefore=starts;await fill('.composer textarea','Captain constraints.');await click('.room-starters button:first-child');assert.ok(await js('document.querySelector(".composer textarea").value.startsWith("Captain constraints.\\n\\n")'),'starter appends instead of replacing draft');assert.equal(starts,startsBefore,'starter never submits task');await fill('.composer textarea',`Fixture-only ${crewId} room preview`);await wait('!document.querySelector(".composer-foot button").disabled');await click('.composer-foot button');await wait('!document.querySelector(".mission-start")');await wait(`document.querySelector(".workbench").dataset.crewId==="${crewId}"`);await js('Array.from(document.querySelectorAll(`[aria-label="Workspace layout"] button`)).find(b=>b.textContent==="Crew room").click()');await wait('Boolean(document.querySelector(".workspace-room-view>img"))');await wait('document.querySelector(".workspace-room-view>img").complete&&document.querySelector(".workspace-room-view>img").naturalWidth===1536');
    assert.ok(await js(`document.querySelector(".workspace-room-view>img").src.endsWith("/assets/${asset}")`),`${crewId} opens its own packaged room art`);assert.ok(await js('Boolean(document.querySelector(".workspace-room-view>img").alt)'),`${crewId} room art has a readable description`);assert.ok(await js('(()=>{const art=document.querySelector(".workspace-room-view>img"),chat=document.querySelector(".chat-pane");if(!art||!chat||!art.complete||art.naturalWidth!==1536)return false;const a=art.getBoundingClientRect(),c=chat.getBoundingClientRect();return a.width>100&&a.height>100&&(a.right<=c.left||a.bottom<=c.top);})()'),`${crewId} room art stays visible outside the chat pane`);assert.ok(await js('Boolean(document.querySelector(".composer textarea")&&Array.from(document.querySelectorAll("button")).some(button=>button.getAttribute("aria-label")==="Back to workspace"))'),`${crewId} keeps direct work controls available`);
    assert.equal(await js('document.querySelector(".crew-station-panel").dataset.roomLayout'),crewId,'dedicated station layout');
    if(crewId==='zoro'){await js('document.querySelector(".station-zoro .station-content").scrollIntoView({block:"center",behavior:"instant"})');await wait('Boolean(document.querySelector(".station-zoro .station-content [data-component=paper-texture] canvas"))');await screenshot('upstream-zoro-paper.png');}
@@ -390,7 +640,7 @@ app.whenReady().then(async()=>{
   await checkReaMappings();
   await require('./crew-usability-smoke.cjs').check({js,wait,fill,select,click,nav,screenshot,win,localFixture});
   await require('./local-crew-smoke.cjs').check({js,wait,fill,select,click,nav,screenshot,win,localFixture});
-  fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,hidden:!win.isVisible(),syntheticTransport:true,liveProviderProof:false}));console.log('SUNNY_WORKFLOW '+JSON.stringify({passed:true,hidden:!win.isVisible(),syntheticTransport:true,liveProviderProof:false,checks:['rea-disabled-settings','rea-draft-survives-poll','rea-configure-connect-disconnect','rea-failure-actionable','rea-mapping-evidence-ui','luffy-primary-navigation','more-keyboard-and-focus','luffy-search-and-project-entry','crew-direct-specialist-profiles','recommended-skills-preserve-instructions','persistent-dismissible-errors','crew-desktop-and-compact-layout','captain-watch-streamed-requests','captain-watch-disconnect-precedence','captain-watch-tool-completion-not-done','captain-watch-phone-layout','captain-watch-request-navigation-no-authority','inbox-show-more','inbox-project-filter','quick-switch-mobile','quick-switch-stable-selection','quick-switch-dirty-guard','searchable-local-inbox','inbox-review-state','quick-switch-enter-target','quick-switch-ime','helm-user-and-system-reduced-motion','helm-sea-pause','streamed-deck-activity','snapshot-race','family-search','specialist-approval','duplicate-approval','draft-per-task','home-draft-navigation','failed-start-draft','duplicate-start','lazy-tools','folder-parent','editor-load','draft-reload','reconcile','inbox','compact-layout','island-navigation','startup-retry','pending-launch-navigation','dirty-project-switch','dirty-global-settings-navigation','workspace-draft-cas-helper','dirty-file-task-start','template-cleared-after-start','character-room-theme','room-audio-toggle','room-audio-settings','robin-obsidian-library-route','note-context-unsent-robin-review','oversized-note-boundary','all-ten-illustrated-crew-rooms','distinct-station-layouts','square-room-badge','all-rooms-200-percent-zoom','station-tabs-preserve-drafts','room-focus-keeps-draft','room-starters-unsent','room-ambience-pause','room-art-expansion','room-streamed-saved-update','recorded-crew-relay-dependencies','crew-relay-input-and-uncertainty','crew-relay-mobile-layout','room-system-reduced-motion-live','reduced-motion-illustrated-room'],screenshots:output}));
+  fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,hidden:!win.isVisible(),syntheticTransport:true,liveProviderProof:false}));console.log('SUNNY_WORKFLOW '+JSON.stringify({passed:true,hidden:!win.isVisible(),syntheticTransport:true,liveProviderProof:false,checks:['rea-disabled-settings','rea-draft-survives-poll','rea-configure-connect-disconnect','rea-failure-actionable','rea-mapping-evidence-ui','luffy-primary-navigation','more-keyboard-and-focus','luffy-search-and-project-entry','crew-direct-specialist-profiles','recommended-skills-preserve-instructions','persistent-dismissible-errors','crew-desktop-and-compact-layout','captain-watch-streamed-requests','captain-watch-disconnect-precedence','captain-watch-tool-completion-not-done','captain-watch-phone-layout','captain-watch-request-navigation-no-authority','inbox-show-more','inbox-project-filter','quick-switch-mobile','quick-switch-stable-selection','quick-switch-dirty-guard','searchable-local-inbox','inbox-review-state','quick-switch-enter-target','quick-switch-ime','helm-user-and-system-reduced-motion','helm-sea-pause','streamed-deck-activity','snapshot-race','family-search','specialist-approval','duplicate-approval','draft-per-task','home-draft-navigation','failed-start-draft','duplicate-start','lazy-tools','folder-parent','editor-load','draft-reload','reconcile','inbox','compact-layout','sunny-deck-navigation','startup-retry','pending-launch-navigation','dirty-project-switch','dirty-global-settings-navigation','workspace-draft-cas-helper','dirty-file-task-start','template-cleared-after-start','character-room-theme','room-audio-toggle','room-audio-settings','robin-obsidian-library-route','note-context-unsent-robin-review','oversized-note-boundary','all-ten-illustrated-crew-rooms','distinct-station-layouts','square-room-badge','all-rooms-200-percent-zoom','station-tabs-preserve-drafts','room-focus-keeps-draft','room-starters-unsent','room-ambience-pause','room-art-expansion','room-streamed-saved-update','recorded-crew-relay-dependencies','crew-relay-input-and-uncertainty','crew-relay-mobile-layout','room-system-reduced-motion-live','reduced-motion-illustrated-room'],screenshots:output}));
  }catch(error){await screenshot('failure.png').catch(()=>{});fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:false,syntheticTransport:true,liveProviderProof:false,error:error.stack,health:{mainPid:process.pid,mainAlive:true,windowDestroyed:win.isDestroyed(),rendererPid:win.isDestroyed()?null:win.webContents.getOSProcessId()}}));console.error(error);process.exitCode=1;}
  finally{if(!win.isDestroyed())win.destroy();app.exit(process.exitCode||0);}
 }).catch(error=>{console.error(error);app.exit(1);});

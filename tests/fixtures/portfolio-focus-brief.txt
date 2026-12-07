@@ -1,0 +1,31 @@
+Review and propose one bounded code fix for the approved Pinball-island portfolio. Use Franky for a concrete patch proposal and Usopp for checks; Zoro should cross-review their actual answers. Keep each contribution concise. The final recommendation must name the actual focus-restoration change, not another planning meeting or redesign.
+
+Supplied facts:
+- The approved style is bright blue water, rounded islands, navy/gold panels and pixel UI. Preserve it.
+- Work only under /atlas; preserve homepage and original content. No merge or deployment. No invented schedule, user feedback or test results. Local council is advice-only; state checks as proposed, not executed.
+- There are TWO entrance controls on the island: a doorway link and an Explore project link. The project view unmounts the island. On return the island remounts with new DOM nodes. The current fallback always focuses Explore project, even when the doorway link opened the project. Desired behavior: return focus to the same logical control that opened it. Browser-back return should behave the same. Retain the existing selected map-level fallback.
+
+Actual relevant source excerpt from src/app/atlas/IslandJourney.tsx, supplied for review (not permission to run it):
+const entrance = useRef<HTMLAnchorElement>(null);
+const returnElement = useRef<HTMLElement | null>(null);
+function navigate(next: View, index = selected) {
+  if (next === 'project') {
+    returnView.current = view;
+    returnScroll.current = window.scrollY;
+    returnElement.current = document.activeElement as HTMLElement;
+  }
+  needsFocus.current = true;
+  history.pushState(null, '', `#${next}/${projects[index].id}`);
+  setSelected(index);
+  setView(next);
+}
+// In the effect after returning from project:
+const level = document.querySelector<HTMLButtonElement>('.atlas-world .project-level[aria-pressed="true"]');
+const target = view === 'map' ? level : entrance.current;
+(returnElement.current?.isConnected ? returnElement.current : target)?.focus({ preventScroll: true });
+window.scrollTo({ top: returnScroll.current, behavior: 'instant' });
+// Island JSX (simplified):
+<a className="atlas-door" href="#project/pinball" onClick={openPinball}>Enter arcade</a>
+<a ref={entrance} href="#project/pinball" onClick={openPinball}>Explore project</a>
+
+Deliver a small TypeScript/React patch proposal using a stable logical trigger identity or refs, explain why retaining the old node alone cannot work, and propose separate doorway, Explore project, browser Back, and map-level return checks. Avoid uncontrolled focus effects or timers. No visual changes, new dependencies, invented defects or broad rewrites. Supply exact quotes for facts in the final synthesis. You have not opened the page or run tests.

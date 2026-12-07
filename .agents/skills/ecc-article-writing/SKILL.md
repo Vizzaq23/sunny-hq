@@ -11,4 +11,4 @@ Identify the audience, purpose, medium, and any supplied voice examples. Outline
 
 Revise for pacing, clear structure, and repetition. Check factual claims against provided or retrieved sources and label what remains uncertain. Deliver the finished draft in the requested format; ask for missing voice guidance only when it materially changes the result.
 
-Source and adaptation: see `docs/skill-provenance.md` in Sunny HQ.
+Source and adaptation: see `docs/engineering/skill-provenance.md` in Sunny HQ.

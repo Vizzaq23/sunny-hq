@@ -32,6 +32,15 @@
       "license": "MIT",
       "upstreamSha256": "8364ab717110bce154b9d452119d4f87a23a91160516cc0986865b709e407d2c",
       "adaptedSha256": "c4a9f18cf728f4296a32f2813d3a2d4c33d369ae41ee5ff8eae263e206621d9a"
+    },
+    {
+      "name": "aceternity-bento-grid",
+      "url": "https://ui.aceternity.com/registry/bento-grid.json",
+      "path": "src/components/ui/bento-grid.tsx",
+      "license": "Aceternity License",
+      "retrieved": "2026-11-25",
+      "localSha256": "a3cdb12c2f3183385859da768cd5a66a4024dd017230fb278b8f2d2acf85c730",
+      "verification": "Matches registry component after line-ending normalization; reused from existing bento worktree without component edits."
     }
   ],
   "packages": [

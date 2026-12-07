@@ -1,6 +1,6 @@
 import type {Crew} from '../shared';
 
-// Story-world reference data, never a work metric. Sources: docs/wanted-poster-references.md.
+// Story-world reference data, never a work metric. Sources: docs/engineering/wanted-poster-references.md.
 const bounties:Record<string,number>={luffy:3000000000,zoro:1111000000,nami:366000000,usopp:500000000,sanji:1032000000,chopper:1000,robin:930000000,franky:394000000,brook:383000000,jinbe:1100000000,law:3000000000,ace:550000000};
 const names:Record<string,string>={luffy:'Monkey D. Luffy',zoro:'Roronoa Zoro',usopp:'God Usopp',sanji:'Vinsmoke Sanji',chopper:'Tony Tony Chopper',robin:'Nico Robin',law:'Trafalgar Law',ace:'Portgas D. Ace',vivi:'Nefertari Vivi'};
 export function posterName(crew:Crew){return names[crew.id]??crew.name;}

@@ -38,3 +38,49 @@ test('goal review replaces stale active task row and clearly marks offline saved
  s.tasks=[];s.codex.status='connecting';items=captainWatch(s);assert.equal(items[0].label,'Saved result — offline');assert.match(items[0].detail,/not connected/);
  s.missions[0].runId='r';s.runs=[{id:'r',phase:'unknown'}];assert.equal(captainWatch(s)[0].lane,'attention');assert.equal(captainWatch(s)[0].label,'Inspect saved goal');
 });
+
+test('crew pipelines appear across projects without depending on Codex connectivity',()=>{
+ const pipeline=(id,projectId,stage)=>({id,projectId,stage,objective:id,events:[{time:30}],revision:2,executions:[]});
+ const s=snapshot({tasks:[],codex:{status:'disconnected'},localCrew:{pipelines:[pipeline('local','p','preparing-implementation'),pipeline('hybrid','other','awaiting-apply'),pipeline('review','p','awaiting-acceptance')]}});
+ const items=captainWatch(s);
+ assert.equal(items.find(x=>x.pipelineId==='local').lane,'active');
+ assert.equal(items.find(x=>x.pipelineId==='hybrid').lane,'attention');
+ assert.equal(items.find(x=>x.pipelineId==='hybrid').projectId,'other');
+ assert.equal(items.find(x=>x.pipelineId==='review').lane,'review');
+ assert.equal(items.find(x=>x.pipelineId==='review').taskId,undefined);
+ assert.equal(items.find(x=>x.pipelineId==='review').updatedAt,30);
+});
+
+test('crew acceptance and recovery states cannot manufacture completed work',()=>{
+ for(const stage of ['awaiting-apply','awaiting-check','needs-repair','needs-user','failed','interrupted','unknown','unrecognized','accepted']){
+  const p={id:'p1',projectId:'p',stage,objective:'Build',events:[],revision:1,executions:[]};
+  const s=snapshot({tasks:[],localCrew:{pipelines:[p]}});
+  assert.equal(captainWatch(s)[0].lane,'attention',stage);
+  if(stage==='accepted'){p.acceptance={actor:'captain',time:1,revision:1};assert.deepEqual(captainWatch(s),[]);}
+ }
+});
+
+test('storage recovery overrides active and review pipelines without modifying the snapshot',()=>{
+ for(const stage of ['planning','awaiting-acceptance']){
+  const s=snapshot({tasks:[],persistence:{state:'uncertain'},localCrew:{pipelines:[{id:'p1',projectId:'p',stage,objective:'Build',events:[],revision:1,executions:[]}]}}),before=structuredClone(s);
+  const item=captainWatch(s)[0];assert.equal(item.lane,'attention');assert.equal(item.action,'Inspect recovery');assert.equal(item.updatedAt,0);assert.deepEqual(s,before);
+ }
+});
+
+test('two runs in the same project retain distinct navigation identities',()=>{
+ const records=['old','new'].map(id=>({id,projectId:'p',stage:'needs-user',objective:'Same goal',events:[],revision:1,executions:[]}));
+ assert.deepEqual(captainWatch(snapshot({tasks:[],localCrew:{pipelines:records}})).map(x=>x.pipelineId).sort(),['new','old']);
+});
+
+test('local council activity names the live role, survives Codex disconnect, and leaves the queue when settled',()=>{
+ const council={id:'advice',projectId:'p',objective:'Review a brief',status:'working',contributions:[{crewId:'robin',status:'working'}],updatedAt:55};
+ const state=snapshot({tasks:[],codex:{status:'disconnected'},localCrew:{councils:[council]}});
+ const item=()=>captainWatch(state).find(i=>i.councilId==='advice');
+ assert.equal(item().crewId,'robin');
+ assert.equal(item().lane,'active');
+ council.contributions.push({crewId:'franky',status:'working'});
+ assert.equal(item().crewId,undefined);
+ council.status='reviewing';assert.equal(item().crewId,'zoro');
+ council.status='ready';assert.equal(item(),undefined);
+ council.report={status:'working'};assert.equal(item().crewId,'morgans');
+});

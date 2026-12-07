@@ -11,7 +11,6 @@ const nav=[
   {id:'crew',label:'Crew',icon:Users},
   {id:'projects',label:'Projects',icon:Box},
   {id:'ship',label:'The Sunny',icon:LayoutDashboard},
-  {id:'island',label:'The Island',icon:Compass},
 ] as const;
 const secondaryNav=[
   {id:'missions',label:'Missions',icon:Compass},
@@ -44,10 +43,10 @@ export function Sidebar({view,onView,projects,tasks,activeProjectId,onProject,op
     else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
   }
   return <aside id="sunny-navigation" ref={sidebarRef} onKeyDown={handleNavigationKey} className={`sidebar ${open?'is-open':''}`}>
-    <div className="brand"><span className="brand-mark"><ShipWheel size={22}/></span><span><strong>Sunny HQ</strong><small>Your pirate headquarters</small></span><button className="mobile-close" onClick={onToggle} aria-label="Close menu"><X/></button></div>
+    <div className="brand"><span className="brand-mark"><ShipWheel size={22}/></span><span><strong>Sunny HQ</strong></span><button className="mobile-close" onClick={onToggle} aria-label="Close menu"><X/></button></div>
     {search}
     <nav className="main-nav" aria-label="Main navigation">
-      <p className="nav-label">Captain’s command</p>
+
       {nav.map(item=><button key={item.id} className={view===item.id?'active':''} aria-current={view===item.id?'page':undefined} onClick={()=>onView(item.id)}><item.icon size={18} aria-hidden="true"/><span>{item.label}</span></button>)}
       <div className="nav-more" ref={moreRef} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setMore(false);}} onKeyDown={event=>{if(event.key==='Escape'&&more){event.preventDefault();event.stopPropagation();setMore(false);moreButton.current?.focus();}}}>
        <button ref={moreButton} className={secondaryNav.some(item=>item.id===view)?'active':''} aria-expanded={more} aria-controls="secondary-navigation" onClick={()=>setMore(value=>!value)}><ChevronDown size={18} aria-hidden="true"/><span>More</span>{attention?<em aria-label={`${attention} tasks need attention`}>{attention}</em>:null}</button>
@@ -66,8 +65,8 @@ export function Sidebar({view,onView,projects,tasks,activeProjectId,onProject,op
   </aside>;
 }
 
-export function Topbar({title,subtitle,desktop,codexStatus,onMenu,actions,menuOpen=false}:{title:string;subtitle?:string;desktop:boolean;codexStatus:string;onMenu:()=>void;actions?:ReactNode;menuOpen?:boolean}){
-  return <header className="topbar"><button className="menu-button" onClick={onMenu} aria-label="Open menu" aria-expanded={menuOpen} aria-controls="sunny-navigation"><Menu/></button><div className="topbar-title"><span className="topbar-kicker">{subtitle}</span><h1>{title}</h1></div><div className="topbar-actions">{actions}<span className={`status-pill ${desktop&&codexStatus==='connected'?'online':'offline'}`}><span/>{desktop?(codexStatus==='connected'?'Codex connected':codexStatus):'Browser preview'}</span></div></header>;
+export function Topbar({title,desktop,codexStatus,onMenu,actions,menuOpen=false}:{title:string;subtitle?:string;desktop:boolean;codexStatus:string;onMenu:()=>void;actions?:ReactNode;menuOpen?:boolean}){
+  return <header className="topbar"><button className="menu-button" onClick={onMenu} aria-label="Open menu" aria-expanded={menuOpen} aria-controls="sunny-navigation"><Menu/></button><div className="topbar-title"><h1>{title}</h1></div><div className="topbar-actions">{actions}<span className={`status-pill ${desktop&&codexStatus==='connected'?'online':'offline'}`}><span/>{desktop?(codexStatus==='connected'?'Codex connected':codexStatus):'Browser preview'}</span></div></header>;
 }
 
 export function EmptyState({icon='anchor',title,body,action}:{icon?:'anchor'|'compass'|'book';title:string;body:string;action?:ReactNode}){

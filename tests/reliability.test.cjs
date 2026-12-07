@@ -3,7 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');const os=require('node:os');const path=require('node:path');
 const {PassThrough}=require('node:stream');const {EventEmitter}=require('node:events');
-const diagnostics=require('../desktop/diagnostics.cjs');const {Hub}=require('../desktop/hub.cjs');const {CodexClient}=require('../desktop/codex.cjs');
+const diagnostics=require('../desktop/diagnostics.cjs');const {Hub}=require('../desktop/hub.cjs');const {CodexClient}=require('../desktop/provider-client.cjs');
 function fixture(t){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sunny-reliability-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return dir;}
 function hubFixture(t,store){const hub=new Hub({home:process.cwd(),store:receiptStore(store),catalog:{discoverProjects:()=>[{id:'p',path:process.cwd()}],discoverTools:()=>[],discoverAutomations:()=>[]}});t.after(()=>hub.close());return hub;}
 function peer(){const p=new EventEmitter();p.stdin=new PassThrough();p.stdout=new PassThrough();p.stderr=new PassThrough();p.kill=()=>{};return p;}

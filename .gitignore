@@ -13,6 +13,7 @@ tmp/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+__pycache__/
 desktop/native/*.node
 desktop/native/*.exe
 

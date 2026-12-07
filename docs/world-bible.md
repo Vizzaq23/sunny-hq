@@ -1,5 +1,12 @@
 # Sunny world bible
 
+The Thousand Sunny is the explorable workspace. Open the deck from Home, then use the crew directory, project quarters, or scheduled jobs below it. Older island references describe previous releases. Existing job stations and receipts retain their saved identifiers.
+
+
+## Ship's diagnostics — 2026-11-07
+
+Captain's log includes a scoped, read-only diagnostic timeline. It projects existing mission/check/result records and bounded text-free task observations. Permission submission, provider execution and captain acceptance stay distinct; uncertain work never gains a completion cue. Titles and private bodies are omitted, source references are hashed, and private conversation/mission navigation remains explicit. No new art, animation, execution authority or service. See [M2's design, retention and validation evidence](history/diagnostic-timeline-m2.md).
+
 ## Studio dashboard — 2026-11-06
 
 Home places the captain's brief beside the existing authoritative watch on wide
@@ -9,7 +16,7 @@ or specialty; optional residents remain in their existing disclosure. Static
 portraits identify people; world sprites still visualize recorded work. The
 short page entrance and button feedback stop under either reduced-motion
 preference. No provider, approval, acceptance or persistence behavior changes.
-See [studio evidence and limits](sunny-studio-design.md).
+See [studio evidence and limits](engineering/sunny-studio-design.md).
 
 The captain leads a living digital crew from Sunny HQ. Projects are destinations, meaningful objectives are missions, and durable evidence belongs in the logbook. The One Piece-inspired premise is permanent; real work and clear controls determine what happens underneath it.
 
@@ -68,7 +75,7 @@ Project-room transponder receipts (2026-09-21): saved mission signals expose New
 
 Written mission outputs (2026-09-21): the mission board can attach project-local .md/.txt deliverables and preview their recorded content as plain text. File identity is verified, while creative quality and art/world compliance remain captain review criteria. Changing a recorded file requires reattachment and review before mission acceptance. This local written-output path does not imply image, audio or video generation is connected.
 
-Deployment observations (2026-09-21): mission review and project health now show explicitly inspected GitHub deployment records for a commit, with environment, observed status and time. Empty records and earlier source stay visible. This supersedes the earlier blanket unavailable placeholder; uninspected projects still have no deployment evidence. A successful historical record is not a live health check, deployed uncommitted work or captain authorization to deploy. See [deployment inspection](deployment-inspection.md) for boundaries and verification limits.
+Deployment observations (2026-09-21): mission review and project health now show explicitly inspected GitHub deployment records for a commit, with environment, observed status and time. Empty records and earlier source stay visible. This supersedes the earlier blanket unavailable placeholder; uninspected projects still have no deployment evidence. A successful historical record is not a live health check, deployed uncommitted work or captain authorization to deploy. See [deployment inspection](guides/deployment-inspection.md) for boundaries and verification limits.
 
 
 ## Illustrated quarters admission (2026-09-21)
@@ -166,17 +173,45 @@ The captain and watch stations include a crew relay when their selected task bel
 
 ## Captain's shipboard panel pass — 2026-11-06
 
-The current Luffy-first home, captain's watch, crew roster, ten rooms and captain log gain shared ink framing, blue/cream surfaces and locally bundled display/UI type. The Den Den Mushi approval label uses a phone icon, readable evidence and larger approve/decline controls; response semantics do not change. Existing task/mission/attempt projections remain authoritative. No new route percentage, celebration, simulated work, world actor or backend action is introduced. The installed open-water package is separate and unchanged. See [isolated source-build evidence and limitations](shipboard-design-2026-11-06.md).
+The current Luffy-first home, captain's watch, crew roster, ten rooms and captain log gain shared ink framing, blue/cream surfaces and locally bundled display/UI type. The Den Den Mushi approval label uses a phone icon, readable evidence and larger approve/decline controls; response semantics do not change. Existing task/mission/attempt projections remain authoritative. No new route percentage, celebration, simulated work, world actor or backend action is introduced. The installed open-water package is separate and unchanged. See [isolated source-build evidence and limitations](history/shipboard-design-2026-11-06.md).
+
+## World sizing below the voyage bar — 2026-11-09
+
+The island viewport now uses the actual journey-surface height and remains pannable. Quarters and Franky’s workshop preserve full 3:2 artwork while fitting beneath persistent navigation; enlarged quarters text retains enough canvas width and scrolls instead of crushing labels. Existing sprites, foot anchors, world state and motion controls are unchanged. See [qualification and retained failures](history/crew-voyage-qualification-2026-11-09.md).
+
+### Crew conversation and ship fit — 2026-11-09
+Recorded handoffs can be stepped through as portrait-and-speech-bubble exchanges.
+Bubbles quote retained predecessor results and recipient briefs with source
+labels; they are not invented dialogue or proof of live communication. Details
+retain source and check receipts. Helm's deck and crew layers share one fitted
+3:2 rectangle so characters stay aligned to the ship artwork. See
+[sunny-studio-design.md](engineering/sunny-studio-design.md) for the implementation decision.
 
 
 ## Crew coordination map — 2026-11-07
 
-The [crew map decision](crew-map-2026-11-07.md) records Luffy’s separate captain area, equal core specialists, native profile evidence, ship log and Captain’s Orders navigation. Explicit Luffy child tasks and saved council contributions drive brief delegation/reply pulses. Persistent lines indicate hierarchy only. Returned replies are not acceptance; council last-updated times are labelled rather than invented as per-event timestamps.
+The [crew map decision](history/crew-map-2026-11-07.md) records Luffy’s separate captain area, equal core specialists, native profile evidence, ship log and Captain’s Orders navigation. Explicit Luffy child tasks and saved council contributions drive brief delegation/reply pulses. Persistent lines indicate hierarchy only. Returned replies are not acceptance; council last-updated times are labelled rather than invented as per-event timestamps.
 
 ### Crew work surfaces — 2026-11-07 research pass
 
-The captain hierarchy retains equal specialist posters and real-state labels. Poster profiles open on saved work; log entries open their actual conversation or mission attempt. The parchment grain is static and the larger CSS sea window is decorative, independently visibility-paused. See [crew map decision](crew-map-2026-11-07.md) and [component research](crew-components-research-2026-11-07.md). No sprite/room geometry changed.
+The captain hierarchy retains equal specialist posters and real-state labels. Poster profiles open on saved work; log entries open their actual conversation or mission attempt. The parchment grain is static and the larger CSS sea window is decorative, independently visibility-paused. See [crew map decision](history/crew-map-2026-11-07.md) and [component research](history/crew-components-research-2026-11-07.md). No sprite/room geometry changed.
 
 ### Actual upstream materials and interactions — 2026-11-07
 
-The [upstream integration](crew-components-upstream.md) supersedes the custom research-pass effects: Magic UI beams project genuine delegation, Motion Primitives profiles retain Sunny native modal behavior, Aceternity Timeline renders saved evidence, and shadcn Command owns command navigation. Actual PaperTexture replaces the static grain on posters/logs/briefs/Zoro ledger; actual Paper Water replaces the CSS sea, with a local still image on GPU loss and reduced-motion/visibility controls. No work state, authority, room geometry or sprite atlas changes.
+The [upstream integration](engineering/crew-components-upstream.md) supersedes the custom research-pass effects: Magic UI beams project genuine delegation, Motion Primitives profiles retain Sunny native modal behavior, Aceternity Timeline renders saved evidence, and shadcn Command owns command navigation. Actual PaperTexture replaces the static grain on posters/logs/briefs/Zoro ledger; actual Paper Water replaces the CSS sea, with a local still image on GPU loss and reduced-motion/visibility controls. No work state, authority, room geometry or sprite atlas changes.
+
+## Harbor entry — 2026-11-09
+
+Home now presents Sunny beside the selected project's island. The island opens that registered project's quarters and returns to the harbor with focus restored. Crew open wanted profiles; the station list retains direct work access. The captain desk opens on demand and a direct attention control reaches real pending work. Existing chart districts and the command deck remain accessible.
+
+The handoff panel projects retained M5 records in a separate explicitly recorded replay. Excerpts retain their source below the scene; no reply, acceptance, travel progress or provider action is invented. See [implementation and verification](engineering/sunny-studio-design.md#harbor-opening-workspace--2026-11-09).
+
+## Crew work watch — 2026-11-17
+
+Home keeps Captain's Watch outside the captain desk disclosure, beneath the existing harbor. Codex tasks, mission reviews and local/hybrid build pipelines share searchable project/status filters. Selecting a pipeline opens its recorded changes, checks, crew contributions and existing approval controls in a dedicated inspector. Keyboard focus enters that inspector and returns to the selected row; missing or historical runs remain explicitly unavailable/read-only. The ship artwork, sprite geometry and animation contracts are unchanged. See [evidence and limits](evidence/agent-desktop-2026-11-17.md).
+
+## Dashboard reference refinement — 2026-11-29
+
+Home separates the harbor, portrait-led Captain's Watch and existing Aceternity shortcuts with warmer layered surfaces, larger work titles and rounded room selection. Watch cards derive their owner and text status from the same authoritative projection; a portrait is not evidence of a running provider. Desktop cards stack on narrow screens. Existing routes, focus return, approvals, motion preferences, ship/room geometry and sprite atlases remain unchanged. [Reference and evidence](evidence/dashboard-reference-2026-11-29.md).
+
+Palette correction requested by the user: the dashboard chrome now uses white, cool grey and slate with a restrained blue accent. This supersedes the warm surface choice above. Character and world art keep their original colors. Watch filters use a grouped grey track inspired by the saved Paulcodes tabs; card hover/focus emphasizes the border without adding motion.

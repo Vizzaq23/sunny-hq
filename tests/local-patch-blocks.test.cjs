@@ -1,0 +1,6 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {normalizeBlocks}=require('../desktop/local-patch-blocks.cjs');
+const files=[{path:'app.cjs',text:'const a=1; const b=2;'}];
+test('multiple original-source replacements become one reviewable edit without order dependence',()=>{const changes=[{path:'app.cjs',before:'a=1',after:'a=3'},{path:'app.cjs',before:'b=2',after:'b=4'}];assert.deepEqual(normalizeBlocks(changes,files),[{path:'app.cjs',before:files[0].text,after:'const a=3; const b=4;'}]);assert.deepEqual(normalizeBlocks(changes.reverse(),files),normalizeBlocks(changes,files));});
+test('overlap, fabricated anchors, no-ops and foreign paths cannot become writes',()=>{for(const edits of [[{path:'app.cjs',before:'a=1',after:'a=3'},{path:'app.cjs',before:'const a=1;',after:'let a=4;'}],[{path:'app.cjs',before:'missing',after:'x'}],[{path:'app.cjs',before:'a=1',after:'a=1'}],[{path:'../secret',before:'a=1',after:'x'}]])assert.throws(()=>normalizeBlocks(edits,files),/Proposal/);});
+test('a block cannot target content created by another block',()=>assert.throws(()=>normalizeBlocks([{path:'app.cjs',before:'a=1',after:'a=3'},{path:'app.cjs',before:'a=3',after:'a=4'}],files),/unique/));

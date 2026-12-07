@@ -1,4 +1,4 @@
-// Magic UI Animated Beam, MIT. Source and modifications: docs/crew-components-upstream.md
+// Magic UI Animated Beam, MIT. Source and modifications: docs/engineering/crew-components-upstream.md
 "use client"
 
 import { useEffect, useId, useState, type RefObject } from "react"

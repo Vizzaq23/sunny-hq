@@ -5,7 +5,7 @@ async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}
  const profileButton=async label=>js(`(()=>{const button=Array.from(document.querySelectorAll('.local-crew-panel button')).find(item=>item.textContent===${JSON.stringify(label)});if(!button||button.disabled)throw Error('Unavailable profile action');for(let parent=button.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;button.focus();button.click();})()`);
  await nav('Home');
  await js('document.querySelectorAll(".toast button").forEach(button=>button.click())');
- assert.deepEqual(await js('Array.from(document.querySelectorAll(".main-nav>button span")).map(node=>node.textContent)'),['Luffy','Crew','Projects','The Sunny','The Island']);
+ assert.deepEqual(await js('Array.from(document.querySelectorAll(".main-nav>button span")).map(node=>node.textContent)'),['Luffy','Crew','Projects','The Sunny']);
  await click('.nav-more>button');await wait('document.querySelector(".nav-more>button").getAttribute("aria-expanded")==="true"');
  await key('Tab');await wait('document.activeElement===document.querySelector(".nav-more-links>button")');
  await key('Escape');await wait('document.querySelector(".nav-more-links").hidden');assert.equal(await js('document.activeElement===document.querySelector(".nav-more>button")'),true);
@@ -59,7 +59,9 @@ async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}
  await wait('Boolean(document.querySelector(".local-crew-panel"))');
  await screenshot('crew-profile-purpose.png');
  assert.ok(await js(`Boolean(document.querySelector('[aria-label="Ask Brook"]'))`),'profile opens directly to its specialist conversation');
- assert.match(await js('document.querySelector(".local-specialty-output").textContent'),/wording/);
+ await js('document.querySelector(".local-role-details summary").click()');
+ await wait('Boolean(document.querySelector(".local-role-details[open]"))');
+ assert.match(await js('document.querySelector(".local-role-details[open] p").textContent'),/wording/);
  await profileButton('Refresh local models');await wait(`document.querySelector('[aria-label="Local model"]').options.length===2`);
  await select('[aria-label="Local model"]','fixture:local');await fill('[aria-label="Personal instructions"]','Keep my own voice and concise preferences.');
  await profileButton('Use Brook’s recommended skills');assert.equal(await js(`document.querySelector('[aria-label="Personal instructions"]').value`),'Keep my own voice and concise preferences.');

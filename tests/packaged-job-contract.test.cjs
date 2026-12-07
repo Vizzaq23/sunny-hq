@@ -33,5 +33,12 @@ public static class FixtureJobContracts {
  }
 }`;
  const script=`$ErrorActionPreference='Stop'\nAdd-Type -TypeDefinition ((Get-Content -LiteralPath '${source.replaceAll("'","''")}' -Raw) + [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${Buffer.from(fake).toString('base64')}')))\n[FixtureJobContracts]::Verify()\n'PURE_JOB_CONTRACTS_PASSED_NO_NATIVE_ADAPTER'`;
- const result=cp.spawnSync(pwsh,['-NoLogo','-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(script,'utf16le').toString('base64')],{windowsHide:true,encoding:'utf8',timeout:20000});assert.equal(result.status,0,result.stderr||result.error?.message);assert.match(result.stdout,/PURE_JOB_CONTRACTS_PASSED_NO_NATIVE_ADAPTER/);
+ // The outer limit includes PowerShell startup and a cold C# compilation on CI.
+ // The individual launcher deadlines are exercised inside FixtureJobContracts.
+ const result=cp.spawnSync(pwsh,['-NoLogo','-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(script,'utf16le').toString('base64')],{
+  windowsHide:true,encoding:'utf8',timeout:90000
+ });
+ assert.ifError(result.error);
+ assert.equal(result.status,0,result.stderr);
+ assert.match(result.stdout,/PURE_JOB_CONTRACTS_PASSED_NO_NATIVE_ADAPTER/);
 });

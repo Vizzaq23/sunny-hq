@@ -23,3 +23,20 @@ release-history-reviewed/
 
 # Generated local Sunny installers and unpacked packages
 release-helm-*/
+
+# Local packaging, browser verification and diagnostics
+/release-*/
+/coverage/
+/playwright-report/
+/test-results/
+.playwright-mcp/
+*.tsbuildinfo
+*.dmp
+*.bak
+*.tmp
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
+Thumbs.db
+Desktop.ini

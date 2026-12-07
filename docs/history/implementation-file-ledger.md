@@ -50,9 +50,9 @@
 | Created | `docs/openclaw-evaluation.md` | Document openclaw evaluation, including decisions, evidence and limits. |
 | Created | `docs/references/README.md` | Document README, including decisions, evidence and limits. |
 | Created | `docs/references/mission-emblem-2026-09-21-provenance.md` | Document mission emblem 2026 09 21 provenance, including decisions, evidence and limits. |
-| Created | `docs/references/mission-emblem-2026-09-21.png` | Original generated review asset; source/prompt/hash recorded alongside it. |
+| Created | `docs/references/mission-emblem-2026-09-21.png` | Original generated review asset, now shared with [the runtime](../../public/assets/project-quarters.png). The provenance note retains the source, prompt and hash. |
 | Created | `docs/references/project-quarters-concept-2026-09-21.md` | Document project quarters concept 2026 09 21, including decisions, evidence and limits. |
-| Created | `docs/references/project-quarters-concept-2026-09-21.png` | Original generated review asset; source/prompt/hash recorded alongside it. |
+| Created | `docs/references/project-quarters-concept-2026-09-21.png` | Original generated review asset, now shared with [the runtime](../../public/assets/project-quarters.png). The provenance note retains the source, prompt and hash. |
 | Created | `docs/guides/visual-deliverables.md` | Document visual deliverables, including decisions, evidence and limits. |
 | Created | `docs/world-bible.md` | Document world bible, including decisions, evidence and limits. |
 | Modified | `package-lock.json` | Lock patched Electron runtime and its replacement archive dependency. |

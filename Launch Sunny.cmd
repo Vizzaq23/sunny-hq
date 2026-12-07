@@ -1,13 +1,16 @@
 @echo off
+setlocal
 set "ELECTRON_RUN_AS_NODE="
 set "SUNNY_DEV_URL="
-set "SUNNY_DATA_DIR=%LOCALAPPDATA%\Sunny HQ"
-set "SUNNY_RELEASE=%~dp0.sunny-dev\validated-release-integration-2026-09-22\win-unpacked\Sunny HQ.exe"
-if not exist "%SUNNY_RELEASE%" set "SUNNY_RELEASE=%~dp0release-workflow-0.11.0\win-unpacked\Sunny HQ.exe"
-if not exist "%SUNNY_RELEASE%" set "SUNNY_RELEASE=%~dp0release\win-unpacked\Sunny HQ.exe"
-if exist "%SUNNY_RELEASE%" (
-  start "Sunny HQ" "%SUNNY_RELEASE%"
-) else (
-  echo The verified Sunny package is missing. Existing releases and user data are preserved.
-  pause
+set "SUNNY_DATA_DIR="
+set "SUNNY_SHORTCUT=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Sunny HQ.lnk"
+if exist "%SUNNY_SHORTCUT%" (
+  start "" "%SUNNY_SHORTCUT%"
+  exit /b
 )
+if exist "%~dp0release\win-unpacked\Sunny HQ.exe" (
+  start "" "%~dp0release\win-unpacked\Sunny HQ.exe"
+  exit /b
+)
+echo Install Sunny HQ or run npm run build and npm run desktop from this folder.
+exit /b 1

@@ -6,7 +6,7 @@ import type {Approval,Project,TaskSummary,Mission} from '../shared';
 import type {ViewId} from './Chrome';
 import {ALL_CREW} from '../data';
 import {quickSwitchWindow,searchLocalTasks} from '../workNavigation';
-const destinations:{id:ViewId;title:string;aliases?:string}[]=[{id:'home',title:'Luffy · Talk to your captain',aliases:'home crew conversation local planning'},{id:'inbox',title:'Mission inbox'},{id:'ship',title:'The Sunny'},{id:'island',title:'The Island'},{id:'crew',title:'Crew'},{id:'projects',title:'Projects'},{id:'missions',title:'Missions'},{id:'news',title:'Morgans’ blimp'},{id:'library',title:'Library'},{id:'tools',title:'Tools'},{id:'settings',title:'Settings'}];
+const destinations:{id:ViewId;title:string;aliases?:string}[]=[{id:'home',title:'Luffy · Talk to your captain',aliases:'home crew conversation local planning'},{id:'inbox',title:'Mission inbox'},{id:'ship',title:'The Sunny'},{id:'crew',title:'Crew'},{id:'projects',title:'Projects'},{id:'missions',title:'Missions'},{id:'news',title:'Morgans’ blimp'},{id:'library',title:'Library'},{id:'tools',title:'Tools'},{id:'settings',title:'Settings'}];
 export function QuickSwitcher({missions=[],onMission,tasks,projects,onTask,onProject,onView,onOpening,onCrew,approvals=[]}:{missions?:Mission[];onMission?:(id:string)=>void;onCrew?:(id:string)=>void;approvals?:Approval[];tasks:TaskSummary[];projects:Project[];onTask:(id:string)=>void;onProject:(id:string)=>void;onView:(id:ViewId)=>void;onOpening:()=>void}){
  const dialog=useRef<HTMLDialogElement>(null),input=useRef<HTMLInputElement>(null),trigger=useRef<HTMLButtonElement>(null),previousFocus=useRef<HTMLElement|null>(null);
  const [query,setQuery]=useState(''),[selected,setSelected]=useState('');

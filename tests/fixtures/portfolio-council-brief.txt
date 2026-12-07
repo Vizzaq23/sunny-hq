@@ -1,0 +1,10 @@
+Plan the next bounded implementation step for Quintin Vizza's approved playable portfolio direction. Use a small actual local planning/design team, then cross-review and synthesize their real contributions. Keep every contribution under 250 words and the final synthesis under 350 words.
+
+Supplied facts (these descriptions are supplied evidence, not your own inspection):
+- The user rejected a cream-colored builder's-studio redesign because it looked nothing like the original website.
+- The user approved a Pinball arcade island concept derived from the original project map: bright blue water, rounded green islands with sandy edges, gold level markers, navy/gold panels, pixel UI and Mario/One Piece details.
+- The current isolated /atlas prototype has a static illustrated arcade entrance, real Pinball photo/video/details, return focus/scroll, and the existing nine-project map with Chopper. Character movement into the arcade and a walkable interior are not implemented.
+- Original projects: Pinball, TCG Shelf, Sunny HQ, Adaptive Combat Trainer, TCG Coach, Trading Agent, AI Game Balancer, Custom Arcade Cabinet, Project Lavender. Adaptive Combat Trainer is a Unity software project.
+- Existing homepage and all original content must remain preserved. Work only under /atlas. No merge or production deployment.
+
+Deliver ONE concrete next slice: retain this approved visual identity while improving the Pinball entrance/return journey. Include desktop composition, phone treatment, keyboard/reduced-motion behavior, assets still needed, implementation boundaries, and acceptance checks. Preserve immediate access to project evidence. Do not propose a new brand or three alternative styles. No invented schedule, duration, measurements, user feedback, existing site defects or test results. State clearly that you have not opened the website, inspected files or executed checks. Separate quoted supplied facts, proposed changes and unknowns. This local council is planning-only; do not claim to edit files or simulate specialist work. No cloud fallback.

@@ -50,7 +50,8 @@ test('main routes ordered-control exactly once before ordinary bootstrap imports
   if(id.startsWith('node:'))return require(id);
   throw Error('Unexpected ordinary bootstrap import: '+id);
  };
- new Script(source).runInNewContext({require:boundedRequire,process:{argv:['exe','--packaged-fixture=C:\\private.json'],env:{}},console});await Promise.resolve();assert.deepEqual(calls,['validate','admit','control']);
+ const fixtureEnv={SUNNY_ANTHROPIC_API_KEY:'fixture-only-secret'};
+ new Script(source).runInNewContext({require:boundedRequire,process:{argv:['exe','--packaged-fixture=C:\\private.json'],env:fixtureEnv},console});await Promise.resolve();assert.deepEqual(calls,['validate','admit','control']);assert.equal(fixtureEnv.SUNNY_ANTHROPIC_API_KEY,undefined,'fixture dispatch cannot forward the desktop credential');
 });
 test('synthetic request responses and inert scheduler are installed before Hub constructor',async()=>{
  const source=fs.readFileSync(path.join(__dirname,'../scripts/ordered-control-check.cjs'),'utf8'),a=source.indexOf('  const dependencies='),b=source.indexOf('  await hub.initializeRecovery()',a);

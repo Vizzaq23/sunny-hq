@@ -1,0 +1,415 @@
+{
+  "schemaVersion": 1,
+  "status": "candidate",
+  "sourceCommit": "c083f014f33ae07601bfeba5f9e6305b7effe0ce",
+  "sourceFingerprint": "3857bce1796923fba3764dda1bba5a941b45edc690b7104fd6d456fffd334975",
+  "packageSha256": "187390881c80639401a7fd334bab61e2066357b36bf723addcbc16b8a1dc1387",
+  "executableSha256": "beae43d58ebd3386d2d2fae9f3dd188bb235aa8f3112ec2ac29c1544b56edcb5",
+  "packageHashSubject": "resources/app.asar of the Windows x64 unpacked application",
+  "profileVersion": 3,
+  "includedChanges": [
+    "Atomic archive for local executions and pipelines",
+    "Project continuity and read-only history",
+    "Expanded Sunny deck, ship directory and project quarters",
+    "Retained crew cards, water and computer controls",
+    "Reuse immutable history during durable approvals"
+  ],
+  "excludedChanges": [
+    "Primary checkout changes and separate model experiments"
+  ],
+  "checks": [
+    {
+      "name": "startup",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 6472,
+      "receipt": ".sunny-dev/f-final/startup/evidence/supervisor-result.json",
+      "receiptSha256": "2c22ddbe94dc808603def067276abfcdcd260a48291c0f3c5243f87d05fce05e"
+    },
+    {
+      "name": "journey-cue",
+      "status": "timeout",
+      "accepted": false,
+      "cleanup": "observed",
+      "elapsedMs": 300067,
+      "receipt": ".sunny-dev/f-final/journey-cue/evidence/supervisor-result.json",
+      "receiptSha256": "efdf471ae13fe1355f098cec72de5353589e45faa0d42e8b945414c0374ce573"
+    },
+    {
+      "name": "renderer-crash",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 14545,
+      "receipt": ".sunny-dev/f-final/renderer-crash/evidence/supervisor-result.json",
+      "receiptSha256": "dd06d68d0e05b4eca986501fa4bdf1d3fb61494f54f45719b83a76c0b3e5455e"
+    },
+    {
+      "name": "main-restart",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 10221,
+      "receipt": ".sunny-dev/f-final/main-restart/evidence/supervisor-result.json",
+      "receiptSha256": "3e828ee6f3fdb0fef82c7cb6aac4d5e1eeb3a2a4386776bf93fefb5961e65ef5"
+    },
+    {
+      "name": "worker-loss",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 6967,
+      "receipt": ".sunny-dev/f-final/worker-loss/evidence/supervisor-result.json",
+      "receiptSha256": "fb012a18d321b9016bab3463d2cd7659aab0239c61fca508bd154cab00444e18"
+    },
+    {
+      "name": "write-failure",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 7061,
+      "receipt": ".sunny-dev/f-final/write-failure/evidence/supervisor-result.json",
+      "receiptSha256": "474a45506b06e587f4528753189d5aa9ab326e920734895a198112eef9589f6c"
+    },
+    {
+      "name": "lost-ack",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 37498,
+      "receipt": ".sunny-dev/f-final/lost-ack/evidence/supervisor-result.json",
+      "receiptSha256": "4b4d75aa95cb619bfd4b7c6e4a9e20a2e23c4a91db435c07c80a88100ec542b1"
+    },
+    {
+      "name": "pending-approval",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 7595,
+      "receipt": ".sunny-dev/f-final/pending-approval/evidence/supervisor-result.json",
+      "receiptSha256": "be62ab071c7b16856fab5e18cb88b3433c15f00af0149743132c58bb5b0b4f19"
+    },
+    {
+      "name": "pending-check",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 7528,
+      "receipt": ".sunny-dev/f-final/pending-check/evidence/supervisor-result.json",
+      "receiptSha256": "53b131814f6541542b9fc6d8dc675e88f952989d6e17d1cdade085106796307a"
+    },
+    {
+      "name": "normal-quit",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 7548,
+      "receipt": ".sunny-dev/f-final/normal-quit/evidence/supervisor-result.json",
+      "receiptSha256": "44b89f91c9f9ebd961921a14e71a5f8451ecc291ca72aaa2aa6ee12e6883f6ad"
+    },
+    {
+      "name": "playable",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 41527,
+      "receipt": ".sunny-dev/f-final/playable/evidence/supervisor-result.json",
+      "receiptSha256": "afb3f8d076897022c876261c5c2b204ba043774a82fb56bcb2a6d30d72e3c307"
+    },
+    {
+      "name": "journey-motion-user",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 104780,
+      "receipt": ".sunny-dev/f-final/journey-motion-user/evidence/supervisor-result.json",
+      "receiptSha256": "05b89a9fc905d765503315a4b6341d912ff8f0915dd55dc0e06c6323f722188e"
+    },
+    {
+      "name": "journey-motion-system",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 105580,
+      "receipt": ".sunny-dev/f-final/journey-motion-system/evidence/supervisor-result.json",
+      "receiptSha256": "0063fe5a032620025306e64ea0e0ca3a74615ef991a3dd5f1c5ab90dea829db7"
+    },
+    {
+      "name": "journey-audio",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 90140,
+      "receipt": ".sunny-dev/f-final/journey-audio/evidence/supervisor-result.json",
+      "receiptSha256": "99a2709dde8acd3b247b8b4237456c089460119b2a3cb1f5b8415f4d71bdce10"
+    },
+    {
+      "name": "run-ui",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 169981,
+      "receipt": ".sunny-dev/f-final/run-ui/evidence/supervisor-result.json",
+      "receiptSha256": "390766a483400d4ba1121b0ffaffdf80165b19e7ca771ed7f52652b5c74f1cd3"
+    },
+    {
+      "name": "ordered-control-1",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 13866,
+      "receipt": ".sunny-dev/f-final/ordered-control-1/evidence/supervisor-result.json",
+      "receiptSha256": "76b8ec467e70b0c5c538fcde1a2fee14a3091f9061bd3ddfc8ccfa71272fa206",
+      "stopP95Ms": 44.4,
+      "approvalP95Ms": 24.1
+    },
+    {
+      "name": "ordered-control-10",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 27782,
+      "receipt": ".sunny-dev/f-final/ordered-control-10/evidence/supervisor-result.json",
+      "receiptSha256": "475312b29544c1cad6cd1f4d87c362e166d47ad0793e9ed69b3c7df737826741",
+      "stopP95Ms": 63.6,
+      "approvalP95Ms": 90.9
+    },
+    {
+      "name": "journey-cue (direct Git trial)",
+      "status": "timeout",
+      "accepted": false,
+      "cleanup": "observed",
+      "elapsedMs": 300083,
+      "receipt": ".sunny-dev/f-directgit/journey-cue/evidence/supervisor-result.json",
+      "receiptSha256": "cdf887fec4414a87ce4b2fab88ed9c9f6611efd5f0e9a07707380493e0a856ef"
+    },
+    {
+      "name": "journey-cue (Git trace)",
+      "status": "timeout",
+      "accepted": false,
+      "cleanup": "observed",
+      "elapsedMs": 300086,
+      "receipt": ".sunny-dev/f-gittrace/journey-cue/evidence/supervisor-result.json",
+      "receiptSha256": "b36581a2b7cf2b1650fe1b1067be5b9026dda3c609a24c28364798f4ebea5f76"
+    },
+    {
+      "name": "journey-cue (isolated direct Git)",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 107928,
+      "receipt": ".sunny-dev/f-isolated/journey-cue/evidence/supervisor-result.json",
+      "receiptSha256": "38d69a29b5f03e3119b35bccc57a1317dbe439f36b8d9712eaedc5cc98554525"
+    },
+    {
+      "name": "journey-cue (isolated default Git)",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 146134,
+      "receipt": ".sunny-dev/f-stock/journey-cue/evidence/supervisor-result.json",
+      "receiptSha256": "6ecf4c45f3e0478c61e0fea0f8ff78772a04b0d0d19b26d7b0bc7a7373378fc6"
+    },
+    {
+      "name": "ordered-control-30",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 53425,
+      "receipt": ".sunny-dev/fixlat-b220de/trial-1/evidence/supervisor-result.json",
+      "receiptSha256": "a6209a5d1ad202d5ee845fa05e365a614c5c9b0ecd941e2a66911c822fe1ba99",
+      "stopP95Ms": 107.6,
+      "approvalP95Ms": 140.7
+    },
+    {
+      "name": "ordered-control-30",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 53026,
+      "receipt": ".sunny-dev/fixlat-b220de/trial-2/evidence/supervisor-result.json",
+      "receiptSha256": "dc7b5a519ba38b46d96ec6cf9af93fbd939e4236a45c93775e73bf201c57e268",
+      "stopP95Ms": 94.9,
+      "approvalP95Ms": 136.7
+    },
+    {
+      "name": "ordered-control-30",
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "elapsedMs": 53689,
+      "receipt": ".sunny-dev/fixlat-b220de/trial-3/evidence/supervisor-result.json",
+      "receiptSha256": "01329001822a54b2b7b42f48db67afe23cbab14eb105e66c1d05312351fdabfc",
+      "stopP95Ms": 133,
+      "approvalP95Ms": 141.9
+    }
+  ],
+  "sourceChecks": [
+    {
+      "name": "History and persistence",
+      "passed": true,
+      "receipt": ".sunny-approval-capture-focused.log",
+      "receiptSha256": "645f534e8a035cdffb1aec365495deeac7f3958bdf0812625e1e89782bca8874"
+    },
+    {
+      "name": "Approval and execution authority",
+      "passed": true,
+      "receipt": ".sunny-approval-authority.log",
+      "receiptSha256": "5259b30df5236bbe2d2fd6dbee60afc387842199eba1f8c2c1d8a41a074700a9"
+    },
+    {
+      "name": "Python desktop",
+      "passed": true,
+      "receipt": ".sunny-fixed-python-desktop.log",
+      "receiptSha256": "cf0a9acc144fbfca8a222add4ac4383c3e7d66bb39b24f13e5802ad9d0a4ddcc"
+    },
+    {
+      "name": "Python archive",
+      "passed": true,
+      "receipt": ".sunny-fixed-python-archive.log",
+      "receiptSha256": "99b61f7aef9c758e7106385982ce48da7844e1721349532d35de9e1c8aa23636"
+    },
+    {
+      "name": "Python sealed journey",
+      "passed": true,
+      "receipt": ".sunny-fixed-python-journey.log",
+      "receiptSha256": "095c4a3ed6e6d8fe2c366ca190cb8fac74187019fb38f2c31e66702f2d88a244"
+    },
+    {
+      "name": "Source behavior oracle",
+      "passed": true,
+      "receipt": ".sunny-fixed-first-journey-oracle.log",
+      "receiptSha256": "43dbd4c0adc8500be47727fc81c31c36ad5415829a2c011e349722f30819bd15"
+    },
+    {
+      "name": "Python quarters geometry",
+      "passed": true,
+      "receipt": ".sunny-fixed-python-geometry.log",
+      "receiptSha256": "15c4ff1fe7f6f113a116167922a370661d9d8e8685d46abf767a04300f70455b"
+    },
+    {
+      "name": "Windows shard 1/2",
+      "passed": true,
+      "steps": [
+        {
+          "name": "install",
+          "passed": true,
+          "exitCode": 0,
+          "elapsedMs": 23416
+        },
+        {
+          "name": "electron-install",
+          "passed": true,
+          "exitCode": 0,
+          "elapsedMs": 1548
+        },
+        {
+          "name": "tests",
+          "passed": true,
+          "exitCode": 0,
+          "elapsedMs": 3167526
+        },
+        {
+          "name": "build",
+          "passed": true,
+          "exitCode": 0,
+          "elapsedMs": 25419
+        },
+        {
+          "name": "native",
+          "passed": true,
+          "exitCode": 0,
+          "elapsedMs": 104159
+        }
+      ],
+      "testCounts": {
+        "tests": 965,
+        "pass": 965,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "failedTests": [],
+      "receipt": "sunny-release-a-qualification/sunny-hq/.sunny-dev/pr-validation/2026-12-04T03-59-22.674Z/summary.json",
+      "receiptSha256": "ae7242cb9c07620c45db2fbc01976c869b2f1982005da0f7f2269a1b75ca870e"
+    },
+    {
+      "name": "Windows shard 2/2",
+      "passed": true,
+      "steps": [
+        {
+          "name": "install",
+          "passed": true,
+          "exitCode": 0,
+          "elapsedMs": 21549
+        },
+        {
+          "name": "electron-install",
+          "passed": true,
+          "exitCode": 0,
+          "elapsedMs": 1544
+        },
+        {
+          "name": "tests",
+          "passed": true,
+          "exitCode": 0,
+          "elapsedMs": 1780845
+        },
+        {
+          "name": "build",
+          "passed": true,
+          "exitCode": 0,
+          "elapsedMs": 24773
+        },
+        {
+          "name": "native",
+          "passed": true,
+          "exitCode": 0,
+          "elapsedMs": 105466
+        }
+      ],
+      "testCounts": {
+        "tests": 1049,
+        "pass": 1049,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "failedTests": [],
+      "receipt": "sunny-release-a-second/sunny-hq/.sunny-dev/pr-validation/2026-12-04T03-59-22.672Z/summary.json",
+      "receiptSha256": "d17c2f9a3bf9d0642204529e36b946b3cafb3c3edbc64ae6d89ddc6e2ee0bc18"
+    },
+    {
+      "name": "Sealed assets and source behavior, f-isolated",
+      "passed": true,
+      "sealedAssetReceipt": ".sunny-fixed-python-journey.log",
+      "sealedAssetReceiptSha256": "095c4a3ed6e6d8fe2c366ca190cb8fac74187019fb38f2c31e66702f2d88a244",
+      "receipt": ".sunny-dev/f-isolated/journey-cue/independent-oracle.json",
+      "receiptSha256": "cd08a5b0a8d5e7df369600e279834d18677613665b7bad3acf6158a2b780fa11"
+    },
+    {
+      "name": "Sealed assets and source behavior, f-stock",
+      "passed": true,
+      "sealedAssetReceipt": ".sunny-fixed-stock-journey.log",
+      "sealedAssetReceiptSha256": "3f0ec476de6473be405440e142c0d7893b9b231852c014ed3d0bdd6f261e3ba5",
+      "receipt": ".sunny-dev/f-stock/journey-cue/independent-oracle.json",
+      "receiptSha256": "411a0f45b77a929b2505ec360f2bbc66710c67018e7c606cf9920b249cde9072"
+    }
+  ],
+  "releasePrerequisites": [
+    "Hosted CI on the exact candidate",
+    "Admitted stopped-profile capture",
+    "Live pending-request replay and continuous journey through admitted supervised execution",
+    "Explicit installation and user acceptance"
+  ],
+  "receiptRoot": "sunny-voyage-fixture-corrections/sunny-hq",
+  "journeyEvidence": "journey.md",
+  "previousManifestCommit": "76d3c7f",
+  "hostedWorkflows": {
+    "push": 0,
+    "pull_request": 0
+  }
+}

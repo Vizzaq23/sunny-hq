@@ -42,6 +42,7 @@ function validateMissionAuthority(mission){
  if(mission.status==='COMPLETE'&&acceptance===undefined)throw Error('Invalid saved completed mission without acceptance evidence.');
  if(acceptance!==undefined){
   if(!object(acceptance)||mission.status!=='COMPLETE'||acceptance.actor!=='captain'||acceptance.attemptId!==mission.activeAttemptId||!mission.attempts.some(attempt=>attempt.id===acceptance.attemptId&&attempt.status==='finished')||!revision(acceptance.reviewedRevision)||acceptance.reviewedRevision>mission.revision||!denseArray(acceptance.criteria)||acceptance.criteria.length!==mission.acceptanceCriteria.length||!acceptance.criteria.every(value=>value===true)||(acceptance.prArtifactId!==undefined&&!id(acceptance.prArtifactId)))throw Error('Invalid saved mission acceptance.');
+  if(acceptance.projectDecision!==undefined&&(acceptance.legacy===true||!require('./project-decisions.cjs').valid(acceptance.projectDecision)))throw Error('Invalid saved project decision.');
   if(acceptance.legacy!==true&&(!id(acceptance.id)||!timestamp(acceptance.acceptedAt)||!result||acceptance.attemptId!==result.attemptId||acceptance.resultId!==result.id||acceptance.resultSha256!==result.ref.sha256))throw Error('Invalid saved mission result acceptance.');
  }
 }

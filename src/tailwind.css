@@ -1,0 +1,4 @@
+/* Keep Sunny's existing reset; opt into Tailwind theme and utilities only. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(".");

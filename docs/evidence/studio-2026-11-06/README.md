@@ -2,7 +2,7 @@
 
 Native Electron captures, November 6, 2026. All project names, tasks, connection
 states and requests shown here are isolated fixture data, not live work.
-See the [design decision and validation](../../sunny-studio-design.md).
+See the [design decision and validation](../../engineering/sunny-studio-design.md).
 
 ## Captain's dashboard
 

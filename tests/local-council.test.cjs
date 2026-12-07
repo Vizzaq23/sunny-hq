@@ -46,7 +46,7 @@ test('explicit skill refresh preserves personal models, blank/custom guidance, s
 test('Luffy picks real available specialists and synthesizes only their actual reports',async()=>{
  const f=fixture();const result=await f.council.start({projectId:'p',objective:'Fix an input bug.'});
  assert.equal(result.status,'ready');assert.deepEqual(f.calls.map(call=>call.crewId),['luffy','franky','usopp','zoro','luffy']);
- assert.deepEqual(f.calls.map(call=>call.mode),['plan','advice','advice','advice','advice']);
+ assert.deepEqual(f.calls.map(call=>call.mode),['plan','advice','advice','advice','synthesis']);
  assert.ok(f.calls[0].prompt.includes('Customer needs and product research'));
  assert.match(f.calls.at(-1).prompt,/Evidence-limited proposal by franky/);
  assert.deepEqual(f.saved().localCrew.councils[0],result);assert.equal(f.council.active,null);
@@ -106,7 +106,7 @@ test('Morgans receives fixed sanitized statuses, never goal, code, reports or er
 });
 test('execution handoff uses reviewed user text, real goal path and one pending receipt',async()=>{
  const f=fixture();const record=await f.council.start({projectId:'p',objective:'Fix',crewIds:['franky']});f.hub.state.codex={status:'connected'};
- let received;f.hub.startGoal=async input=>{received=input;return {started:true,mission:{id:'m'},run:{id:'r'},task:{id:'t'}};};
+ let received;f.hub.startGoal=async input=>{received=input;return {started:true,mission:{id:record.handoff.missionId},run:{id:record.handoff.runId},task:{id:'t'}};};
  const args={id:record.id,title:'Fix utility',objective:'Only this reviewed scope.',acceptanceCriteria:['The regression passes.']};
  const result=await f.council.handoff(args);assert.equal(result.taskId,'t');assert.equal(received.objective,args.objective);assert.equal(received.completionBoundary,'review');assert.equal(received.projectId,'p');
  await assert.rejects(f.council.handoff(args),/already has/);
@@ -130,9 +130,54 @@ test('cross-review receives actual results before Luffy synthesizes them',async(
  const f=fixture(async(id,prompt)=>{if(id==='zoro'){assert.match(prompt,/ACTUAL_BAD_TEST/);return {model:'fixture:local',text:'The whitespace test contradicts the contract.'};}return {model:'fixture:local',text:id==='franky'?'ACTUAL_BAD_TEST':'Use the corrected contract.'};});
  const result=await f.council.start({projectId:'p',objective:'Review.',crewIds:['franky']});assert.equal(result.review.status,'ready');assert.match(f.calls.at(-1).prompt,/whitespace test contradicts/);
 });
-test('synthesis budgeting keeps full small reports and preserves the tail of large reports',()=>{
+test('synthesis budgeting preserves complete reports and flags overflow without splicing',()=>{
  const {reportContext}=require('../desktop/local-council.cjs');const small={crewId:'franky',model:'fixture:local',status:'ready',error:'',text:'Complete short report.'};assert.equal(reportContext([small]).reports[0].report,small.text);assert.equal(reportContext([small]).limited,false);
- const large={...small,text:'BEGIN '+('long statement\n'.repeat(1800))+' FINAL_CONTRADICTION'};const context=reportContext([large],2000);assert.ok(JSON.stringify(context.reports).length<=2000);assert.match(context.reports[0].report,/BEGIN/);assert.match(context.reports[0].report,/FINAL_CONTRADICTION/);assert.equal(context.limited,true);
+ const large={...small,text:'BEGIN '+('long statement\n'.repeat(1800))+' FINAL_CONTRADICTION'};const context=reportContext([large],2000);assert.equal(context.reports[0].report,large.text);assert.equal(context.reports[0].truncated,false);assert.equal(context.limited,true);
+});
+
+test('middle visual direction and evidence warnings reach both review and synthesis intact',async()=>{
+ const brook='Direction 1: preserve islands.\n'+'Design notes. '.repeat(350)+'\nDirection 2: PINBALL_ARCADE_MIDDLE_MUST_SURVIVE\n'+'Design notes. '.repeat(350)+'\nDirection 3: direct directory.\n';
+ const f=fixture(async(id,prompt)=>{
+  if(id==='brook')return {model:'fixture:local',text:brook};
+  if(id==='sanji')return {model:'fixture:local',text:'UNSUPPORTED: Previous users reported broken navigation.'};
+  assert.ok(prompt.includes(JSON.stringify(brook)),'complete middle report survives');
+  assert.match(prompt,/user feedback/);
+  return {model:'fixture:local',text:id==='zoro'?'Reject the unsupported user-feedback claim; there is no supplied evidence.':'Retain the approved Pinball direction; user-feedback claim remains unsupported.'};
+ });
+ const result=await f.council.start({projectId:'p',objective:'Keep the approved island identity. No invented schedules.',crewIds:['brook','sanji']});
+ assert.equal(result.status,'ready');assert.equal(result.synthesisLimited,false);
+ assert.equal(result.contributions[0].text,brook);
+ assert.match(f.calls.at(-1).prompt,/Reject the unsupported/);
+});
+
+test('oversized complete reports stop before cross-review rather than inventing missing work',async()=>{
+ const f=fixture(async id=>({model:'fixture:local',text:id+' middle evidence '+ 'x'.repeat(15000)}));
+ const result=await f.council.start({projectId:'p',objective:'Review supplied reports only.',crewIds:['brook','sanji']});
+ assert.equal(result.status,'partial');assert.equal(f.calls.length,2);assert.equal(result.review,undefined);
+ assert.ok(result.contributions.every(item=>item.text.length>15000));assert.match(result.summary,/No combined recommendation/);
+ assert.equal(initialCouncils([result])[0].contributions[0].text,result.contributions[0].text);
+});
+
+test('explicit no-schedule violation gets one correction before entering the council',async()=>{
+ let attempts=0;
+ const f=fixture(async id=>({model:'fixture:local',text:id==='nami'&&attempts++===0?'Time box: 2 weeks.':'Proposal: preserve the approved island. Schedule is unknown.'}));
+ const result=await f.council.start({projectId:'p',objective:'No invented schedule. Preserve the approved island.',crewIds:['nami']});
+ assert.equal(result.status,'ready');assert.equal(attempts,2);assert.doesNotMatch(result.contributions[0].text,/2 weeks/);
+ assert.match(f.calls[1].prompt,/Correct your previous/);
+});
+
+test('repeated fabricated feedback fails the worker without an unbounded retry',async()=>{
+ const f=fixture(async()=>({model:'fixture:local',text:'Previous users reported broken navigation.'}));
+ await assert.rejects(f.council.start({projectId:'p',objective:'Review supplied facts only.',crewIds:['sanji']}),/No specialist/);
+ assert.equal(f.calls.length,2);assert.equal(f.council.records[0].contributions[0].status,'failed');
+ assert.match(f.council.records[0].contributions[0].error,/violates explicit constraints/);
+});
+
+test('constraint checks distinguish quoted supplied dates and rejected claims from invented schedules',()=>{
+ const {constraintIssues}=require('../desktop/local-council-contract.cjs');
+ assert.equal(constraintIssues('Deadline: 2 weeks.','No invented schedule. Supplied deadline: 2 weeks.').length,0);
+ assert.equal(constraintIssues('Reject the unsupported 2 weeks estimate.','No invented schedule.').length,0);
+ assert.ok(constraintIssues('Complete in the first week.','No invented deadlines.').length);
 });
 test('Stop is idempotent and cannot relabel a received council answer during persistence',async()=>{
  const f=fixture();const original=f.hub.persist;let ready,release;const saving=new Promise(resolve=>ready=resolve);f.hub.persist=async()=>{if(f.council.active?.record.status==='ready'){ready();await new Promise(resolve=>release=resolve);}original.call(f.hub);};
@@ -181,4 +226,4 @@ test('large follow-up context stays within the local transport budget and report
 
 test('known execution release gate rejects before any handoff receipt or mission',async()=>{const f=fixture();const record=await f.council.start({projectId:'p',objective:'Fix'});f.hub.state.codex={status:'connected'};f.hub.assertSupervisedExecutionAdmission=()=>{throw Error('Execution release gate closed');};let launches=0,saves=0;f.hub.startGoal=()=>{launches++;};f.hub.persist=()=>{saves++;};await assert.rejects(f.council.handoff({id:record.id,title:'Fix',objective:'Reviewed scope',acceptanceCriteria:['Check']}),/release gate closed/);assert.equal(launches,0);assert.equal(saves,0);assert.equal(record.handoff,undefined);});
 
-test('review and synthesis retain the complete captain contract before allocating report context',async()=>{const f=fixture(async()=>({model:'fixture:local',text:'Long proposal '.repeat(1000)}));const objective='x'.repeat(5900)+' END_OF_CONTRACT_MUST_REMAIN';const result=await f.council.start({projectId:'p',objective,crewIds:['franky']});for(const call of f.calls){assert.ok(call.prompt.includes(objective),call.crewId+' retains the full request');assert.ok(call.prompt.length<=16000);}assert.equal(result.synthesisLimited,true);assert.equal(result.status,'ready');});
+test('review and synthesis retain the complete captain contract before allocating report context',async()=>{const f=fixture(async()=>({model:'fixture:local',text:'Long proposal '.repeat(1000)}));const objective='x'.repeat(5900)+' END_OF_CONTRACT_MUST_REMAIN';const result=await f.council.start({projectId:'p',objective,crewIds:['franky']});for(const call of f.calls){assert.ok(call.prompt.includes(objective),call.crewId+' retains the full request');assert.ok(call.prompt.length<=28000);}assert.equal(result.synthesisLimited,true);assert.equal(result.status,'partial');assert.match(result.summary,/No combined recommendation/);});

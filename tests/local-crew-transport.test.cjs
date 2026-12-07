@@ -16,10 +16,10 @@ const send=(response,value)=>{response.emit('data',Buffer.from(value));response.
 test('HTTP transport stays on fixed loopback, passes cancellation and counts UTF-8 payload bytes',async t=>{
  const calls=transport(t,({response,onResponse})=>{onResponse(response);send(response,'{"done":true}');});const controller=new AbortController();
  assert.deepEqual(await requestOllama('chat',{model:'fixture',messages:[{content:'船'}]},controller.signal),{done:true});
- const {options,payload,timeoutMs}=calls[0];assert.equal(options.hostname,'127.0.0.1');assert.equal(options.port,11434);assert.equal(options.path,'/api/chat');assert.equal(options.method,'POST');assert.equal(options.signal,controller.signal);assert.equal(options.headers['Content-Length'],Buffer.byteLength(payload));assert.equal(timeoutMs,120000);assert.equal(calls.length,1);
+ const {options,payload,timeoutMs}=calls[0];assert.equal(options.hostname,'127.0.0.1');assert.equal(options.port,11434);assert.equal(options.path,'/api/chat');assert.equal(options.method,'POST');assert.equal(options.signal,controller.signal);assert.equal(options.headers['Content-Length'],Buffer.byteLength(payload));assert.equal(timeoutMs,240000);assert.equal(calls.length,1);
 });
 test('HTTP catalog uses GET without a body',async t=>{
- const calls=transport(t,({response,onResponse})=>{onResponse(response);send(response,'{"models":[]}');});await requestOllama('tags');assert.equal(calls[0].options.method,'GET');assert.equal(calls[0].payload,undefined);
+ const calls=transport(t,({response,onResponse})=>{onResponse(response);send(response,'{"models":[]}');});await requestOllama('tags');assert.equal(calls[0].options.method,'GET');assert.equal(calls[0].payload,undefined);assert.equal(calls[0].timeoutMs,120000);
 });
 test('HTTP redirects and error bodies cannot trigger a second request or leak response text',async t=>{
  const calls=transport(t,({response,onResponse})=>{response.statusCode=302;response.headers={location:'https://example.com/private'};onResponse(response);send(response,'sensitive server error text');});await assert.rejects(requestOllama('tags'),error=>/HTTP 302/.test(error.message)&&!error.message.includes('sensitive'));assert.equal(calls.length,1);

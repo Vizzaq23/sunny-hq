@@ -1,8 +1,8 @@
 # Project quarters concept — 2026-09-21
 
-Asset: [original PNG](project-quarters-concept-2026-09-21.png). Generated with the built-in image_gen tool, not a CLI/API fallback. Originally generated as a review concept; now admitted to the local project-room implementation after geometry and native visual checks. Not captain-accepted mission output or a production release.
+Asset: [original PNG](../../public/assets/project-quarters.png). Generated with the built-in image_gen tool, not a CLI/API fallback. Originally generated as a review concept; now admitted to the local project-room implementation after geometry and native visual checks. Not captain-accepted mission output or a production release.
 
-Original tool output: `C:\Users\Quintin\.codex\generated_images\01a0c51d-6389-7b82-b551-a2f66bcf2309\exec-fb808d63-8bda-4e1a-8012-cdea1813b0c6.png`. Workspace copy is byte-identical. Original architecture/props were requested; no external commercial asset was downloaded. Generation is not a claim of commercial licensing or global uniqueness.
+Original tool output: `generated_images/01a0c51d-6389-7b82-b551-a2f66bcf2309\exec-fb808d63-8bda-4e1a-8012-cdea1813b0c6.png`. Workspace copy is byte-identical. Original architecture/props were requested; no external commercial asset was downloaded. Generation is not a claim of commercial licensing or global uniqueness.
 
 ## Exact generation prompt
 

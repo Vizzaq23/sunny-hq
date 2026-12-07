@@ -1,6 +1,6 @@
 const {receiptStore}=require('./helpers/receipt-store.cjs');
 const {test}=require('node:test');const assert=require('node:assert/strict');
-const {Hub}=require('../desktop/hub.cjs');const {CodexClient}=require('../desktop/codex.cjs');
+const {Hub}=require('../desktop/hub.cjs');const {CodexClient}=require('../desktop/provider-client.cjs');
 function setup(t){
  let saved={projects:[{id:'p',path:process.cwd(),name:'Fixture'}]};
  const store={load:()=>structuredClone(saved),save:value=>{saved=structuredClone(value);},close(){}};

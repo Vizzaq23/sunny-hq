@@ -15,9 +15,9 @@ const draftCache=new Map<string,DraftEntry>();
 export function exportDraft(draft:WorkspaceDraft){
  const url=URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='sunny-draft.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),0);
 }
-export function useWorkspaceDraft(id:string,seed:Omit<WorkspaceDraft,'id'|'revision'|'updatedAt'>,workspace:WorkspaceState,invoke:Invoke){
+export function useWorkspaceDraft(id:string,seed:Omit<WorkspaceDraft,'id'|'revision'|'updatedAt'>,workspace:WorkspaceState,invoke:Invoke,persistSeed=false,resetSeed=seed){
  const [,render]=useState(0);
- if(!draftCache.has(id))draftCache.set(id,{draft:workspace.drafts.find(d=>d.id===id)??{...seed,id,revision:0,updatedAt:Date.now()},dirty:false,error:'',saving:false,generation:0,listeners:new Set()});
+ if(!draftCache.has(id))draftCache.set(id,{draft:workspace.drafts.find(d=>d.id===id)??{...seed,id,revision:0,updatedAt:Date.now()},dirty:persistSeed&&!workspace.drafts.some(d=>d.id===id),error:'',saving:false,generation:0,listeners:new Set()});
  const entry=draftCache.get(id)!;
  const notify=()=>entry.listeners.forEach(listener=>listener());
  useEffect(()=>{const listener=()=>render(n=>n+1);entry.listeners.add(listener);return()=>{entry.listeners.delete(listener);};},[entry]);
@@ -32,9 +32,10 @@ export function useWorkspaceDraft(id:string,seed:Omit<WorkspaceDraft,'id'|'revis
  };
  const flush=async()=>{await save();if(entry.dirty)return save();return {...entry.draft};};
  const clear=async(submitted:WorkspaceDraft)=>{
+  if(!sameSubmittedDraft(entry.draft,submitted))return;
   await deleteWorkspaceDraft(invoke,id,submitted.revision);
   const unchanged=sameSubmittedDraft(entry.draft,submitted);
-  entry.draft=unchanged?{...seed,id,revision:0,updatedAt:Date.now()}:{...entry.draft,revision:0};entry.dirty=!unchanged;entry.error='';entry.generation++;notify();
+  entry.draft=unchanged?{...resetSeed,id,revision:0,updatedAt:Date.now()}:{...entry.draft,revision:0};entry.dirty=!unchanged;entry.error='';entry.generation++;notify();
  };
  const refresh=async()=>{const state=await invoke<WorkspaceState>('workspace:get',{});entry.draft={...entry.draft,revision:state.drafts.find(d=>d.id===id)?.revision??0};entry.error='Saved revision refreshed. Your local edits remain unsaved; choose Save my edits or export.';notify();};
  useEffect(()=>()=>{if(entry.dirty&&!entry.error&&entry.draft.projectId&&window.sunny)void save().catch(()=>{});},[entry]);
@@ -48,10 +49,12 @@ export function clearSubmittedDraft(key:string,submitted:string){
 }
 
 // Session-scoped drafts survive navigation and reloads, and clear when the window closes.
-export function useDraft(key:string,initial='',options?:{id:string;projectId:string;taskId?:string;workspace:WorkspaceState;invoke:Invoke}){
- const workspaceDraft=useWorkspaceDraft(options?.id??'session:'+key,{kind:'message',projectId:options?.projectId??'',taskId:options?.taskId,text:initial},options?.workspace??{version:1,revision:0,context:null,drafts:[],seenAcceptanceIds:[]},options?.invoke??(async()=>{throw Error('Workspace unavailable');}));
+export function useDraft(key:string,initial='',options?:{id:string;projectId:string;taskId?:string;workspace:WorkspaceState;invoke:Invoke;migrateSession?:boolean}){
  const read=()=>{try{return sessionStorage.getItem(`sunny:draft:v1:${key}`)??initial;}catch{return initial;}};
+ const workspaceDraft=useWorkspaceDraft(options?.id??'session:'+key,{kind:'message',projectId:options?.projectId??'',taskId:options?.taskId,text:options?.migrateSession?read():initial},options?.workspace??{version:1,revision:0,context:null,drafts:[],seenAcceptanceIds:[]},options?.invoke??(async()=>{throw Error('Workspace unavailable');}),Boolean(options?.migrateSession&&read()),{kind:'message',projectId:options?.projectId??'',taskId:options?.taskId,text:initial});
+
  const [stored,setStored]=useState(()=>({key,text:read()}));
+ useEffect(()=>{if(options?.migrateSession&&workspaceDraft.draft.revision>0)try{sessionStorage.removeItem(`sunny:draft:v1:${key}`);}catch{/* The durable workspace remains authoritative. */}},[key,options?.migrateSession,workspaceDraft.draft.revision]);
  useEffect(()=>{
   const change=(event:Event)=>{if((event as CustomEvent).detail===key)setStored({key,text:read()});};
   const clear=(event:Event)=>{const detail=(event as CustomEvent<{key:string;submitted:string}>).detail;if(detail.key===key)setStored(previous=>previous.key===key&&previous.text===detail.submitted?{key,text:''}:previous);};

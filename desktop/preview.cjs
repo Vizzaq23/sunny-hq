@@ -55,6 +55,7 @@ app.whenReady().then(async()=>{
    if(!ready)await new Promise(resolve=>setTimeout(resolve,100));
   } while(!ready&&Date.now()<deadline);
   const status=await win.webContents.executeJavaScript('({home:!!document.querySelector(".home-page"),tasks:document.querySelectorAll(".home-task").length,banner:!!document.querySelector("#review-banner"),overflow:document.documentElement.scrollWidth>innerWidth})');
+  if(ready)await win.webContents.executeJavaScript('document.querySelector(".harbor-ship .ship-art img").decode().then(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))');
   fs.mkdirSync(profile,{recursive:true});
   fs.writeFileSync(path.join(profile,'preview.png'),(await win.webContents.capturePage()).toPNG());
   const expected=await win.webContents.executeJavaScript('(()=>{const row=document.querySelector(".watch-list li");const title=row?.querySelector("h4")?.textContent;row?.querySelector(".watch-open")?.click();return title;})()');

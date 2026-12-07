@@ -54,7 +54,7 @@ test('every task-capable crew room resolves only its admitted illustration',()=>
   const html=renderToStaticMarkup(conversation.type(conversation.props));
   assert.doesNotMatch(html,/assets\/undefined/);
   const room=findElement(tree,e=>typeof e.type==='function'&&e.type.name==='RoomStation');
-  const chat=findElement(tree,e=>e.type==='main'&&e.props.className==='chat-pane');
+  const chat=findElement(tree,e=>e.type==='section'&&e.props['aria-label']==='Crew conversation'&&e.props.className==='chat-pane');
   assert.ok(chat,id+' direct conversation controls remain available');
   assert.equal(findElement(chat,e=>typeof e.type==='function'&&e.type.name==='RoomStation'),undefined,'room illustration stays outside chat');
   assert.doesNotMatch(html,/conversation-room-art/,'conversation does not cover room art');

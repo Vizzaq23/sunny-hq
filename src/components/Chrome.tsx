@@ -1,32 +1,29 @@
-import {useEffect,useRef,useState,type KeyboardEvent,type ReactNode} from 'react';
-import {Anchor,BookOpen,Box,ChevronDown,Compass,Inbox,LayoutDashboard,Newspaper,Menu,Settings,ShipWheel,Sparkles,Users,X} from 'lucide-react';
-import type {Crew,Project,TaskSummary as Task} from '../shared';
+import {useEffect,useRef,type KeyboardEvent,type ReactNode} from 'react';
+import {Anchor,BookOpen,Box,Compass,Inbox,LayoutDashboard,Newspaper,Menu,Settings,ShipWheel,Sparkles,Users,X} from 'lucide-react';
+import type {Crew,TaskSummary as Task} from '../shared';
 import {formatRelative} from '../data';
 import {useCrewTexture} from '../crewTexture';
-import {taskLabel,taskNeedsAttention} from '../taskFlow';
+import {taskLabel} from '../taskFlow';
 
 export type ViewId='home'|'news'|'island'|'ship'|'projects'|'crew'|'missions'|'library'|'tools'|'inbox'|'settings';
-const nav=[
-  {id:'home',label:'Luffy',icon:ShipWheel},
-  {id:'crew',label:'Crew',icon:Users},
-  {id:'projects',label:'Projects',icon:Box},
-  {id:'ship',label:'The Sunny',icon:LayoutDashboard},
-] as const;
-const secondaryNav=[
-  {id:'missions',label:'Missions',icon:Compass},
-  {id:'inbox',label:'Inbox',icon:Inbox},
-  {id:'news',label:'Morgans’ blimp',icon:Newspaper},
-  {id:'library',label:'Library',icon:BookOpen},
-  {id:'tools',label:'Tools',icon:Sparkles},
+export const navigation = [
+  {label:'Workspace', items:[
+    {id:'home', label:'Overview', icon:ShipWheel},
+    {id:'inbox', label:'Inbox', icon:Inbox},
+    {id:'missions', label:'Missions', icon:Compass},
+    {id:'projects', label:'Projects', icon:Box},
+  ]},
+  {label:'Aboard the Sunny', items:[
+    {id:'crew', label:'Crew', icon:Users},
+    {id:'ship', label:'Ship controls', icon:LayoutDashboard},
+    {id:'news', label:'Briefings', icon:Newspaper},
+    {id:'library', label:'Library', icon:BookOpen},
+    {id:'tools', label:'Tools', icon:Sparkles},
+  ]},
 ] as const;
 
-export function Sidebar({view,onView,projects,tasks,activeProjectId,onProject,open,onToggle,search}:{search?:ReactNode;view:ViewId;onView:(view:ViewId)=>void;projects:Project[];tasks:Task[];activeProjectId?:string;onProject:(id:string)=>void;open:boolean;onToggle:()=>void}){
+export function Sidebar({view,onView,attention,open,onToggle,search}:{search?:ReactNode;view:ViewId;onView:(view:ViewId)=>void;attention:number;open:boolean;onToggle:()=>void}){
   const sidebarRef=useRef<HTMLElement>(null);
-  const moreRef=useRef<HTMLDivElement>(null),moreButton=useRef<HTMLButtonElement>(null);
-  const [more,setMore]=useState(false);
-  const attention=tasks.filter(taskNeedsAttention).length;
-  useEffect(()=>{setMore(false);},[view]);
-  useEffect(()=>{if(!more)return;const close=(event:PointerEvent)=>{if(event.target instanceof Node&&!moreRef.current?.contains(event.target))setMore(false);};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close);},[more]);
   useEffect(()=>{
     if(!open)return;
     const previous=document.activeElement;
@@ -47,19 +44,18 @@ export function Sidebar({view,onView,projects,tasks,activeProjectId,onProject,op
     {search}
     <nav className="main-nav" aria-label="Main navigation">
 
-      {nav.map(item=><button key={item.id} className={view===item.id?'active':''} aria-current={view===item.id?'page':undefined} onClick={()=>onView(item.id)}><item.icon size={18} aria-hidden="true"/><span>{item.label}</span></button>)}
-      <div className="nav-more" ref={moreRef} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setMore(false);}} onKeyDown={event=>{if(event.key==='Escape'&&more){event.preventDefault();event.stopPropagation();setMore(false);moreButton.current?.focus();}}}>
-       <button ref={moreButton} className={secondaryNav.some(item=>item.id===view)?'active':''} aria-expanded={more} aria-controls="secondary-navigation" onClick={()=>setMore(value=>!value)}><ChevronDown size={18} aria-hidden="true"/><span>More</span>{attention?<em aria-label={`${attention} tasks need attention`}>{attention}</em>:null}</button>
-       <div id="secondary-navigation" className="nav-more-links" hidden={!more}>{secondaryNav.map(item=><button key={item.id} className={view===item.id?'active':''} aria-current={view===item.id?'page':undefined} onClick={()=>{setMore(false);moreButton.current?.focus();onView(item.id);}}><item.icon size={18} aria-hidden="true"/><span>{item.label}</span>{item.id==='inbox'&&attention?<em>{attention}</em>:null}</button>)}</div>
-      </div>
+      {navigation.map(group=><div className="navigation-group" key={group.label}>
+        <h2>{group.label}</h2>
+        {group.items.map(item=><button key={item.id} data-route={item.id}
+          className={view===item.id?'active':''} aria-current={view===item.id?'page':undefined}
+          onClick={()=>onView(item.id)}>
+          <item.icon size={18} aria-hidden="true"/><span>{item.label}</span>
+          {item.id==='inbox'&&attention>0?<em aria-label={`${attention} tasks need attention`}>{attention}</em>:null}
+        </button>)}
+      </div>)}
     </nav>
-    <div className="sidebar-projects">
-      <div className="nav-section-title"><span>Project ports</span><button onClick={()=>onView('projects')}>View all</button></div>
-      {projects.slice(0,4).map(project=><button key={project.id} className={`project-nav ${activeProjectId===project.id?'active':''}`} onClick={()=>onProject(project.id)}><span className="project-gem">{project.name.charAt(0).toUpperCase()}</span><span><b>{project.name}</b><small>{tasks.filter(t=>t.projectId===project.id).length} conversations</small></span></button>)}
-      {projects.length===0?<p className="nav-empty">Your imported projects will live here.</p>:null}
-    </div>
     <div className="sidebar-foot">
-      <button onClick={()=>onView('settings')} className={view==='settings'?'active':''}><Settings size={18}/><span>Settings</span></button>
+      <button data-route="settings" aria-current={view==='settings'?'page':undefined} onClick={()=>onView('settings')} className={view==='settings'?'active':''}><Settings size={18}/><span>Settings</span></button>
       <div className="connection"><span className="connection-dot"/> <span>Local workspace</span></div>
     </div>
   </aside>;

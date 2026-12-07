@@ -81,8 +81,13 @@ export function CrewView({onSelect,snapshot,invoke,onTask,onMission}:{onMission?
   const [journal,setJournal]=useState<CrewId|null>(null);
   const profile=(id:CrewId)=><MorphingDialogContainer>{journal===id?<CrewJournal morph onOpenTask={onTask} onOpenRoom={onSelect} initialTab="overview" initialProjectId={snapshot.workspace?.context?.projectId} crewId={id} snapshot={snapshot} invoke={invoke} onClose={()=>setJournal(null)}/>:null}</MorphingDialogContainer>;
   const [crewQuery,setCrewQuery]=useState('');
+  const [crewStatus,setCrewStatus]=useState<'all'|'working'|'attention'>('all');
   const matchesCrew=(crew:typeof ALL_CREW[number])=>`${crew.name} ${localSpecialties[crew.id].role} ${localSpecialties[crew.id].useWhen}`.toLowerCase().includes(crewQuery.trim().toLowerCase());
-  const coreCrew=ALL_CREW.filter(crew=>crew.spriteRow===undefined&&crew.id!=='luffy'&&matchesCrew(crew));
+  const coreCrew=ALL_CREW.filter(crew=>crew.spriteRow===undefined&&crew.id!=='luffy'&&matchesCrew(crew)).filter(crew=>{
+    if(crewStatus==='all')return true;
+    const activity=crewProjection(snapshot,crew.id,null);
+    return crewStatus==='working'?activity.working:['approval','input','waiting','unknown','failed','review'].includes(activity.state);
+  });
   const localBusy=Boolean(snapshot.localCrew?.councils?.some(record=>['planning','working','reviewing','synthesizing'].includes(record.status)||record.report?.status==='working')||Object.values(snapshot.localCrew?.profiles??{}).some(profile=>profile.sessions.some(session=>session.status==='working')));
   const card=(crew:typeof ALL_CREW[number],index:number)=>{
    const activity=crewProjection(snapshot,crew.id,null),specialty=localSpecialties[crew.id],available=crew.spriteRow===undefined||snapshot.world?.residents.some(resident=>resident.id===crew.id&&resident.recruited);
@@ -91,9 +96,12 @@ export function CrewView({onSelect,snapshot,invoke,onTask,onMission}:{onMission?
   };
   return <div className="page crew-page"><section className="page-intro compact"><div><h2>Meet your crew</h2><p>Choose a crewmate to view their skills and model.</p></div></section>
    <div className="crew-directory-toolbar"><label className="projects-search"><Search size={18} aria-hidden="true"/><input aria-label="Find a Straw Hat specialist" placeholder="Find a name or skill…" value={crewQuery} onChange={event=>setCrewQuery(event.target.value)}/>{crewQuery?<button aria-label="Clear crew search" onClick={()=>setCrewQuery('')}><X size={16}/></button>:null}</label><span role="status">{coreCrew.length} specialist{coreCrew.length===1?'':'s'} · Luffy captains the crew</span></div>
+   <div className="directory-states" role="group" aria-label="Specialist activity">
+    {(['all','working','attention'] as const).map(state=><button key={state} aria-pressed={crewStatus===state} onClick={()=>setCrewStatus(state)}>{state==='all'?'All specialists':state==='working'?'Working':'Needs you'}</button>)}
+   </div>
    <CrewMap snapshot={snapshot} captain={<MorphingDialog nativeModal open={journal==='luffy'} onOpenChange={open=>setJournal(open?'luffy':null)} reducedMotion={snapshot.settings.reducedMotion} transition={{type:'spring',duration:.3,bounce:0}}><div className="captain-wanted captain-wanted-image"><img src={`${import.meta.env.BASE_URL}assets/luffy-gear5-wanted.jpg`} width={600} height={878} alt="WANTED — Monkey D. Luffy in Gear 5, laughing with his hand over his eyes. Dead or alive. Story bounty: 3,000,000,000 Berries. Marine."/></div><div><h3>Monkey D. Luffy</h3><p>Plans the work and brings the crew together.</p><div className="captain-map-actions"><button className="primary-button" onClick={()=>onSelect('luffy')}>Talk to Luffy <ArrowRight size={16}/></button><MorphingDialogTrigger className="journal-open" label="Open Luffy’s profile">Luffy’s profile</MorphingDialogTrigger></div></div>{profile('luffy')}</MorphingDialog>}>{coreCrew.map(crew=>card(crew,ALL_CREW.indexOf(crew)))}</CrewMap>
    <ShipLog snapshot={snapshot} onTask={onTask} onMission={onMission}/>
-   {!coreCrew.length?<section className="projects-empty"><Search size={28}/><h3>No specialist matches yet</h3><p>Try a name like Sanji or a skill like accessibility.</p><button className="small-button" onClick={()=>setCrewQuery('')}>Show the whole crew</button></section>:null}
+   {!coreCrew.length?<section className="projects-empty"><Search size={28}/><h3>No specialist matches these filters</h3><button className="small-button" onClick={()=>{setCrewQuery('');setCrewStatus('all');}}>Show the whole crew</button></section>:null}
    <details className="island-roster-details crew-extra-roster"><summary>Extra specialists · Law, Ace, Vivi and Perona</summary><p>Luffy calls on recruited specialists when their distinct skills help. You can prepare their profiles before recruiting them.</p><div className="crew-grid">{ALL_CREW.filter(crew=>crew.spriteRow!==undefined).map(card)}</div></details>
    <details className="island-roster-details crew-reporter"><summary>Morgans · work bulletins</summary><p>{specialties.crew.morgans.useWhen} His reports use sanitized states, never private conversations or project lessons.</p><LocalReporterSettings councils={snapshot.localCrew?.councils??[]} profile={snapshot.localCrew?.profiles.morgans} disabled={localBusy} invoke={invoke}/></details>
   </div>;

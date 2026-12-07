@@ -43,7 +43,7 @@ async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}
  await click('[aria-label="Close profile"]');await wait('!document.querySelector(".crew-journal")');
  await button('Open Codex coding draft');await wait('Boolean(document.querySelector(".workbench .mission-start"))');
  assert.equal(await js('document.querySelector(".start-fields label:first-child select").value'),'studio');
- assert.equal(await js('document.querySelector(".start-fields label:nth-child(2) select").value'),'franky');
+ assert.equal(await js('document.querySelector(".workbench-crew select").value'),'franky');
  assert.match(await js('document.querySelector(".composer textarea").value'),/Original request:\nSynthetic fixture: review an empty-input bug/);
  assert.ok(!await js('document.querySelector(".composer textarea").value.includes("Proposed next slice:")'),'model recommendation is not promoted into executable instructions');
  assert.equal(localFixture.hub.state.tasks.length,tasksBeforeDraft,'opening the draft starts no task');

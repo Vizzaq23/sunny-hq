@@ -152,7 +152,7 @@ exports.check=async({js,wait,select,fill,click,nav,screenshot,win,state,emit})=>
   assert.equal(await js('document.documentElement.scrollWidth<=innerWidth'),true);
   assert.equal(await js('Array.from(document.querySelectorAll("[data-watch-lane]")).every(el=>el.getBoundingClientRect().height>=44)'),true);
   if(width===1440){
-   assert.equal(await js('document.querySelector(".sidebar").getBoundingClientRect().width'),100);
+   assert.ok(await js('(()=>{const rail=document.querySelector(".sidebar").getBoundingClientRect();return rail.width>=180&&rail.width<=220&&[...document.querySelectorAll(".navigation-group button span")].every(label=>{const r=label.getBoundingClientRect();return r.width>0&&r.right<=rail.right;});})()'),'Desktop navigation labels fit the expanded rail');
    assert.equal(await js('document.querySelector(".harbor-scene").getBoundingClientRect().bottom<=document.querySelector(".captain-watch").getBoundingClientRect().top && !document.querySelector(".dashboard-projects").open'),true);
   }
   await screenshot('dashboard-layout-'+appearance+'-'+width+'.png');

@@ -9,7 +9,7 @@ exports.check=async({js,wait,select,fill,click,nav,screenshot,win,state,emit})=>
  emit();await nav('Home');
  await wait('Boolean(document.querySelector(`[data-watch-id="pipeline:current-run"]`))');
  assert.equal(await js('document.querySelector(".bridge-job-drawer").open'),false);
- await click('.bridge-job-drawer>summary');
+ await js('document.querySelector(".bridge-job-drawer>summary").click()');
  assert.equal(await js('document.querySelector(".bridge-job-drawer").open'),true);
  checks.push('job-list-opens-on-demand');
  await select('[aria-label="Watch project"]','studio');

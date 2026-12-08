@@ -131,3 +131,23 @@ test('full 100-message page rolls new message behind its exact last boundary',()
  assert.equal(s.pages.length,1);assert.equal(s.pages[0].segments.length,100);assert.equal(s.needsReload,false);
  assert.deepEqual(s.pages[0].nextCursor,{epoch:'e',taskId:'t',revision:2,messageId:'m99',offset:4});
 });
+
+test('streaming counts cached page text once and shares untouched segments',()=>{
+ const other=segment('unchanged',{messageId:'other'});
+ const before=load(select(setup()),[other,segment('hello')]);
+ const NativeEncoder=global.TextEncoder;
+ let bytes=0;
+ global.TextEncoder=class extends NativeEncoder {
+  encode(text){const encoded=super.encode(text);bytes+=encoded.length;return encoded;}
+ };
+ try{
+  let state=before;
+  for(let i=0;i<20;i++){
+   state=api.transcriptReducer(state,{type:'event',event:delta({sequence:i+1,baseRevision:i+1,revision:i+2,offset:5+2*i,text:'🚀'})});
+  }
+  assert.equal(state.pages[0].segments[1].text,'hello'+'🚀'.repeat(20));
+  assert.equal(before.pages[0].segments[1].text,'hello');
+  assert.equal(state.pages[0].segments[0],other);
+  assert.ok(bytes<=Buffer.byteLength('unchangedhello'+'🚀'.repeat(20)), 'encode initial page and incoming text at most once');
+ }finally{global.TextEncoder=NativeEncoder;}
+});

@@ -15,7 +15,17 @@ function invalidate(state:TranscriptState,revision=state.selection?.revision):Tr
 function matchesRequest(state:TranscriptState,request:TranscriptRequest):boolean {return state.pending?.id===request.id&&sameSelection(state.selection,request.selection);}
 function advanceCursor(cursor:TranscriptCursor|undefined,revision:number):TranscriptCursor|undefined {return cursor?{...cursor,revision}:undefined;}
 function validTextBoundary(a:string,b:string):boolean {return !(/[\ud800-\udbff]$/.test(a)&&/^[\udc00-\udfff]/.test(b));}
-function pageBytes(page:TranscriptPage):number {return page.segments.reduce((n,s)=>n+new TextEncoder().encode(s.text).length,0);}
+// Reducer-owned segment arrays are immutable. Evicting a page also releases its cached size.
+const segmentBytes=new WeakMap<TranscriptSegment[],number>();
+const MAX_PAGE_BYTES=256*1024;
+function pageBytes(page:TranscriptPage):number {
+ const cached=segmentBytes.get(page.segments);
+ if(cached!==undefined)return cached;
+ const encoder=new TextEncoder();
+ const total=page.segments.reduce((bytes,segment)=>bytes+encoder.encode(segment.text).length,0);
+ segmentBytes.set(page.segments,total);
+ return total;
+}
 export function transcriptReducer(state:TranscriptState,action:TranscriptAction):TranscriptState {
  if(action.type==='select'){
   if(sameSelection(state.selection,action.selection))return state;
@@ -44,30 +54,44 @@ export function transcriptReducer(state:TranscriptState,action:TranscriptAction)
  if(event.taskId!==state.selection.taskId||!event.kind)return next;
  if(event.baseRevision!==state.selection.revision||event.revision!==state.selection.revision+1||event.kind==='invalidate')return invalidate(next,event.revision);
  const revision=event.revision;
- if(typeof event.text!=='string'||!event.messageId||new TextEncoder().encode(event.text).length>256*1024)return invalidate(next,revision);
- let pages=state.pages.map(page=>({...page,revision,nextCursor:advanceCursor(page.nextCursor,revision),previousCursor:advanceCursor(page.previousCursor,revision),segments:page.segments.map(s=>({...s}))}));
+ if(typeof event.text!=='string'||!event.messageId)return invalidate(next,revision);
+ const deltaBytes=new TextEncoder().encode(event.text).length;
+ if(deltaBytes>MAX_PAGE_BYTES)return invalidate(next,revision);
+ const pages=state.pages.map(page=>({...page,revision,nextCursor:advanceCursor(page.nextCursor,revision),previousCursor:advanceCursor(page.previousCursor,revision)}));
  if(event.kind==='appendText'){
   if(event.offset===undefined||!Number.isSafeInteger(event.offset)||event.offset<0)return invalidate(next,revision);
-  for(const page of pages)for(const s of page.segments)if(s.messageId===event.messageId){
-   delete s.replyRef; // A hash of older complete content cannot describe the appended reply.
-   if(s.totalLength!==event.offset)return invalidate(next,revision);
-   if(s.offset+s.text.length===event.offset){
-    if(!validTextBoundary(s.text,event.text))return invalidate(next,revision);
-    if(pageBytes(page)+new TextEncoder().encode(event.text).length<=256*1024)s.text+=event.text;
-    else page.nextCursor={epoch:event.epoch,taskId:state.selection.taskId,revision,messageId:s.messageId,offset:event.offset};
+  for(const page of pages){
+   const original=page.segments;
+   let bytes=pageBytes(page);
+   for(let i=0;i<original.length;i++){
+    const segment=original[i];
+    if(segment.messageId!==event.messageId)continue;
+    if(segment.totalLength!==event.offset)return invalidate(next,revision);
+    const changed={...segment,totalLength:event.offset+event.text.length};
+    delete changed.replyRef; // The previous digest cannot identify the updated reply.
+    if(segment.offset+segment.text.length===event.offset){
+     if(!validTextBoundary(segment.text,event.text))return invalidate(next,revision);
+     if(bytes+deltaBytes<=MAX_PAGE_BYTES){changed.text+=event.text;bytes+=deltaBytes;}
+     else page.nextCursor={epoch:event.epoch,taskId:state.selection.taskId,revision,messageId:segment.messageId,offset:event.offset};
+    }
+    if(page.segments===original)page.segments=original.slice();
+    page.segments[i]=changed;
    }
-   s.totalLength=event.offset!+event.text.length;
+   if(page.segments!==original)segmentBytes.set(page.segments,bytes);
   }
  }else{
   if(!event.role||typeof event.time!=='number'||pages.some(p=>p.segments.some(s=>s.messageId===event.messageId)))return invalidate(next,revision);
   const tail=pages.at(-1);
   if(tail&&!tail.nextCursor){
-   if(tail.segments.length<100&&pageBytes(tail)+new TextEncoder().encode(event.text).length<=256*1024)tail.segments.push({messageId:event.messageId,role:event.role,time:event.time,offset:0,text:event.text,totalLength:event.text.length});
-   else {const last=tail.segments.at(-1);if(last)tail.nextCursor={epoch:event.epoch,taskId:state.selection.taskId,revision,messageId:last.messageId,offset:last.offset+last.text.length};}
+   const bytes=pageBytes(tail)+deltaBytes;
+   if(tail.segments.length<100&&bytes<=MAX_PAGE_BYTES){
+    tail.segments=[...tail.segments,{messageId:event.messageId,role:event.role,time:event.time,offset:0,text:event.text,totalLength:event.text.length}];
+    segmentBytes.set(tail.segments,bytes);
+   }else {const last=tail.segments.at(-1);if(last)tail.nextCursor={epoch:event.epoch,taskId:state.selection.taskId,revision,messageId:last.messageId,offset:last.offset+last.text.length};}
   }
  }
  // Overflow stays unread behind a current cursor; older readable pages remain bounded.
- if(pages.some(p=>p.segments.length>100||pageBytes(p)>256*1024))return invalidate(next,revision);
+ if(pages.some(p=>p.segments.length>100||pageBytes(p)>MAX_PAGE_BYTES))return invalidate(next,revision);
  return {...next,selection:{...state.selection,revision},pages,pending:null,loading:false,needsReload:pages.length===0,error:''};
 }
 export function transcriptSegments(state:TranscriptState):TranscriptSegment[] {

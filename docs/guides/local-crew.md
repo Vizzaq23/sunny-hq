@@ -1,5 +1,9 @@
 # Local crew and Luffy conversations
 
+## Reading saved conversations — 2026-12-07
+
+Sunny keeps the saved messages in the desktop process. Workspace updates carry the project, session status, message count and latest message ID. Opening a crewmate’s local chat reads the saved messages for the selected project. Expanding a local conversation in the profile overview reads its latest assistant reply. Existing profiles use the same stored format.
+
 ## Bounded local inference — 2026-11-29
 
 Chat, council and pipeline requests share capability-based settings in `local-model-options.cjs`: temperature zero, answer-only mode when explicitly supported, and a bounded reasoning reserve otherwise. Complete input must fit alongside output; oversized conversations fail before inference. Chat and each council reply allow up to four minutes and remain cancellable. These settings do not qualify a model for a role. See the [real Sunny regression comparison and release status](../history/local-model-evaluation-2026-11-29.md).

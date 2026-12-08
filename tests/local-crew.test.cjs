@@ -237,8 +237,17 @@ test('shutdown and storage recovery guards prevent local inference',async()=>{
 test('public projection includes bounded local fields and privacy labels without opaque metadata',async()=>{
  const f=await fixture();await f.local.teach({...scope,text:'Keep this local'});await f.local.ask({...scope,prompt:'Review'});
  f.local.profile('franky').privateExtension='not public';f.local.profile('franky').sessions[0].internalSecret='not public';
+ f.local.profile('franky').sessions[0].messages[1].internalSecret='not public';
  const snapshot=require('../desktop/state-projection.cjs').createStateProjection().snapshot({...f.hub.state,tasks:[]});
- assert.equal(snapshot.localCrew.profiles.franky.sessions[0].messages.length,2);assert.equal(snapshot.growth.profiles.franky.memories[0].source.localOnly,true);assert.doesNotMatch(JSON.stringify(snapshot),/not public/);
+ const summary=snapshot.localCrew.profiles.franky.sessions[0];
+ assert.equal(summary.messageCount,2);assert.equal(Object.hasOwn(summary,'messages'),false);
+ const history=f.local.history(scope);assert.doesNotMatch(JSON.stringify(history),/not public/);assert.equal(history.length,2);assert.equal(history[1].id,summary.lastMessageId);
+ assert.equal(history[0].text,'Review');assert.equal(history[1].model,'fixture:local');
+ assert.deepEqual(f.local.history({...scope,latestReplyOnly:true}),[history[1]]);
+ assert.deepEqual(f.local.history({...scope,projectId:'q'}),[]);assert.deepEqual(f.local.history({...scope,crewId:'zoro'}),[]);
+ assert.equal(f.hub.state.localCrew.profiles.zoro,undefined);assert.throws(()=>f.local.history({...scope,projectId:'unknown'}));
+ await f.local.clear(scope);assert.deepEqual(f.local.history(scope),[]);
+ assert.equal(snapshot.growth.profiles.franky.memories[0].source.localOnly,true);assert.doesNotMatch(JSON.stringify(snapshot),/not public/);
 });
 
 test('fresh local recall uses captain lessons instead of reinforcing unverified generated answers',async()=>{

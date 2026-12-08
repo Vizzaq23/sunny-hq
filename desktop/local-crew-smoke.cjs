@@ -38,9 +38,12 @@ function fixture(state,emit){
  hub.markDirty=()=>{};hub.assertOpenForEffect=()=>{};hub.gate=new (require('./core.cjs').TaskGate)();
  hub.localCrew=service;hub.localExecution=new (require('./local-execution.cjs').LocalExecution)(hub,{execute:async(_node,_npm,_script,_root,_timeout,deps)=>{deps.onOutput('Synthetic fixture: 1 check passed.');return {exitCode:0,timedOut:false,signal:null};},runtime:()=>({node:'synthetic',npm:'synthetic'})});
  fs.writeFileSync(path.join(state.projects[0].path,'package.json'),JSON.stringify({scripts:{test:'synthetic fixture only'}}));hub.localCouncil=new (require('./local-council.cjs').LocalCouncil)(hub);hub.localPipeline=new (require('./local-pipeline.cjs').LocalPipeline)(hub);
- return {hub,enableModelSwitch(){modelSwitch=true;},hold(value){hold=value;},delayRecall(value){recallDelay=value;},lastChat:()=>lastChat,invoke(action,args){const method=action.split(':')[1];if(action.startsWith('localWorkHistory:')){if(!['list','read'].includes(method))throw Error('Unknown history fixture action');return require('./local-work-history.cjs').historyFor(hub)[method](args);}if(action.startsWith('localPipeline:')){if(method==='check')return hub.localPipeline.check(args,hub.localPipeline.checkPlan(args));return hub.localPipeline[method](args);}if(action.startsWith('localExecution:')){if(method==='check')return hub.localExecution.check(args,hub.localExecution.checkPlan(args));return hub.localExecution[method](args);}if(action.startsWith('localCouncil:')){if(!['setup','roster','start','stop','report','stopReport'].includes(method))throw Error('Unknown council fixture action');return hub.localCouncil[method](args);}if(!['models','configure','ask','stop','teach','clear','source','recall'].includes(method))throw Error('Unknown fixture action');const result=service[method](...(method==='models'?[]:[args]));return method==='recall'&&recallDelay?new Promise(resolve=>setTimeout(()=>resolve(result),recallDelay)):result;}};
+ return {hub,enableModelSwitch(){modelSwitch=true;},hold(value){hold=value;},delayRecall(value){recallDelay=value;},lastChat:()=>lastChat,invoke(action,args){const method=action.split(':')[1];if(action.startsWith('localWorkHistory:')){if(!['list','read'].includes(method))throw Error('Unknown history fixture action');return require('./local-work-history.cjs').historyFor(hub)[method](args);}if(action.startsWith('localPipeline:')){if(method==='check')return hub.localPipeline.check(args,hub.localPipeline.checkPlan(args));return hub.localPipeline[method](args);}if(action.startsWith('localExecution:')){if(method==='check')return hub.localExecution.check(args,hub.localExecution.checkPlan(args));return hub.localExecution[method](args);}if(action.startsWith('localCouncil:')){if(!['setup','roster','start','stop','report','stopReport'].includes(method))throw Error('Unknown council fixture action');return hub.localCouncil[method](args);}if(!['models','configure','ask','stop','teach','clear','source','recall','history'].includes(method))throw Error('Unknown fixture action');const result=service[method](...(method==='models'?[]:[args]));return method==='recall'&&recallDelay?new Promise(resolve=>setTimeout(()=>resolve(result),recallDelay)):result;}};
 }
 async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}){
+ const reads=[];
+ const history=localFixture.hub.localCrew.history.bind(localFixture.hub.localCrew);
+ localFixture.hub.localCrew.history=args=>{reads.push({...args});return history(args);};
  await nav('Crew');
  await wait('Boolean(document.querySelector(".crew-grid"))');
  const open=async()=>{await js(`(()=>{const button=document.querySelector('.crew-card[data-crew-id=franky]').querySelector('.journal-open');button.focus();button.click();})()`);await wait('Boolean(document.querySelector(".crew-journal"))');};
@@ -88,6 +91,18 @@ async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}
  await wait('document.querySelectorAll(".local-crew-messages article").length===2');
  await wait(`document.querySelector('[aria-label="Ask Franky"]').value===""`);
  assert.match(await js('document.querySelector(".local-crew-messages").textContent'),/No tests were run/);
+ const readsAfterChat=reads.length;
+ assert.ok(readsAfterChat>0&&reads.every(r=>r.projectId==='studio'&&r.crewId==='franky'));
+ const tab=label=>js(`Array.from(document.querySelectorAll('.crew-journal nav button')).find(b=>b.textContent===${JSON.stringify(label)}).click()`);
+ await tab('Overview');
+ await wait('Boolean(document.querySelector(".crew-profile-overview")) && !document.querySelector(".local-crew-messages article")');
+ assert.equal(reads.length,readsAfterChat,'collapsed overview loads no history');
+ await js(`Array.from(document.querySelectorAll('.profile-work-record')).find(e=>e.textContent.includes('Local conversation')).querySelector('summary').click()`);
+ await wait('document.querySelector(".crew-profile-overview").textContent.includes("No tests were run")');
+ assert.equal(reads.length,readsAfterChat+1);assert.equal(reads.at(-1).latestReplyOnly,true);
+ await tab('Local profile');await wait('document.querySelectorAll(".local-crew-messages article").length===2');
+ assert.equal(reads.at(-1).latestReplyOnly,false);
+
  assert.match(JSON.stringify(localFixture.lastChat().messages),/local-review-example.ts/);assert.match(localFixture.lastChat().messages[0].content,/Explain the tradeoffs before proposing a patch/);
  await screenshot(process.argv.includes('--local-crew-only')?'local-crew-developer.png':'local-crew-hidden-capture.png');
  await js('document.querySelector(".local-execution-panel").open=true');

@@ -76,7 +76,7 @@ async function handle(action,args={},surface='hub'){
  require('./workspace-routing.cjs').validateWorkspaceRoute(action,args);
  require('./task-commands.cjs').validateTaskCommand(action,args);
  require('./supervision-commands.cjs').validateSupervisionCommand(action,args);
- if(hub?.quiescing&&!['snapshot','workspace:get','app:export','mission:resultStatus','transcript:page','run:inspect','diagnostics:timeline','diagnostics:copy'].includes(action))throw Error('Sunny is stopping and storage needs attention. Keep this window open to copy or export drafts before restarting.');
+ if(hub?.quiescing&&!['snapshot','workspace:get','app:export','mission:resultStatus','transcript:page','localCrew:history','run:inspect','diagnostics:timeline','diagnostics:copy'].includes(action))throw Error('Sunny is stopping and storage needs attention. Keep this window open to copy or export drafts before restarting.');
  switch(action){
  case 'result:play':{const receipt=await require('./playable-launches.cjs').launchPlayable(args,{hub,stageRoot:path.join(dataDir,'playable-builds'),openPreview:({origin,entrypoint})=>require('./playable-preview.cjs').openPlayablePreview({BrowserWindow,session,parent:win,origin,entrypoint,fixture:fixture?.scenario==='playable'||fixture?.scenario==='journey-cue'})});return require('./playable-receipts.cjs').publicReceipt(receipt);}
  case 'result:stop':return require('./playable-launches.cjs').stopPlayable(args,{hub});
@@ -167,6 +167,7 @@ async function handle(action,args={},surface='hub'){
  case 'localExecution:check':{const plan=hub.localExecution.checkPlan(args);const response=await dialog.showMessageBox(win,{type:'warning',title:'Run local project check',message:'Run npm run '+plan.script+'?',detail:'Project: '+plan.record.root+'\nScript: '+plan.command+'\n\nThis executes project code with your Windows account permissions. It is not sandboxed and may access files or the network. Sunny will stop the owned process tree after two minutes.',buttons:['Cancel','Run check'],defaultId:0,cancelId:0,noLink:true});if(response.response!==1)return {cancelled:true};return hub.localExecution.check(args,plan);}
  case 'localCrew:configure':return hub.localCrew.configure(args);
  case 'localCrew:source':return hub.localCrew.source(args);
+ case 'localCrew:history':return hub.localCrew.history(args);
  case 'localCrew:recall':return hub.localCrew.recall(args);
  case 'localCrew:ask':return hub.localCrew.ask(args);
  case 'localCrew:stop':return hub.localCrew.stop(args);

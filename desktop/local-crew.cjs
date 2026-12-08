@@ -83,7 +83,16 @@ class LocalCrew{
   if(!Array.isArray(data?.models))throw Error('Invalid local model catalog.');
   return data.models.slice(0,200).filter(m=>m&&typeof m.name==='string'&&m.name.length<=200&&!/cloud/i.test(m.name)&&m.details?.format==='gguf'&&Number.isFinite(m.size)&&m.size>0).map(m=>({name:m.name,size:m.size}));
  }
- async configure(args){this.assertWritable();this.scope(args,['crewId','model','skills','instructions']);if(this.active||(this.hub.localCouncil?.active||this.hub.localCouncil?.reporter))throw Error('Stop the local reply or council before changing its setup.');const model=modelName(args.model),skills=validSkills(args.skills),instructions=guidelines(Object.hasOwn(args,'instructions')?args.instructions:this.profile(args.crewId).instructions),profile=this.profile(args.crewId),previous={...profile};Object.assign(profile,{model,skills,instructions});try{await this.save();}catch(error){if(!error.durable&&!error.uncertain)Object.assign(profile,previous);throw error;}return profile;}
+ async configure(args){this.assertWritable();this.scope(args,['crewId','model','skills','instructions']);if(this.active||(this.hub.localCouncil?.active||this.hub.localCouncil?.reporter))throw Error('Stop the local reply or council before changing its setup.');const model=modelName(args.model),skills=validSkills(args.skills),instructions=guidelines(Object.hasOwn(args,'instructions')?args.instructions:this.profile(args.crewId).instructions),profile=this.profile(args.crewId),previous={...profile};Object.assign(profile,{model,skills,instructions});try{await this.save();}catch(error){if(!error.durable&&!error.uncertain)Object.assign(profile,previous);throw error;}return {model,skills:[...skills],instructions};}
+ history(args){
+  this.scope(args,['crewId','projectId','latestReplyOnly']);
+  if(args.latestReplyOnly!==undefined&&typeof args.latestReplyOnly!=='boolean')throw Error('Invalid conversation view.');
+  const session=this.hub.state.localCrew.profiles[args.crewId]?.sessions.find(item=>item.projectId===args.projectId);
+  const messages=session?.messages??[];
+  const latest=args.latestReplyOnly?messages.findLast(message=>message.role==='assistant'):undefined;
+  const selected=args.latestReplyOnly?(latest?[latest]:[]):messages;
+  return selected.map(({id,role,text,time,model})=>({id,role,text,time,...(model===undefined?{}:{model})}));
+ }
  source(args){this.scope(args,['crewId','projectId','path','startLine']);return require('./local-source.cjs').readLocalSource(this.hub.project(args.projectId).path,args.path,args.startLine);}
  recall(args){this.scope(args,['crewId','projectId','query']);const query=args.query??'';if(typeof query!=='string'||query.length>16000||query.includes('\0'))throw Error('Invalid recall query.');const candidates=this.hub.growth.contextCandidates(args.crewId,query,args.projectId,'local');return {enabled:this.hub.growth.data.enabled,memories:this.hub.growth.contextPacket(candidates).memories};}
  session(profile,projectId){let session=profile.sessions.find(s=>s.projectId===projectId);if(!session){if(profile.sessions.length>=20)throw Error('This crewmate has 20 project conversations. Clear one before adding another.');session={projectId,status:'idle',messages:[]};profile.sessions.push(session);}return session;}

@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {CrewChatHistory} from './CrewChatHistory';
 import {LocalExecutionPanel} from './LocalExecutionPanel';
 import type {Snapshot} from '../shared';
 import {useDraft,clearSubmittedDraft} from '../useDraft';
@@ -11,7 +12,7 @@ type Invoke=<T=unknown>(action:string,args?:unknown)=>Promise<T>;
 const skills=Object.entries(specialties.skills).map(([id,value])=>({id,...value}));
 const crewSpecialties:Record<string,{role:string;skills:string[];guidelines:string;useWhen:string;deliverable:string;starter:string}>=specialties.crew;
 
-export function LocalCrewPanel({initialProjectId,crewId,name,snapshot,invoke}:{initialProjectId?:string;crewId:string;name:string;snapshot:Snapshot;invoke:Invoke}){
+export function LocalCrewPanel({chatOpen,initialProjectId,crewId,name,snapshot,invoke}:{chatOpen:boolean;initialProjectId?:string;crewId:string;name:string;snapshot:Snapshot;invoke:Invoke}){
  const profile=snapshot.localCrew?.profiles[crewId];
  const specialty=crewSpecialties[crewId];
  const [projectId,setProjectId]=useState(initialProjectId??snapshot.projects[0]?.id??'');
@@ -55,7 +56,7 @@ export function LocalCrewPanel({initialProjectId,crewId,name,snapshot,invoke}:{i
   {otherRun?<div className="local-crew-busy"><p role="status">{CREW_BY_ID.get(otherRun.crewId)?.name??otherRun.crewId} is using the local model for {snapshot.projects.find(p=>p.id===otherRun.projectId)?.name??'another project'}.</p><button disabled={busy} onClick={()=>void perform(async()=>{await invoke('localCrew:stop',otherRun);setNotice('Stopped the other local reply.');})}>Stop other local reply</button></div>:null}
   {council||reporter?<p className="local-crew-busy" role="status">{council?'A crew council is working.':'Morgans is preparing a bulletin.'} Close this profile and open Luffy to watch or stop it before starting another local reply.</p>:null}
   {session?.error?<p role="alert" className="journal-error">{session.error}</p>:null}
-  <div className="local-crew-messages" aria-label={`Conversation with ${name}`}>{session?.messages.map(m=><article key={m.id}><strong>{m.role==='user'?'You':name}</strong>{m.model?<small> · {m.model}</small>:null}<p>{m.text}</p></article>)}</div>
+  <div className="local-crew-messages" aria-label={`Conversation with ${name}`}>{chatOpen&&session?.messageCount?<CrewChatHistory key={JSON.stringify([snapshot.epoch,crewId,projectId])} crewId={crewId} session={session} name={name} invoke={invoke}/>:null}</div>
   <LocalSourcePicker key={`${crewId}:${projectId}`} crewId={crewId} projectId={projectId} prompt={prompt} onPrompt={setPrompt} invoke={invoke}/>
   <LocalRecallPreview crewId={crewId} projectId={projectId} query={prompt} growth={snapshot.growth} invoke={invoke}/>
   <form onSubmit={e=>{e.preventDefault();void ask();}}>

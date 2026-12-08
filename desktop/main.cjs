@@ -177,7 +177,7 @@ async function handle(action,args={},surface='hub'){
  case 'crew:memoryEnabled':if(typeof args.enabled!=='boolean')throw Error('Choose on or off.');hub.growth.data.enabled=args.enabled;hub.changed();return;
  case 'crew:discuss':return hub.discuss(args);
  case 'crew:cancelDiscussion':hub.cancelDiscussion();return;
- case 'asset:crewTexture':{const names={blimp:'morgans-blimp-key.png',crew:'crew-deck-sprites.png',actions:'crew-actions.png',ship:'ship-companion-key.png',walk:'crew-walk.png',states:'crew-pet-states.png',residents:'island-residents.png'};const name=names[args.kind||'crew'];if(!name)throw Error('Unknown texture');return 'data:image/png;base64,'+fs.readFileSync(path.join(__dirname,'../dist/assets',name)).toString('base64');}
+ case 'asset:crewTexture':return require('./crew-texture.cjs').crewTexture(path.join(__dirname,'../dist/assets'),args.kind||'crew');
  case 'companion:show':await showCompanion();win.minimize();return;
  case 'companion:restore':{const request=args.workspace?validWorkspaceRequest(args.workspace):null;restoreHub();if(request)win.webContents.send('sunny:event',{type:'workspace:open',data:request});return;}
  case 'companion:hide':companion?.hide();return;

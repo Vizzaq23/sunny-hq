@@ -103,10 +103,17 @@ app.whenReady().then(async()=>{
  const click=async selector=>{await prepare(selector);await wait(`!document.querySelector(${JSON.stringify(selector)}).disabled`);await js(`(()=>{const element=document.querySelector(${JSON.stringify(selector)});element.focus();element.click();})()`);await delay(70);await revealConversations();};
  const fill=async(selector,value)=>{await prepare(selector);return js(`(()=>{const element=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(element.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(element,${JSON.stringify(value)});element.dispatchEvent(new Event('input',{bubbles:true}));})()`);};
  const select=async(selector,value)=>{await prepare(selector);return js(`(()=>{const element=document.querySelector(${JSON.stringify(selector)});element.value=${JSON.stringify(value)};element.dispatchEvent(new Event('change',{bubbles:true}));})()`);};
- const nav=async label=>{const visibleLabel=label==='Home'?'Luffy':label;await js(`(()=>{const button=Array.from(document.querySelectorAll('.sidebar .main-nav button,.sidebar-foot>button')).find(button=>button.querySelector('span')?.textContent===${JSON.stringify(visibleLabel)});if(!button)throw Error('Missing navigation target');const more=button.closest('.nav-more');if(more&&more.querySelector('[hidden]'))more.querySelector(':scope > button').click();button.focus();button.click();})()`);await delay(70);if(label==='Home')await revealConversations();};
+ const nav=async label=>{const visibleLabel=({Home:'Overview',Luffy:'Overview','The Sunny':'Ship controls','Morgans’ blimp':'Briefings'})[label]||label;await js(`(()=>{const button=Array.from(document.querySelectorAll('.sidebar .main-nav button,.sidebar-foot>button')).find(button=>button.querySelector('span')?.textContent===${JSON.stringify(visibleLabel)});if(!button)throw Error('Missing navigation target');button.focus();button.click();})()`);await delay(70);if(label==='Home')await revealConversations();};
  const reload=async()=>{const loaded=new Promise(resolve=>win.webContents.once('did-finish-load',resolve));win.reload();await loaded;await wait('Boolean(document.querySelector(".helm-workspace,.workbench,.home-page,.loading-deck[role=alert]"))');if(await js('Boolean(document.querySelector(".helm-workspace"))'))await nav('Home');await revealConversations();};
  const conversationStarters=async()=>{await wait('Boolean(document.querySelector(".mission-board"))');await js('(()=>{const details=Array.from(document.querySelectorAll(".journey-surface > details")).find(d=>d.querySelector("summary").textContent.trim()==="Conversation starters");if(!details)throw Error("Missing conversation starters disclosure");if(!details.open)details.querySelector("summary").click();})()');await wait('Boolean(document.querySelector(".mission-card button"))');};
- const newConversation=async(projectId)=>{const name=state.projects.find(p=>p.id===projectId)?.name;await js(`(()=>{const button=Array.from(document.querySelectorAll('.sidebar .project-nav')).find(button=>button.querySelector('b').textContent===${JSON.stringify(name)});button.focus();button.click();})()`);await wait('Boolean(document.querySelector(".workbench .mission-start"))');assert.equal(await js('document.querySelector(".start-fields label:first-child select").value'),projectId,'direct project shortcut opens that exact project');};
+ const newConversation=async projectId=>{
+  const project=state.projects.find(p=>p.id===projectId);
+  assert.ok(project,'Fixture project exists');
+  await nav('Projects');
+  await click('[aria-label='+JSON.stringify('Open '+project.name+' workbench')+']');
+  await wait('Boolean(document.querySelector(".workbench .mission-start"))');
+  assert.equal(await js('document.querySelector(".start-fields select").value'),projectId);
+ };
  const screenshot=async name=>{
   let lastError;
   for(let attempt=1;attempt<=3;attempt++){
@@ -174,7 +181,7 @@ app.whenReady().then(async()=>{
     await screenshot('crew-routes-'+width+'.png');
     await click(button);
     await wait('Boolean(document.querySelector(".mission-start"))');
-    assert.deepEqual(await js('Array.from(document.querySelectorAll(".start-fields select"),s=>s.value).slice(0,2)'),[projectId,crewId]);
+    assert.deepEqual(await js('[document.querySelector(".start-fields select").value,document.querySelector(".workbench-crew select").value]'),[projectId,crewId]);
     assert.ok((await js('document.querySelector(".composer textarea").value')).includes(brief));
     assert.equal(state.tasks.length,count);
    }

@@ -5,10 +5,11 @@ async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}
  const profileButton=async label=>js(`(()=>{const button=Array.from(document.querySelectorAll('.local-crew-panel button')).find(item=>item.textContent===${JSON.stringify(label)});if(!button||button.disabled)throw Error('Unavailable profile action');for(let parent=button.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;button.focus();button.click();})()`);
  await nav('Home');
  await js('document.querySelectorAll(".toast button").forEach(button=>button.click())');
- assert.deepEqual(await js('Array.from(document.querySelectorAll(".main-nav>button span")).map(node=>node.textContent)'),['Luffy','Crew','Projects','The Sunny']);
- await click('.nav-more>button');await wait('document.querySelector(".nav-more>button").getAttribute("aria-expanded")==="true"');
- await key('Tab');await wait('document.activeElement===document.querySelector(".nav-more-links>button")');
- await key('Escape');await wait('document.querySelector(".nav-more-links").hidden');assert.equal(await js('document.activeElement===document.querySelector(".nav-more>button")'),true);
+ assert.deepEqual(await js('Array.from(document.querySelectorAll(".navigation-group button span"),node=>node.textContent)'),['Overview','Inbox','Missions','Projects','Crew','Ship controls','Briefings','Library','Tools']);
+ await js('document.querySelector("[data-route=home]").focus()');
+ await key('Tab');await wait('document.activeElement?.dataset.route==="inbox"');
+ await key('Enter');await wait('document.querySelector(".app-shell").dataset.view==="inbox"');
+ await nav('Home');
  await click('.quick-switch-trigger');await fill('.quick-switcher input','Luffy');await wait('document.querySelector(".quick-switcher [role=option]")?.textContent.includes("Luffy")');
  await key('Escape');await wait('!document.querySelector(".quick-switcher").open');
  await nav('Projects');
@@ -83,7 +84,7 @@ async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}
  try{
   win.setSize(1000,750);await wait('innerWidth<=1000');await nav('Home');
   assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),'minimum desktop width has no horizontal document overflow');
-  await click('.nav-more>button');await screenshot('crew-navigation-1000.png');await key('Escape');
+  await screenshot('crew-navigation-1000.png');
   win.setSize(480,800);await wait('innerWidth<500');
   assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),'compact captain layout has no horizontal document overflow');
   await screenshot('crew-captain-compact.png');

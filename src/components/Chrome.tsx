@@ -34,24 +34,30 @@ export function Sidebar({view,onView,attention,open,onToggle,search}:{search?:Re
     if(!open)return;
     if(event.key==='Escape'){event.preventDefault();onToggle();return;}
     if(event.key!=='Tab')return;
-    const controls=Array.from(sidebarRef.current?.querySelectorAll<HTMLElement>('button,a[href],select,input,[tabindex="0"]')??[]).filter(element=>element.getClientRects().length>0);
+    const controls=Array.from(sidebarRef.current?.querySelectorAll<HTMLElement>('button,summary,a[href],select,input,[tabindex="0"]')??[]).filter(element=>element.getClientRects().length>0);
     const first=controls[0],last=controls.at(-1);
     if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}
     else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
   }
+  const routeButton=(item:(typeof navigation)[number]['items'][number])=><button key={item.id} data-route={item.id}
+          className={view===item.id?'active':''} aria-current={view===item.id?'page':undefined}
+          onClick={()=>onView(item.id)}>
+          <item.icon size={18} aria-hidden="true"/><span>{item.label}</span>
+          {item.id==='inbox'&&attention>0?<em aria-label={`${attention} ${attention===1?'task needs':'tasks need'} attention`}>{attention}</em>:null}
+        </button>;
+  const homeLinks=navigation.flatMap(group=>[...group.items] as (typeof navigation)[number]['items'][number][]);
+  const primary=new Set<ViewId>(['home','inbox','crew','projects']);
   return <aside id="sunny-navigation" ref={sidebarRef} onKeyDown={handleNavigationKey} className={`sidebar ${open?'is-open':''}`}>
     <div className="brand"><span className="brand-mark"><ShipWheel size={22}/></span><span><strong>Sunny HQ</strong></span><button className="mobile-close" onClick={onToggle} aria-label="Close menu"><X/></button></div>
     {search}
     <nav className="main-nav" aria-label="Main navigation">
 
-      {navigation.map(group=><div className="navigation-group" key={group.label}>
+      {view==='home'?<div className="home-navigation">
+       <div className="navigation-group">{homeLinks.filter(item=>primary.has(item.id)).map(routeButton)}</div>
+       <details className="more-routes"><summary>More</summary><div className="navigation-group">{homeLinks.filter(item=>!primary.has(item.id)).map(routeButton)}</div></details>
+      </div>:navigation.map(group=><div className="navigation-group" key={group.label}>
         <h2>{group.label}</h2>
-        {group.items.map(item=><button key={item.id} data-route={item.id}
-          className={view===item.id?'active':''} aria-current={view===item.id?'page':undefined}
-          onClick={()=>onView(item.id)}>
-          <item.icon size={18} aria-hidden="true"/><span>{item.label}</span>
-          {item.id==='inbox'&&attention>0?<em aria-label={`${attention} tasks need attention`}>{attention}</em>:null}
-        </button>)}
+        {group.items.map(routeButton)}
       </div>)}
     </nav>
     <div className="sidebar-foot">

@@ -5,7 +5,7 @@ async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}
  const profileButton=async label=>js(`(()=>{const button=Array.from(document.querySelectorAll('.local-crew-panel button')).find(item=>item.textContent===${JSON.stringify(label)});if(!button||button.disabled)throw Error('Unavailable profile action');for(let parent=button.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;button.focus();button.click();})()`);
  await nav('Home');
  await js('document.querySelectorAll(".toast button").forEach(button=>button.click())');
- assert.deepEqual(await js('Array.from(document.querySelectorAll(".navigation-group button span"),node=>node.textContent)'),['Overview','Inbox','Missions','Projects','Crew','Ship controls','Briefings','Library','Tools']);
+ assert.deepEqual(await js('Array.from(document.querySelectorAll(".navigation-group button span"),node=>node.textContent)'),['Overview','Inbox','Projects','Crew','Missions','Ship controls','Briefings','Library','Tools']);
  await js('document.querySelector("[data-route=home]").focus()');
  await key('Tab');await wait('document.activeElement?.dataset.route==="inbox"');
  await key('Enter');await wait('document.querySelector(".app-shell").dataset.view==="inbox"');

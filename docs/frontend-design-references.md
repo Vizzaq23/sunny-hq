@@ -24,4 +24,4 @@ Run the Electron workflow fixture with `--whole-ui-audit` after building. It cov
 
 ### Overview composition
 
-The desktop deck places the illustrated ship beside a decision desk, then groups work by crewmate in an illustrated roster. On narrow windows the decision precedes the ship. Selecting a crewmate with assigned work filters the queue to their jobs. Selecting a crewmate without tracked work opens their workspace. The decision desk and job list use the same recorded work and exact-run destinations. The Deep Ocean paper swatch separates captain decisions from the ocean artwork in both appearances.
+The desktop deck pairs the ship with one decision. On narrow windows the decision comes first. The roster shows members with active tracked work and their assignments. A single job opens directly. Multiple jobs open a filtered list. More crew reveals the other members; All jobs reveals filters and history. Deck and workspace controls, plus secondary navigation, stay behind named disclosures. No job, permission, or acceptance is started by inspection.

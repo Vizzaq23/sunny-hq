@@ -8,8 +8,10 @@ exports.check=async({js,wait,select,fill,click,nav,screenshot,win,state,emit})=>
  state.localCrew.execution=[{id:'fixture-edit',pipelineId:current.id,projectId:'studio',crewId:'franky',model:'fixture:local',prompt:'Fixture only',status:'prepared',createdAt:Date.now(),edits:[{path:'sample.cjs',before:'old sample',after:'new sample'}]}];
  emit();await nav('Home');
  await wait('Boolean(document.querySelector(`[data-watch-id="pipeline:current-run"]`))');
- assert.equal(await js('document.querySelector(".captain-watch").closest("details")'),null);
- checks.push('watch-visible-outside-captain-desk');
+ assert.equal(await js('document.querySelector(".bridge-job-drawer").open'),false);
+ await click('.bridge-job-drawer>summary');
+ assert.equal(await js('document.querySelector(".bridge-job-drawer").open'),true);
+ checks.push('job-list-opens-on-demand');
  await select('[aria-label="Watch project"]','studio');
  assert.equal(await js('Boolean(document.querySelector(`[data-watch-id="pipeline:other-run"]`))'),false);
  await fill('[aria-label="Search crew work"]','current-run');
@@ -152,7 +154,7 @@ exports.check=async({js,wait,select,fill,click,nav,screenshot,win,state,emit})=>
   assert.equal(await js('document.documentElement.scrollWidth<=innerWidth'),true);
   assert.equal(await js('Array.from(document.querySelectorAll("[data-watch-lane]")).every(el=>el.getBoundingClientRect().height>=44)'),true);
   if(width===1440){
-   assert.ok(await js('(()=>{const rail=document.querySelector(".sidebar").getBoundingClientRect();return rail.width>=180&&rail.width<=220&&[...document.querySelectorAll(".navigation-group button span")].every(label=>{const r=label.getBoundingClientRect();return r.width>0&&r.right<=rail.right;});})()'),'Desktop navigation labels fit the expanded rail');
+   assert.ok(await js('(()=>{const rail=document.querySelector(".sidebar").getBoundingClientRect();return rail.width>=180&&rail.width<=220&&[...document.querySelectorAll(".home-navigation > .navigation-group button span")].every(label=>{const r=label.getBoundingClientRect();return r.width>0&&r.right<=rail.right;});})()'),'Desktop navigation labels fit the expanded rail');
    assert.equal(await js('document.querySelector(".harbor-scene").getBoundingClientRect().bottom<=document.querySelector(".captain-watch").getBoundingClientRect().top && !document.querySelector(".dashboard-projects").open'),true);
   }
   await screenshot('dashboard-layout-'+appearance+'-'+width+'.png');

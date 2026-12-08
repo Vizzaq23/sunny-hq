@@ -17,6 +17,7 @@ export function CaptainWatch({world,returnJobId,snapshot,onOpen,onMission,onPipe
  const [projectId,setProjectId]=useState(''),[query,setQuery]=useState('');
  const [owner,setOwner]=useState('');
  const queue=useRef<HTMLElement>(null);
+ const drawer=useRef<HTMLDetailsElement>(null);
  const crewFor=(item:WatchItem):string[]=>{
   if(item.crewId)return [item.crewId];
   const council=item.councilId?snapshot.localCrew?.councils?.find(c=>c.id===item.councilId):undefined;
@@ -27,6 +28,7 @@ export function CaptainWatch({world,returnJobId,snapshot,onOpen,onMission,onPipe
  for(const job of jobs){for(const id of crewFor(job)){const group=assigned.get(id)??[];group.push(job);assigned.set(id,group);}}
  const aboard=[...CREW,...Array.from(assigned.keys()).filter(id=>!CREW.some(c=>c.id===id)).flatMap(id=>CREW_BY_ID.get(id)??[])];
  const showQueue=(member:string,nextLane:WatchLane|'all')=>{
+  if(drawer.current)drawer.current.open=true;
   setOwner(member);setLane(nextLane);setProjectId('');setQuery('');setLimit(3);
   queue.current?.querySelector<HTMLElement>('h3')?.focus({preventScroll:true});
   queue.current?.scrollIntoView({block:'start',behavior:'instant'});
@@ -45,18 +47,23 @@ export function CaptainWatch({world,returnJobId,snapshot,onOpen,onMission,onPipe
  const recentCouncil=!items.length&&lane==='all'&&!query.trim()&&onCouncil
   ?(snapshot.localCrew?.councils??[]).filter(c=>(!projectId||c.projectId===projectId)&&['ready','partial','interrupted','failed'].includes(c.status)).reduce<LocalCouncil|undefined>((recent,c)=>!recent||c.updatedAt>=recent.updatedAt?c:recent,undefined)
   :undefined;
- const crewRoster=<section className="bridge-roster" aria-label="Crew on board">
-  <header><h2>Crew on board</h2><span>{aboard.length} crewmates</span></header>
-  <div className="bridge-berths">{aboard.map(member=>{
-   const work=assigned.get(member.id)??[],job=work[0];
-   return <button type="button" key={member.id} className="bridge-berth" data-crew-owner={member.id} data-state={job?.lane??'idle'}
-     aria-label={job?`${member.name}, ${work.length} assigned, ${job.label}. Show jobs`:`${member.name}, no tracked assignment. Open workspace`}
-     onClick={()=>job?showQueue(member.id,'all'):onOpen({crewId:member.id})}>
-     <CrewPortrait crew={member}/><span className="berth-copy"><strong>{member.name}</strong><span>{job?.label??'No tracked job'}</span>{job&&<small title={job.title}>{job.title}</small>}</span>
-   </button>;
-  })}</div></section>;
+ const onDuty=aboard.filter(member=>assigned.get(member.id)?.some(job=>job.lane==='active'));
+ const remaining=aboard.filter(member=>!onDuty.includes(member));
+ const berth=(member:typeof CREW[number])=>{
+  const work=assigned.get(member.id)??[],job=work[0];
+  const open=()=>{if(work.length>1)showQueue(member.id,'all');else if(job)openJob(job);else onOpen({crewId:member.id});};
+  return <button type="button" key={member.id} className="bridge-berth" data-crew-owner={member.id} data-state={job?.lane??'idle'}
+    aria-label={job?`${member.name}, ${job.label}, ${job.title}`:`Open ${member.name}’s workspace`} onClick={open}>
+    <CrewPortrait crew={member}/><span className="berth-copy"><strong>{member.name}</strong>{job&&<small title={job.title}>{job.title}</small>}</span>
+  </button>;
+ };
  const activity=(<>
-  {crewRoster}
+  <section className="bridge-roster" aria-label="Crew on board">
+   <header><h2>On duty</h2>{onDuty.length>0&&<span>{onDuty.length}</span>}</header>
+   {onDuty.length?<div className="bridge-berths">{onDuty.map(berth)}</div>:<p className="off-duty">No assigned crew jobs running.</p>}
+   {remaining.length>0&&<details className="other-crew"><summary>More crew ({remaining.length})</summary><div className="bridge-berths">{remaining.map(berth)}</div></details>}
+  </section>
+  <details className="bridge-job-drawer" ref={drawer} open={returnJobId?true:undefined}><summary>All jobs ({jobs.length})</summary>
   <section ref={queue} className="captain-watch" aria-label="Captain’s watch"><header><h3 tabIndex={-1}><Compass size={22} aria-hidden="true"/> Crew activity</h3>{owner&&<button className="owner-filter" onClick={()=>setOwner('')}>{CREW_BY_ID.get(owner)?.name??owner} ×</button>}</header>
   <details className="watch-controls"><summary>Search &amp; filter{projectId||query?' · filtered':''}</summary>
    <div className="watch-search"><label>Project<select aria-label="Watch project" value={projectId} onChange={event=>{setProjectId(event.target.value);setLimit(3);}}><option value="">All projects</option>{snapshot.projects.map(project=><option key={project.id} value={project.id}>{project.name}</option>)}</select></label><label>Find work<input type="search" aria-label="Search crew work" placeholder="Job, crew or status…" value={query} onChange={event=>{setQuery(event.target.value);setLimit(3);}}/></label></div>
@@ -68,17 +75,13 @@ export function CaptainWatch({world,returnJobId,snapshot,onOpen,onMission,onPipe
   {recentCouncil&&<button className="watch-recent" onClick={()=>onCouncil?.(recentCouncil.projectId,recentCouncil.id)}><span>Last crew session</span><strong>{recentCouncil.objective}</strong><small>{snapshot.projects.find(project=>project.id===recentCouncil.projectId)?.name??'Project unavailable'}</small><ArrowUpRight size={16} aria-hidden="true"/></button>}
   {visible.length>limit?<button className="watch-more" onClick={()=>setLimit(n=>n+6)}>Show more ({visible.length-limit} remaining)</button>:null}
 
- </section></>);
- const actionable=items.filter(item=>item.lane!=='active');
- const decisions=<aside className="decision-desk" aria-label="Captain’s decisions">
-   <div className="decision-heading"><h2>Decision desk</h2><span>{actionable.length}</span></div>
+ </section></details></>);
+ const decisions=<aside className="decision-desk" aria-label="Your next decision">
    {urgent?<button className="deck-alert" data-crew-alert={urgent.id} onClick={()=>openJob(urgent)}>
-    <span className="decision-state">{urgent.lane==='review'?'Ready for review':'Needs you'}</span>
+    <span className="decision-state">{urgent.lane==='review'?'To review':'Needs you'}</span>
     <strong>{urgent.label}</strong><span className="decision-detail">{urgent.detail}</span>
-    <span className="decision-context">{[CREW_BY_ID.get(urgent.crewId??'')?.name,snapshot.projects.find(p=>p.id===urgent.projectId)?.name].filter(Boolean).join(' · ')}</span>
     <span className="decision-action">{urgent.action}<ArrowUpRight size={16}/></span>
-   </button>:<div className="decision-clear"><CheckCircle2 size={24}/><strong>No decisions waiting</strong></div>}
-   <div className="decision-counts" aria-label="Open work by status">{lanes.map(group=><button key={group.id} onClick={()=>showQueue('',group.id)}><b>{items.filter(item=>item.lane===group.id).length}</b><span>{group.name}</span></button>)}</div>
+   </button>:<div className="decision-clear"><CheckCircle2 size={20}/><strong>No decisions waiting</strong></div>}
  </aside>;
  return world?<div className="overview-main"><div className="overview-world">{world(activity,decisions)}</div></div>:<>{decisions}{activity}</>;
 }

@@ -21,6 +21,7 @@ app.on('before-quit',quit.beforeQuit);
 ipcMain.handle('sunny:invoke',async(event,action,args={})=>{
  if(!win||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame)throw Error('Untrusted preview window.');
  if(action==='snapshot')return transport.snapshot();
+ if(action==='localCrew:history')return hub.localCrew.history(args);
  if(hub.quiescing)throw Error('The local preview is saving before closing.');
  if(action==='localCrew:models'){
   if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).length)throw Error('Invalid model catalog request.');

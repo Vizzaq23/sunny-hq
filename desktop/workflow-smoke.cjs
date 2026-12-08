@@ -224,7 +224,17 @@ app.whenReady().then(async()=>{
     win.setContentSize(width,height);await wait('innerWidth==='+width+'&&innerHeight==='+height);await nav('Home');
     const row='[data-watch-id="task:design"] .watch-open';
     await wait('document.querySelector(".deck-alert")?.textContent.includes("npm test")');
-    assert.ok(await js('document.querySelector(".deck-alert").getBoundingClientRect().bottom<=document.querySelector(".harbor-scene").getBoundingClientRect().top'));
+    const layout=await js(`(()=>{const bounds=selector=>document.querySelector(selector).getBoundingClientRect().toJSON();
+      return {desk:bounds('.decision-desk'),ship:bounds('.harbor-scene'),roster:bounds('.bridge-roster')};})()`);
+    if(width===1440)assert.ok(layout.ship.right<=layout.desk.left&&Math.abs(layout.ship.top-layout.desk.top)<2,'decision desk sits beside the ship');
+    else assert.ok(layout.desk.bottom<=layout.ship.top,'compact decisions appear first');
+    assert.ok(layout.ship.bottom<=layout.roster.top,'crew roster immediately follows the deck');
+    assert.equal(await js('document.querySelectorAll(".bridge-berth").length>=10'),true);
+    await click('[data-crew-owner="robin"]');
+    await wait('document.querySelector(".owner-filter")?.textContent.includes("Robin")');
+    assert.equal(await js('document.querySelector(".watch-list li").dataset.watchId'),'task:research');
+    await click('.owner-filter');
+    await js('document.querySelector("#sunny-main").scrollTo({top:0,behavior:"instant"})');
     assert.ok(await js('document.querySelector(".harbor-scene").getBoundingClientRect().bottom<=document.querySelector(".captain-watch").getBoundingClientRect().top'));
     assert.equal(await js('document.querySelector(".watch-list li").dataset.state'),'active');
     await screenshot('crew-bridge-'+width+'.png');

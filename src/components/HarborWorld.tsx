@@ -8,8 +8,8 @@ import {CrewJournal} from './CrewJournal';
 import {HandoffParcels} from './HandoffParcels';
 
 import {MorgansShortcut} from './MorgansShortcut';
-type Props={activity:ReactNode;snapshot:Snapshot;context:WorkContext|null;projectId?:string;onProject:(id:string)=>void;onContext:(context:WorkContext)=>void;onProjectRoom:(id:string)=>void;onCaptain:()=>void;onUnread:()=>void;onExplore:()=>void;onImport:()=>void;onWorkspace:(value:{projectId?:string;crewId?:CrewId;taskId?:string})=>void;invoke:<T=unknown>(action:string,args?:unknown)=>Promise<T>};
-export function HarborWorld({activity,snapshot,context,projectId,onProject,onContext,onProjectRoom,onCaptain,onUnread,onExplore,onImport,onWorkspace,invoke}:Props){
+type Props={decisions:ReactNode;activity:ReactNode;snapshot:Snapshot;context:WorkContext|null;projectId?:string;onProject:(id:string)=>void;onContext:(context:WorkContext)=>void;onProjectRoom:(id:string)=>void;onCaptain:()=>void;onUnread:()=>void;onExplore:()=>void;onImport:()=>void;onWorkspace:(value:{projectId?:string;crewId?:CrewId;taskId?:string})=>void;invoke:<T=unknown>(action:string,args?:unknown)=>Promise<T>};
+export function HarborWorld({activity,decisions,snapshot,context,projectId,onProject,onContext,onProjectRoom,onCaptain,onUnread,onExplore,onImport,onWorkspace,invoke}:Props){
  const [waterPaused,setWaterPaused]=useState(false);
  const waterStill=waterPaused||snapshot.settings.reducedMotion;
  const [crewId,setCrewId]=useState<CrewId|null>(null),[panel,setPanel]=useState<'crew'|'handoffs'|null>(null);
@@ -25,10 +25,12 @@ export function HarborWorld({activity,snapshot,context,projectId,onProject,onCon
  const openPanel=(next:'crew'|'handoffs')=>{panelTrigger.current=document.activeElement as HTMLElement;setPanel(current=>current===next?null:next);};
  const closePanel=()=>{setPanel(null);panelTrigger.current?.focus();};
  return <section className="harbor-world" data-hidden={hidden} aria-label="Sunny harbor workspace">
-  <header className="harbor-heading"><h1>The Thousand Sunny</h1><div className="harbor-tools"><label className="harbor-project"><MapPin size={16}/><span>Project</span><select aria-label="Harbor project" value={project?.id??''} onChange={event=>onProject(event.target.value)}><option value="">Choose a project…</option>{snapshot.projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><button className="harbor-captain" onClick={onCaptain}><MessageCircle size={18}/> Talk to Luffy</button></div></header>
-  <div className="harbor-scene" inert={Boolean(panel)} data-panel-open={Boolean(panel)}>
+  <header className="harbor-heading"><div className="bridge-name"><span className="bridge-heading-icon" aria-hidden="true"><Compass/></span><h1>The Thousand Sunny</h1></div><div className="harbor-tools"><label className="harbor-project"><MapPin size={16}/><span>Project</span><select aria-label="Harbor project" value={project?.id??''} onChange={event=>onProject(event.target.value)}><option value="">Choose a project…</option>{snapshot.projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><button className="harbor-captain" onClick={onCaptain}><MessageCircle size={18}/> Talk to Luffy</button></div></header>
+  <div className="bridge-deck"><div className="harbor-scene" inert={Boolean(panel)} data-panel-open={Boolean(panel)}>
    <div className="harbor-water" aria-hidden="true"><WaterSurface paused={waterStill||hidden||Boolean(panel)}/></div>
    <div className="harbor-ship helm-scene"><ShipView seaPaused={waterStill||hidden||Boolean(panel)} compact snapshot={snapshot} context={context?.projectId===project?.id?context:null} invoke={invoke} onSelectCrew={setCrewId} onWorkspace={onWorkspace} onNavigate={onExplore} onImport={onImport}/></div>
+  </div>
+   {decisions}
   </div>
   {activity}
   <button className="harbor-destination" disabled={!project} onClick={()=>project&&onProjectRoom(project.id)}><span><Anchor size={16}/> Project quarters</span><strong>{project?.name??(projectId?'Project unavailable':'Choose your destination')}</strong><small>{project?'Open quarters & missions':'Choose or import a project above'} <ArrowUpRight size={14}/></small></button>

@@ -1,0 +1,92 @@
+/* Overview uses the ship as a work surface, with a separate decision column. */
+.bridge-shell .overview-world { container: overview / inline-size; }
+.bridge-shell.voyage-ui.continuous-shell .overview-main .harbor-world {
+  display:block; background:transparent; border:0; border-radius:0; overflow:visible;
+}
+.bridge-shell.voyage-ui.continuous-shell .overview-main .harbor-heading {
+  background:transparent !important; padding:4px 0 20px; border:0; flex-flow:row wrap; align-items:center;
+}
+.bridge-name { display:flex; align-items:center; gap:14px; }
+.bridge-heading-icon {
+  width:46px; height:46px; display:grid; place-items:center; border:1px solid var(--bridge-line); border-radius:50%; color:var(--bridge-accent);
+}
+.bridge-heading-icon svg { width:28px; height:28px; stroke-width:1.45; }
+.bridge-shell.voyage-ui .bridge-name h1 {
+  font:500 clamp(30px,3.5vw,54px)/1.08 Georgia,serif; letter-spacing:-.055em; margin:0;
+}
+.bridge-deck { display:grid; grid-template-columns:minmax(0,2.45fr) minmax(235px,1fr); gap:16px; align-items:stretch; }
+.bridge-shell.voyage-ui.continuous-shell .bridge-deck .harbor-scene {
+  min-width:0; height:auto; min-height:clamp(292px,28vw,415px); border-radius:14px; border:1px solid var(--bridge-line);
+}
+.bridge-deck .harbor-scene::after {
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:1;
+  background:radial-gradient(ellipse at center,transparent 46%,#0a1a4a35 100%); border-radius:inherit;
+}
+.bridge-shell .decision-desk {
+  display:flex; flex-direction:column; gap:14px; color:#0a1a4a; background:#e0f7ff; border-radius:14px;
+  padding:clamp(16px,1.5vw,24px); min-width:0; box-sizing:border-box;
+}
+.decision-heading,.bridge-roster header { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.bridge-shell .decision-heading h2,.bridge-shell .bridge-roster h2 {
+  color:inherit; font:500 clamp(22px,2.2vw,32px)/1.1 Georgia,serif; letter-spacing:-.04em; margin:0;
+}
+.decision-heading>span { border:1px solid #a8ceda; padding:2px 8px; border-radius:20px; font:600 13px/1.5 Barlow,sans-serif; }
+html[data-appearance] .bridge-shell.voyage-ui.continuous-shell .decision-desk .deck-alert {
+  display:flex; flex-direction:column; align-items:flex-start; gap:6px; flex:1; width:100%; min-width:0; margin:0;
+  background:white !important; color:#0a1a4a !important; text-align:left; padding:14px 15px; border:1px solid #abcbd6;
+  border-left:3px solid #1446a0; border-radius:8px; box-shadow:none; overflow-wrap:anywhere; cursor:pointer;
+}
+.decision-desk .deck-alert :is(span,strong){display:block;white-space:normal}
+.bridge-shell .decision-state {color:#1446a0; font:700 11px/1.4 Barlow,sans-serif; text-transform:uppercase;letter-spacing:.09em}
+.decision-desk .deck-alert>strong {font:650 19px/1.16 Barlow,sans-serif; color:#0a1a4a}
+.decision-desk .decision-detail {font:400 14px/1.35 Barlow,sans-serif;color:#30455d;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.decision-desk .decision-context {font:500 12px/1.4 Barlow,sans-serif;color:#45576a}
+.decision-desk .deck-alert .decision-action {display:flex;align-items:center;gap:7px;margin-top:auto;padding-top:4px;font:650 14px/1.3 Barlow,sans-serif;color:#1446a0}
+.decision-counts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #a7c9d5}
+html[data-appearance] .bridge-shell.voyage-ui .decision-counts button {
+ display:flex;flex-flow:column;align-items:flex-start;gap:2px;min-height:48px;
+ text-align:left;padding:8px 5px 0;background:transparent!important;color:#193954!important;border:0;cursor:pointer;
+}
+.decision-counts button>span {font:600 12px Barlow,sans-serif}
+html[data-appearance] .bridge-shell.voyage-ui .decision-desk :is(h2,strong,b) {color:#0a1a4a!important}
+.decision-counts button>b {font:600 24px/1 Barlow,sans-serif}
+html[data-appearance] .bridge-shell .decision-desk .deck-alert>span {flex:0 1 auto}
+.bridge-shell .decision-desk .deck-alert::before {display:none}
+.berth-copy small {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:400 12px/1.35 Barlow,sans-serif;color:var(--bridge-muted)}
+
+.decision-counts b {font-variant-numeric:tabular-nums}
+.decision-clear {display:grid;gap:8px;align-content:center;flex:1;min-height:80px}
+.bridge-roster {margin:22px 0;color:var(--bridge-ink)}
+.bridge-roster header {padding-bottom:12px}
+.bridge-roster header>span {font:500 13px Barlow,sans-serif;color:var(--bridge-muted)}
+.bridge-berths {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--bridge-line);border-left:1px solid var(--bridge-line);border-radius:10px;overflow:clip}
+.bridge-shell .bridge-berth {display:flex;align-items:center;gap:10px;min-width:0;min-height:67px;background:var(--bridge-paper);color:var(--bridge-ink);text-align:left;padding:8px 10px;border:0;border-right:1px solid var(--bridge-line);border-bottom:1px solid var(--bridge-line);cursor:pointer;border-radius:0}
+.bridge-shell .bridge-berth:hover,.bridge-shell .bridge-berth:focus-visible {background:var(--bridge-wash)}
+.bridge-shell .bridge-berth:focus-visible {outline-offset:-3px}
+.bridge-berth .crew-directory-portrait {display:block;flex:none;width:38px;height:44px;max-width:none;min-width:0;margin:0;border-radius:5px;background-size:500% 200%}
+.berth-copy {display:grid;min-width:0;gap:3px}
+.berth-copy strong {font:650 16px/1.1 Barlow,sans-serif}
+.berth-copy>span {font:500 12px/1.25 Barlow,sans-serif;color:var(--bridge-muted);overflow-wrap:anywhere}
+.bridge-berth[data-state=active] .berth-copy>span,.bridge-berth[data-state=attention] .berth-copy>span {color:var(--bridge-accent);font-weight:650}
+.bridge-shell .decision-desk :focus-visible {outline:3px solid #1446a0;outline-offset:2px}
+.owner-filter {border:1px solid var(--bridge-line);background:var(--bridge-wash);color:var(--bridge-ink);border-radius:20px;padding:5px 10px}
+@container overview (max-width:850px) {
+ .bridge-berths {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .bridge-deck {grid-template-columns:minmax(0,1.8fr) minmax(205px,1fr)}
+}
+@container overview (max-width:620px) {
+ .bridge-deck {display:flex;flex-direction:column;gap:12px}
+ .bridge-shell.voyage-ui.continuous-shell .bridge-deck .harbor-scene {order:1;height:clamp(220px,61cqw,340px);min-height:0}
+ .bridge-shell .decision-desk {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:14px}
+ .decision-counts {gap:4px}
+ html[data-appearance] .bridge-shell.voyage-ui .decision-counts button {flex-flow:row;align-items:center;gap:5px;min-height:44px;padding:0 3px}
+ .decision-counts button>b {font-size:17px}
+ .decision-counts svg {display:none}
+ .decision-desk .deck-alert .decision-context,.decision-desk .deck-alert .decision-action {display:none}
+ .bridge-shell.voyage-ui.continuous-shell .overview-main .harbor-heading {padding:0 0 12px;gap:10px}
+ .bridge-name {gap:8px}
+ .bridge-heading-icon {width:34px;height:34px}
+ .bridge-roster {margin:16px 0}
+ .bridge-berths {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bridge-shell .bridge-berth {min-height:56px}
+}

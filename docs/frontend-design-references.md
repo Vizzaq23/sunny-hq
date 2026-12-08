@@ -21,3 +21,7 @@ The previous narrow rail put five destinations behind More. A horizontal menu wo
 The palette comes from Yahyavision’s Deep Ocean sheet. The printed colors are `#E0F7FF`, `#7FD4F5`, `#2A8FD8`, `#1446A0` and `#0A1A4A`. The lightest and darkest swatches form the selected navigation pair. The middle blue marks its edge. Neutral reading surfaces keep long transcripts legible in both appearances. Existing ship, portrait and room artwork retain their original colors.
 
 Run the Electron workflow fixture with `--whole-ui-audit` after building. It covers the destinations at 1440 and 390 pixels, all ten core crew workspaces, the crew profile panels, library search, settings groups and compact navigation. Use `--review-preview` on the desktop entry point to explore the design with sample work.
+
+### Overview composition
+
+The desktop deck pairs the ship with one decision. On narrow windows the decision comes first. The roster shows members with active tracked work and their assignments. A single job opens directly. Multiple jobs open a filtered list. More crew reveals the other members; All jobs reveals filters and history. Deck and workspace controls, plus secondary navigation, stay behind named disclosures. No job, permission, or acceptance is started by inspection.

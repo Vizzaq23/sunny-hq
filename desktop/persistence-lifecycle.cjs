@@ -25,6 +25,7 @@ async function bootHub({dataDir,home,catalog,openStore,HubClass}){
  try{
   const Constructor=HubClass||require('./hub.cjs').Hub;
   hub=new Constructor({home,store,catalog,reaConfigPath:path.join(dataDir,'rea.json')});
+  hub.handoffDirectory=path.join(dataDir,'agent-handoffs');
   // Recovery rebuilds all owned-effect reservations before the caller can
   // admit scheduling. It observes historical intent and never dispatches it.
   await hub.initializeRecovery();

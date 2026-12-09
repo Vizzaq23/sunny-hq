@@ -1,6 +1,8 @@
 const {receiptStore}=require('./helpers/receipt-store.cjs');
 const {test}=require('node:test');const assert=require('node:assert/strict');const {Hub}=require('../desktop/hub.cjs');
-function setup(t){const hub=new Hub({home:process.cwd(),store:receiptStore({load:()=>({}),save:()=>{},close:()=>{}}),catalog:{discoverProjects:()=>[{id:'p',name:'Fixture',path:process.cwd()}],discoverTools:()=>[],discoverAutomations:()=>[]}});t.after(()=>hub.close());hub.client.connected=true;hub.state.codex.status='connected';let seq=0;const calls=[];hub.client.request=async(method,params)=>{calls.push({method,params});if(method==='config/read')return {config:{}};if(method==='thread/start')return {thread:{id:'thread-'+(++seq)}};if(method==='turn/start')return {turn:{id:'turn-'+seq}};if(method==='turn/interrupt')return {};throw Error('Unexpected '+method);};hub.client.respond=()=>{};return {hub,calls};}
+function setup(t){const hub=new Hub({home:process.cwd(),store:receiptStore({load:()=>({}),save:()=>{},close:()=>{}}),catalog:{discoverProjects:()=>[{id:'p',name:'Fixture',path:process.cwd()}],discoverTools:()=>[],discoverAutomations:()=>[]}});hub.handoffDirectory=require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'sunny-crew-fixture-'));
+ t.after(()=>require('node:fs').rmSync(hub.handoffDirectory,{recursive:true,force:true}));
+ t.after(()=>hub.close());hub.client.connected=true;hub.state.codex.status='connected';let seq=0;const calls=[];hub.client.request=async(method,params)=>{calls.push({method,params});if(method==='config/read')return {config:{}};if(method==='thread/start')return {thread:{id:'thread-'+(++seq)}};if(method==='turn/start')return {turn:{id:'turn-'+seq}};if(method==='turn/interrupt')return {};throw Error('Unexpected '+method);};hub.client.respond=()=>{};return {hub,calls};}
 async function captain(hub){return hub.start({projectId:'p',crewId:'luffy',prompt:'Build a fictional test widget and have the crew verify it.'});}
 const args={crewId:'franky',objective:'Build the fictional widget',title:'Build widget'};
 function request(p,callId='call-1',arguments_=args){return {id:11,method:'item/tool/call',params:{threadId:p.threadId,turnId:p.turnId,callId,tool:'sunny_delegate',arguments:arguments_}};}
@@ -115,3 +117,28 @@ test('oversized mission delegation rejects visibly without sending a truncated p
 test('parent Stop during final workspace await prevents actual worker thread start',async t=>{const {hub,calls}=setup(t),parent=await captain(hub);let verifications=0;hub.assertExecutionProject=async()=>{if(++verifications===2)parent.status='interrupted';};const before=calls.filter(c=>c.method==='thread/start').length;await assert.rejects(hub.start({projectId:'p',crewId:'franky',prompt:'Bounded fixture'},{parentTaskId:parent.id,resolvedSkills:[]}),/stopped/);assert.equal(calls.filter(c=>c.method==='thread/start').length,before);});
 test('parent turn change after durable dispatch prevents actual first worker turn',async t=>{const {hub,calls}=setup(t),parent=await captain(hub),prepare=hub.prepareDispatch.bind(hub);hub.prepareDispatch=async(...args)=>{const result=await prepare(...args);parent.turnId='new-turn';return result;};const before=calls.filter(c=>c.method==='turn/start').length;await assert.rejects(hub.start({projectId:'p',crewId:'franky',prompt:'Bounded fixture'},{parentTaskId:parent.id,resolvedSkills:[]}),/stopped/);assert.equal(calls.filter(c=>c.method==='turn/start').length,before);});
 test('ambiguous actual worker thread submission retains unknown task and checkout reservation',async t=>{const {hub}=setup(t),parent=await captain(hub),request=hub.client.request;hub.client.request=async(method,params)=>{if(method==='thread/start')throw Error('offline lost submission response');return request(method,params);};await assert.rejects(hub.start({projectId:'p',crewId:'franky',prompt:'Bounded fixture'},{parentTaskId:parent.id,resolvedSkills:[]}),/lost submission/);const worker=hub.state.tasks.find(t=>t.parentTaskId===parent.id);assert.equal(worker.status,'unknown');assert.equal(hub.gate.active.has(worker.id),true);});
+
+test('next specialist receives the same-turn report from disk after source chat changes', async t => {
+ const {hub,calls}=setup(t);
+ const fs=require('node:fs');
+ const parent=await captain(hub);
+ const first=hub.request(request(parent));
+ await flush();
+ const author=hub.state.tasks.find(task=>task.parentTaskId===parent.id);
+ await complete(hub,author);
+ await first;
+ const files=fs.readdirSync(hub.handoffDirectory);
+ assert.equal(files.length,1);
+ assert.match(files[0],/\.md$/);
+ author.messages.findLast(message=>message.role==='assistant').text='Changed chat only';
+ author.turnId='later-unrelated-turn';
+ const second=hub.request(request(parent,'second',{...args,crewId:'usopp',objective:'Verify the widget'}));
+ await flush();
+ const receiver=hub.state.tasks.find(task=>task.crewId==='usopp');
+ const input=calls.filter(call=>call.method==='turn/start').at(-1).params.input[0].text;
+ assert.ok(input.includes(files[0]));
+ assert.match(input,/Fixture implemented and checked/);
+ assert.doesNotMatch(input,/Changed chat only/);
+ await complete(hub,receiver);
+ await second;
+});

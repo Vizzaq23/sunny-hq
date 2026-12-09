@@ -3,6 +3,8 @@ const {test}=require('node:test');const assert=require('node:assert/strict');con
 function setup(t,initial={}){
  const saves=[];const store={load:()=>initial,save:data=>saves.push(structuredClone(data)),close:()=>{}};
  const hub=new Hub({home:process.cwd(),store:receiptStore(store),catalog:{discoverProjects:()=>[{id:'p',path:process.cwd()}],discoverTools:()=>[],discoverAutomations:()=>[]}});
+ hub.handoffDirectory=require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'sunny-crew-fixture-'));
+ t.after(()=>require('node:fs').rmSync(hub.handoffDirectory,{recursive:true,force:true}));
  t.after(()=>hub.close());hub.client.connected=true;hub.state.codex.status='connected';
  hub.client.request=async method=>method==='thread/start'?{thread:{id:'thread'}}:method==='turn/start'?{turn:{id:'turn'}}:{};
  return {hub,store,saves};

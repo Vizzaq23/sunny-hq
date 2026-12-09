@@ -44,3 +44,33 @@ test('production assignment reads only its declared same-run dependencies', t =>
  assert.equal(dependencyReports(hub,run,{...assignment,improvementTriggerId:'review'}),'');
  assert.throws(()=>dependencyReports(hub,{...run,id:'other'},assignment),/unavailable/);
 });
+
+test('long reports retain closing actions and short dependencies release unused space', t => {
+ const {dependencyReports,attachment,save}=require('../desktop/agent-handoffs.cjs');
+ const fs=require('node:fs');
+ const hub={handoffDirectory:fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'report-budget-'))};
+ t.after(()=>fs.rmSync(hub.handoffDirectory,{recursive:true,force:true}));
+ const reports=['Result: migration staged\n'+'x'.repeat(20000)+'\nBlocker: missing fixture\nNext: restore fixture',
+   'y'.repeat(12000)+'\nEvidence: compare expected.json','Short check passed'];
+ const tasks=reports.map((text,i)=>({id:'task'+i,projectId:'p',runId:'r',assignmentId:'a'+i,workspaceId:'w'+i,crewId:'franky',turnId:'turn',status:'finished',messages:[{role:'assistant',text}]}));
+ hub.state={tasks};
+ const run={id:'r',projectId:'p',assignments:tasks.map(task=>({id:task.assignmentId,taskId:task.id,workspaceId:task.workspaceId,state:'finished'}))};
+ for(const task of tasks) save(hub,task);
+ const ids=tasks.map(task=>task.assignmentId);
+ const delivered=dependencyReports(hub,run,{dependencies:ids});
+ const details=['Blocker: missing fixture','Next: restore fixture','Evidence: compare expected.json'];
+ t.diagnostic(`Delivered ${details.filter(detail=>delivered.includes(detail)).length}/3 details in ${delivered.length} characters`);
+ for(const detail of details){
+   assert.ok(delivered.includes(detail),'Missing '+detail);
+ }
+ assert.ok(delivered.includes(reports[1]));
+ assert.ok(delivered.includes('Result: migration staged'));
+ assert.ok(delivered.length<=32000);
+ tasks[2].turnId='long-turn';
+ tasks[2].messages[0].text='z'.repeat(15000)+'\nLast: reproduce crash';
+ save(hub,tasks[2]);
+ const crowded=dependencyReports(hub,run,{dependencies:ids});
+ assert.ok(crowded.length<=32000);
+ for(const detail of ['Next: restore fixture','Evidence: compare expected.json','Last: reproduce crash']) assert.ok(crowded.includes(detail));
+ assert.ok(attachment(hub,tasks[0]).includes('Next: restore fixture'));
+});

@@ -18,10 +18,22 @@ function currentReport(task) {
   return 'The agent supplied no report for this turn.';
 }
 
+function excerpt(text, limit) {
+  if (text.length <= limit) return text;
+  const marker = '\n[Middle of handoff omitted]\n';
+  const available = limit - marker.length;
+  const head = Math.ceil(available / 2);
+  const tail = text.length - (available - head);
+  // Avoid splitting a Unicode character at either boundary.
+  const end = /[\uD800-\uDBFF]/.test(text[head - 1]) ? head - 1 : head;
+  const start = /[\uDC00-\uDFFF]/.test(text[tail]) ? tail + 1 : tail;
+  return text.slice(0, end) + marker + text.slice(start);
+}
+
 function save(hub, task) {
   const file = location(hub, task);
   const report = currentReport(task);
-  const body = report.length > 16000 ? report.slice(0, 15950) + '\n[Report truncated at 16,000 characters]' : report;
+  const body = excerpt(report, 16000);
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   const temp = file + '.' + randomUUID() + '.tmp';
   try {
@@ -53,11 +65,20 @@ function dependencyReports(hub, run, assignment) {
     const task = hub.state.tasks.find(item => item.id === source?.taskId && item.projectId === run.projectId &&
       item.runId === run.id && item.assignmentId === id && item.workspaceId === source.workspaceId);
     if (!task || task.status !== 'finished' || source.state !== 'finished') throw Error('Dependency handoff is unavailable.');
-    const report = attachment(hub, task, true);
-    const budget = Math.floor(32000 / assignment.dependencies.length);
-    reports.push(report.length <= budget ? report : report.slice(0, budget - 20) + '\n[Excerpt ends here]');
+    reports.push(attachment(hub, task, true));
   }
-  return reports.length ? '\n\n' + reports.join('\n\n') : '';
+  if (!reports.length) return '';
+
+  // Count each separator, then give unused space from short reports to longer ones.
+  let remaining = 32000 - 2 * reports.length;
+  const lengths = reports.map(report => report.length).sort((a, b) => a - b);
+  let limit = remaining;
+  for (const [index, length] of lengths.entries()) {
+    limit = Math.floor(remaining / (lengths.length - index));
+    if (length >= limit) break;
+    remaining -= length;
+  }
+  return reports.map(report => '\n\n' + excerpt(report, limit)).join('');
 }
 
 module.exports = { attachment, save, dependencyReports };

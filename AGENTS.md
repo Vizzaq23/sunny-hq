@@ -1,6 +1,6 @@
 # Sunny HQ — crew development constitution
 
-Sunny is the captain's living One Piece-themed headquarters for real digital work. The pirate-adventure identity is permanent. Preserve the crew, Sunny, islands, logbooks and playful atmosphere while keeping task status and consequences understandable. The world visualizes authoritative work; animation never proves progress.
+Sunny is the captain's living One Piece-themed headquarters for real digital work. The pirate-adventure identity is permanent. Preserve the crew, expanded Sunny deck, project quarters, logbooks and playful atmosphere while keeping task status and consequences understandable. The world visualizes authoritative work; animation never proves progress.
 
 ## Read first
 
@@ -12,7 +12,7 @@ Read `README.md`, `docs/foundation-design.md`, `docs/agent-platform-roadmap.md`,
 | --- | --- |
 | `desktop/main.cjs`, `preload.cjs` | Electron windows, trusted IPC, privileged OS operations |
 | `desktop/hub.cjs`, `core.cjs` | Authoritative tasks, approvals, persistence and checkout locks |
-| `desktop/codex.cjs`, `captain.cjs`, `model-routing.cjs` | Provider protocol, bounded delegation and live-catalog validation |
+| `desktop/provider-client.cjs`, `captain.cjs`, `model-routing.cjs` | Provider protocol, bounded delegation and live-catalog validation |
 | Other `desktop/` services | Bounded domain behavior, imports, memory, schedules and news |
 | `src/shared.ts` | Shared renderer contract; changes coordinate both sides |
 | `src/` | React UI and world projection; no secrets or privileged execution |
@@ -23,13 +23,15 @@ One writer per affected subsystem; agree file ownership before parallel editing.
 
 ## Branches and review
 
-Inspect status and recent history before changes. Preserve all pre-existing work. Work on `codex/<purpose>` or another user-requested feature branch, never main. Do not push directly to main or merge without explicit approval. Stage explicit paths/hunks; do not sweep unrelated user edits into commits. Use understandable commit messages and focused PRs. Complete the PR template, identify affected subsystem, link an issue or explain its absence, and include evidence and rollback. A green workflow is not human merge approval.
+Inspect status and recent history before changes. Preserve all pre-existing work. Work on `feature/<purpose>` or another user-requested feature branch, never main. Do not push directly to main or merge without explicit approval. Stage explicit paths/hunks; do not sweep unrelated user edits into commits. Use understandable commit messages and focused PRs. Complete the PR template, identify affected subsystem, link an issue or explain its absence, and include evidence and rollback. A green workflow is not human merge approval.
 
 ## Code and tests
 
 Keep CommonJS desktop and strict TypeScript renderer conventions. Use small named helpers when adding logic; avoid unrelated reformatting of compact legacy files. Prefer existing services over new frameworks. Validate untrusted input at runtime. Add dependencies only for a demonstrated need and update the lockfile together. Do not hardcode model availability or prices; query supported capabilities. No fake connected providers or simulated work outside explicitly labelled fixtures.
 
 Use Node 24. Run `npm ci` in a clean checkout, `npm test`, and `npm run build` (includes `tsc --noEmit`). On this machine use the direct npm CLI path documented in README if the shim fails. Run focused security/recovery regressions for changed behavior and the fixture Electron workflow check for UI changes. There is currently no configured lint or formatting command; do not report one as passed. Never disable tests, hide failures or alter behavior merely to make CI pass. Distinguish pre-existing failures, environment failures and introduced failures.
+
+For pending-approval recovery changes, run `npm run validate:approval-replay -- <redacted-observation.json>`. Verify that a disconnected request cannot be answered and that a fresh request receives at most one decision. Record live-provider checks separately from the in-memory replay.
 
 ## Security and authority
 
@@ -53,3 +55,5 @@ Use the existing Sunny/Chopper style anchors, original or appropriately licensed
 ## Definition of done
 
 The requested behavior or artifact exists; relevant tests/build pass or exact unresolved failures are reported; evidence covers the requirement rather than a convenient subset; full diff is reviewed; security and persistence boundaries remain intact; docs and visual references are updated; no speculative integrations or secrets were added; branch, commits and uncommitted work are reported. Never call a completed provider turn a completed mission without acceptance evidence.
+
+For a whole-app UI simplification, inspect every top-level page and its dialogs, workspaces and expanded panels. Simplify the actual task flow and controls; a dashboard or shared-header pass alone does not satisfy that scope.

@@ -9,7 +9,7 @@ function crewBinding(crewId,world){
  const roleRevision=createHash('sha256').update(JSON.stringify([role, resident?[saved?.role??residents.find(value=>value.id===crewId).role,saved?.district??residents.find(value=>value.id===crewId).district,eligible]:null])).digest('hex');
  return {crewId,roleId:role.id,capabilities:[...role.capabilities],access:role.access,eligible,roleRevision};
 }
-function assertWorkerBinding(binding){if(binding.access==='sanitized-report')throw Error('Morgans uses only the sanitized reporting route; normal specialist tools and delegation are unavailable.');if(!binding.eligible)throw Error('Recruit this resident on the island first.');return binding;}
+function assertWorkerBinding(binding){if(binding.access==='sanitized-report')throw Error('Morgans uses only the sanitized reporting route; normal specialist tools and delegation are unavailable.');if(!binding.eligible)throw Error('Recruit this specialist aboard the Sunny first.');return binding;}
 function assertCrewBinding(binding,world){const current=assertWorkerBinding(crewBinding(binding.crewId,world));if(binding.roleId!==current.roleId||binding.access!==current.access||binding.roleRevision!==current.roleRevision||JSON.stringify(binding.capabilities)!==JSON.stringify(current.capabilities))throw Error('Crew role revision changed before launch. Review the route and launch again.');return current;}
 function roleOf(value){return roleDefinition(value)?.id||value;}
 function skillFitsRole(skill,value){const role=roleDefinition(value);if(!role||role.access==='sanitized-report')return false;return skill.roles.some(id=>{const required=BY_ROLE.get(id);return required&&required.capabilities.some(capability=>role.capabilities.includes(capability));});}

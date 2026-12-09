@@ -55,10 +55,10 @@ app.whenReady().then(async()=>{
   await js('window.addEventListener("error",event=>console.error(event.error?.stack||event.message))');
   await js('(()=>{const report=console.error;console.error=(...args)=>report(...args.map(arg=>arg instanceof Error?arg.stack:arg));})()');
   console.log('SCROLL_RETURNS_PROMISE',await js('Boolean(document.body.scrollIntoView({behavior:"instant"})?.then)'));
-  await wait('Boolean(document.querySelector(".home-page,.island-page"))');
-  await js('Array.from(document.querySelectorAll("button")).find(b=>b.textContent.trim()==="The Island").click()');
-  await wait('Boolean(document.querySelector(".island-project-doors button"))');
-  await js('document.querySelector(".island-project-doors button").click()');await wait('Boolean(document.querySelector(".project-room-scene"))');
+  await wait('Boolean(document.querySelector(".home-page,.ship-directory"))');
+  await js('Array.from(document.querySelectorAll("button")).find(b=>b.textContent.trim()==="The Sunny").click()');
+  await wait('Boolean(document.querySelector(".ship-project-doors button"))');
+  await js('document.querySelector(".ship-project-doors").open=true;document.querySelector(".ship-project-doors button").click()');await wait('Boolean(document.querySelector(".project-room-scene"))');
   await wait('document.querySelector(".room-illustration")?.naturalWidth===1536');
   await js('document.querySelector(".project-room-scene").scrollIntoView({block:"center"})');await delay(200);fs.writeFileSync(path.join(output,'illustrated-room.png'),(await win.webContents.capturePage()).toPNG());
   win.setSize(600,900);await delay(200);await js('document.querySelector(".project-room-scene").scrollIntoView({block:"center"})');await delay(200);
@@ -90,7 +90,7 @@ app.whenReady().then(async()=>{
   if(mergeBound)await js('(()=>{const e=document.querySelectorAll(".mission-brief select")[1];e.value="merge";e.dispatchEvent(new Event("change",{bubbles:true}));})()');
   await js('document.querySelector(".mission-create").click()');await wait('document.querySelector(".mission-board").textContent.includes("Fixture inventory")');
   await fill('[aria-label="Mission title"]','Keep this unfinished brief');await js('document.querySelector(".room-health-mission").click()');await delay(100);assert.equal(await js(`document.querySelector('[aria-label="Mission title"]').value`),'Keep this unfinished brief');
-  await js('document.querySelector(".mission-prepare-branch").click()');await wait('document.querySelector(".mission-detail").textContent.includes("ready")');assert.match(hub.state.missions[0].branch.name,/^codex\/sunny-/);
+  await js('document.querySelector(".mission-prepare-branch").click()');await wait('document.querySelector(".mission-detail").textContent.includes("ready")');assert.match(hub.state.missions[0].branch.name,/^sunny\//);
   await js(`(()=>{const e=document.querySelector(".mission-launch-controls select");e.value=${JSON.stringify(coordinated?'coordinator':'builder')};e.dispatchEvent(new Event("change",{bubbles:true}));})()`);await delay(50);
   await wait('!document.querySelector(".mission-launch").disabled');await js('document.querySelector(".mission-launch").click()');await wait('document.querySelector(".mission-board").textContent.includes("Running")');
   assert.equal(hub.state.missions[0].status,'RUNNING');
@@ -175,7 +175,7 @@ app.whenReady().then(async()=>{
   await wait('document.querySelector(".mission-board")?.textContent.includes("Fixture inventory")');
   await js('document.querySelector(".room-event-log").scrollIntoView({block:"center"})');await delay(300);fs.writeFileSync(path.join(output,'transponder-signals.png'),(await win.webContents.capturePage()).toPNG());
   await js('document.querySelector(".room-health").scrollIntoView({block:"center"})');await delay(300);fs.writeFileSync(path.join(output,'project-health.png'),(await win.webContents.capturePage()).toPNG());
-  await win.reload();await wait('Boolean(document.querySelector(".home-page,.island-page"))');await js('Array.from(document.querySelectorAll("button")).find(b=>b.textContent.trim()==="Missions").click()');await wait('document.querySelector(".mission-board")?.textContent.includes("Complete")');
+  await win.reload();await wait('Boolean(document.querySelector(".home-page,.ship-directory"))');await js('Array.from(document.querySelectorAll("button")).find(b=>b.textContent.trim()==="Missions").click()');await wait('document.querySelector(".mission-board")?.textContent.includes("Complete")');
   await delay(300);fs.writeFileSync(path.join(output,'mission-board.png'),(await win.webContents.capturePage()).toPNG());
   assert.deepEqual(appErrors,[],'No app errors may be hidden by later successful persistence');
   console.log('SUNNY_MISSION '+JSON.stringify({passed:true,output,runtime,imageInput:process.env.SUNNY_SMOKE_IMAGE?'external-image':'synthetic-fixture',motionCheck,coordinated,mergeBound,mergeViaUi,checks:['missing-thread-confirmation','uncertain-check-confirmation','unknown-failed-attention-projection','illustrated-room-full-and-narrow','enter-project-room','keyboard-movement','open-room-board','create','prepare-real-branch','launch-through-hub','await-review','real-npm-check','fixture-pr-evidence','fixture-deployment-observation','post-acceptance-deployment-refresh','criteria-gate','written-deliverable-preview','native-image-deliverable-preview','explicit-acceptance','signal-acknowledgment','unseen-filter','signal-mission-navigation','persist','reload']}));

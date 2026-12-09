@@ -163,4 +163,74 @@ Verification and release outcome are recorded in docs/evidence/work-navigation-2
 
 ## Official One Piece visual references — 2026-11-06
 
-The captain requested inspection of Shueisha, VIZ chapter1, the official Straw Hat card list, the Thousand Sunny profile, Toei and DynaFont before a focused shipboard visual pass. Page access, observed design cues, the Sunny profile403, font-license provenance, before/after captures and exact validation are recorded in the [dated shipboard decision](shipboard-design-2026-11-06.md). VIZ's reader and the card list were visually inspected. Official material remains reference only; runtime reuses existing Sunny artwork and adds locally bundled OFL Bangers/Barlow, not official character art or logo fonts. No new framework or backend integration was added.
+The later [studio UI pass](engineering/sunny-studio-design.md) combines this existing review
+with the captain's saved Navbar Gallery, CTA Gallery, Refero Styles and Footer
+Design leads. It documents actual page access, original adaptations and the
+unavailable Scrolltide page. No third-party components or artwork were copied.
+
+The captain requested inspection of Shueisha, VIZ chapter1, the official Straw Hat card list, the Thousand Sunny profile, Toei and DynaFont before a focused shipboard visual pass. Page access, observed design cues, the Sunny profile403, font-license provenance, before/after captures and exact validation are recorded in the [dated shipboard decision](history/shipboard-design-2026-11-06.md). VIZ's reader and the card list were visually inspected. Official material remains reference only; runtime reuses existing Sunny artwork and adds locally bundled OFL Bangers/Barlow, not official character art or logo fonts. No new framework or backend integration was added.
+
+
+## Crew map references — 2026-11-07
+
+See [crew map decision](history/crew-map-2026-11-07.md) for the requested Magic UI, Aceternity, shadcn and Paper references, page-access limits and original implementation. No third-party source or shader was copied. Captain’s Orders now includes navigation to crew rooms and pending request inspection; it still cannot authorize or execute an approval.
+
+### Crew component research follow-up — 2026-11-07
+
+See [modern component research](history/crew-components-research-2026-11-07.md) for the expanded comparison of Magic UI, Aceternity, Motion Primitives, shadcn/cmdk, Base UI, React Aria, Radix, Motion, Paper and WAI patterns, including upstream license links and explicit adopt/defer decisions. Original implementation only; no imported component source.
+
+### Actual linked components — 2026-11-07 clarification
+
+Captain requires the source components, not reference-only equivalents. [Upstream integration](engineering/crew-components-upstream.md) records actual Magic UI, Motion Primitives, Aceternity, shadcn/cmdk and Paper components, pinned package versions/source hashes, preserved terms and Sunny-specific accessibility/event adaptations. This supersedes the earlier decision to defer these dependencies.
+
+Wanted poster research: [manga layout and official bounty sources](engineering/wanted-poster-references.md), checked 2026-11-07.
+
+### Agent-management reference — 2026-11-17
+
+The captain supplied https://www.tiktok.com/t/ZTPPr2MqJ/ and uploaded v15044gf0000dbsvpuvog65v7b31m5dg.mp4, then confirmed its broad agent-management direction for Sunny. Sampled visual frames from the 72.86-second clip show agent sessions, workspace copies, permission requests, notifications and a VS Code agent window; Warp and Orca appear as examples. Audio was not transcribed, and product capabilities/marketing claims were not independently verified. Contact sheet: %USERPROFILE%/Documents/Codex/2026-11-17/tiktok-review/contact.png.
+
+Earlier supplied references were revisited through the saved observations in this document, not newly replayed: Professor Glitch's task-board/worker/handoff explainer, the October 16 worker-grid/verification sequence, and Nozelcode's context-continuation reference. Their useful common theme is visible ownership, explicit next actions and reviewable evidence. Existing limitations on audio, coverage, vendor claims and authority still apply.
+
+Applied to source: Captain's Watch previously omitted local/hybrid build pipelines. It now projects their existing records, keeps attention and acceptance separate, supports cross-project filtering, and navigates to a fixed run identity. The implementation reuses the existing pipeline review rather than creating another work lifecycle. No external source code, art, provider, service or advertised quota workaround was adopted.
+
+### Consolidated master upgrade — 2026-11-25
+
+The captain requested implementation using the merged Sunny ideas and niche/UI references. The [integration evidence](evidence/master-upgrade-2026-11-25.md) maps source, implemented slices and remaining acceptance. [T3 orchestration instructions](https://github.com/pingdotgg/t3code/blob/main/packages/provider-core/src/server/orchestrationInstructions.ts) informed compact bounded handoffs and the future capability-discovered provider adapter. No T3 runtime or savings measurement was performed.
+
+The existing [Aceternity Bento Grid](https://ui.aceternity.com/components/bento-grid) work is integrated with the newer Watch rather than replacing its work lifecycle. The exact installed component matches the live registry after line-ending normalization, checked November 25; provenance is in `docs/licenses/crew-components/sources.json`. Sunny-specific changes open Luffy's collapsed desk, reuse the existing folder picker and island route, preserve native keyboard interaction, and support dark appearance and both motion preferences.
+
+[Emdash](https://github.com/generalaction/emdash), [Pixel Agents](https://github.com/pixel-agents-hq/pixel-agents), [Vibe Kanban](https://github.com/BloopAI/vibe-kanban), and [Conductor](https://www.conductor.build) were researched for the canonical Obsidian master prompt. Adopted direction: visible activity derived from real work, exact workspaces, attention and evidence before acceptance. Isolation and cross-provider execution remain explicit future checks; no third-party runtime, code or assets from these projects were added. The source review noted Vibe Kanban's sunsetting notice and Pixel Agents' Claude-only current integration; neither is a basis for claiming Sunny multi-provider support.
+
+The November 25 motion pass applies the October 16 direct-inspection pattern and the November 7 component guidance to navigation, the logbook and opening a specific crew run. Selection starts a finite cue. New snapshots preserve the open inspector and its focus. The existing crew beams continue to use recorded work events. The additional user-supplied ChatGPT Library reference requires sign-in in the available browser.
+
+## Project Reference Guide — 2026-11-29
+
+The user identified the canonical [Project Reference Guide](https://chatgpt.com/library?file_id=libfile_fde3_f-58971c386188819198502db9a26f7729_91ca4dc3d4888191bdc3453c354de996). Its consolidated content was read in the signed-in browser. Selected Curved Sidebar for persistent rounded room selection, SWARM for portrait/mission/status grouping, and its warm dashboard and Impeccable guidance for hierarchy and spacing. These are adaptations of the guide's recorded visual descriptions, not claims of freshly reviewed complete videos or copied creator source. Existing Aceternity components and Sunny artwork are retained. See [implementation, validation and rollback](evidence/dashboard-reference-2026-11-29.md).
+
+User correction: use a cleaner palette and more of the collected TikTok components. Re-read the Paulcodes catalogue. Adapted [Dashboard V22](https://www.tiktok.com/@paulcodes4/video/7705477153944636693) for white/blue cards and restrained hover feedback, and [Glassy Navigation Tabs V10](https://www.tiktok.com/@paulcodes4/video/7707167232501091604) for the grey grouped Watch filter track. White, slate and blue replace the parchment/teal/gold chrome; existing artwork remains. These adaptations use the guide's caption-level descriptions, not recovered full source or newly viewed video frames. Keyboard focus provides the same card border feedback without animation.
+
+Direct video follow-up, November 29: the user clarified that the actual demos should inform the implementation. Opened and visually inspected both original TikToks in the signed-in browser. V22 is a 5.80-second montage: opening dark green screen, slim vertical icon rail, profile header, compact summary cards and broad lower panels, followed by a savings-card view. The visible palette is green/neutral despite the caption's blue/white description. V10 is a 5.70-second demo showing three navigation variants over a room photograph: individually rounded tabs, a translucent pill track with selected icon/label, and a lower floating icon dock. Fine pale rims, soft highlights and blue/green selected fills are visible. TikTok labels V10 as containing AI-generated media; functioning component code is not established by the clip. No source recovered or copied.
+
+Applied the visible layered-panel and rounded-track treatment to Watch: subtle panel highlight, rounded selected pill with blue inset light, count badges, and transparent inactive dark tabs. Retained the user's cleaner white/slate/blue palette, explicit labels, existing work state and keyboard access. Did not add decorative analytics or claim the video proves application behavior. The full vertical-rail layout is a reference observation, not an implemented Sunny navigation replacement.
+
+## Dashboard composition follow-through — 2026-11-29
+
+User requested substantially more of Paulcodes' actual dashboard layout while retaining One Piece identity and dark mode. Reopened V22 and inspected its slim left rail, small overview cards, rounded main canvas and asymmetric card/panel layout. These observations extend the direct-video review above; they do not establish downloadable component source or working analytics.
+
+Implemented a desktop navigation rail using Sunny's existing navigation controls; a Luffy portrait/welcome header; four summary cards bound to the existing Captain's Watch projection; an asymmetric ship/project-port panel row; and a broad two-column work queue. Summary actions clear old search/project filters and focus the corresponding queue. Project ports open the exact project's Luffy planning desk. No action launches work automatically. Crew art, ship/actor geometry, mission controls and dark appearance remain existing Sunny systems. Narrow windows stack panels and retain the mobile navigation drawer.
+
+The header/card/rail composition now follows the demo at the layout level. Sunny substitutes requests, working/waiting records, review records and real projects for the demo's finance metrics. All markup/CSS is original; no creator assets or source copied and no dependency added. Validation and captures: [dashboard evidence](evidence/dashboard-reference-2026-11-29.md).
+
+
+## Simplification audit — 2026-11-30
+
+The main task is to start work, find work needing attention, and review a result. The updated guidance calls for less repeated prose and fewer competing controls while retaining One Piece artwork and dark mode.
+
+- Opened the current [Project Reference Guide](https://chatgpt.com/library?file_id=libfile_fde3_f-58971c386188819198502db9a26f7729_91ca4dc3d4888191bdc3453c354de996&account_id=personal) in the signed-in browser.
+- Inspected [Paulcodes curved sidebar video](https://www.tiktok.com/@paulcodes4/video/7708661722428476692): one persistent navigation list, a selected item and nested Bookings entries. This was a video frame, not working component source. Applied the restrained secondary-navigation pattern to work filters, tool infrastructure, accepted work and unused build setup; retained Sunny's existing navigation rail. No creator code or assets copied.
+- Opened [Linear](https://linear.app/) and clicked a task in its public Build/review demonstration. Observed a compact work list next to selected detail. Applied that hierarchy to a single-column Captain's Watch, bounded prompt summaries and the existing exact-run inspector. This was a public demo, not an authenticated workspace.
+- Tried [GitHub's agent dashboard](https://github.com/copilot/agents); sign-in blocked inspection. No claim of firsthand dashboard interaction.
+
+Implementation and limitations: [UI simplification audit](history/ui-simplification-audit-2026-11-30.md). Existing One Piece images, crew identity, review authority and provider contracts are preserved.
+
+Whole-app follow-through: the same observed disclosure pattern now groups Settings, profile setup, news options and project history. The list-first hierarchy also appears in compact project rows, crew thumbnails and mission selection; all ten workspaces open directly to conversation while their One Piece rooms remain available. See the audit coverage matrix for every page and inner panel.

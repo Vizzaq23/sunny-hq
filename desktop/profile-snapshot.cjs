@@ -7,11 +7,47 @@ function read(value,key){const d=Object.getOwnPropertyDescriptor(value,key);if(!
 function keys(value,validate=true){const proto=Object.getPrototypeOf(value);if(!Array.isArray(value)&&!ArrayBuffer.isView(value)&&proto!==Object.prototype&&proto!==null)throw Error('Unsupported profile object');const result=Object.keys(value);if(validate)for(const key of result){const d=Object.getOwnPropertyDescriptor(value,key);if(!d||!own(d,'value'))throw Error('Profile accessors are not supported');}return result;}
 function put(target,key,value){if(key==='__proto__')Object.defineProperty(target,key,{value,enumerable:true,writable:true,configurable:true});else target[key]=value;}
 function captureProfile(value){
+ // Ordinary profile trees are shallow. Avoid one traversal-frame allocation per
+ // message while retaining the iterative path for arbitrarily deep profiles.
+ const copies=new WeakMap(),deep={};
+ function copy(value,depth){
+  value=jsonDate(value);if(!object(value))return scalar(value);
+  if(depth>128)throw deep;
+  const existing=copies.get(value);if(existing===null)throw Error('Cyclic profile');
+  if(existing)return existing;
+  const target=Array.isArray(value)?new Array(value.length):{},propertyKeys=keys(value,false);
+  copies.set(value,null);
+  for(const key of propertyKeys)put(target,key,copy(read(value,key),depth+1));
+  copies.set(value,target);return target;
+ }
+ try{return copy(value,0);}catch(error){if(error===deep)return captureIterative(value);throw error;}
+}
+function captureIterative(value){
  value=jsonDate(value);
  if(!object(value))return scalar(value);
  const copies=new WeakMap(),active=new WeakSet(),root=Array.isArray(value)?new Array(value.length):{},stack=[{source:value,target:root,keys:keys(value,false),index:0}];copies.set(value,root);active.add(value);
  while(stack.length){const frame=stack.at(-1);if(frame.index===frame.keys.length){active.delete(frame.source);stack.pop();continue;}const key=frame.keys[frame.index++],child=jsonDate(read(frame.source,key));if(!object(child)){put(frame.target,key,scalar(child));continue;}if(active.has(child))throw Error('Cyclic profile');if(copies.has(child)){put(frame.target,key,copies.get(child));continue;}const childKeys=keys(child,false),target=Array.isArray(child)?new Array(child.length):{};put(frame.target,key,target);copies.set(child,target);active.add(child);stack.push({source:child,target,keys:childKeys,index:0});}
  return root;
+}
+// Compare every live field; reuse only privately sealed, equal snapshot branches.
+// This is a value comparison cache, never a dirty-generation/identity shortcut.
+function captureSharedProfile(value,previous){
+ const copies=new WeakMap(),deep={};
+ function copy(value,prior,depth){
+  value=jsonDate(value);if(!object(value))return scalar(value);
+  if(depth>128)throw deep;
+  const existing=copies.get(value);if(existing===null)throw Error('Cyclic profile');if(existing)return existing;
+  const array=Array.isArray(value),propertyKeys=keys(value,false);
+  const reusable=object(prior)&&sealed.has(prior)&&Array.isArray(prior)===array&&(!array||prior.length===value.length);
+  const priorKeys=reusable?Object.keys(prior):[];
+  let equal=reusable&&priorKeys.length===propertyKeys.length&&priorKeys.every((key,i)=>key===propertyKeys[i]);
+  const children=[];copies.set(value,null);
+  for(const key of propertyKeys){const child=copy(read(value,key),reusable&&own(prior,key)?prior[key]:undefined,depth+1);children.push(child);if(!reusable||!own(prior,key)||!Object.is(child,prior[key]))equal=false;}
+  let result=prior;
+  if(!equal){result=array?new Array(value.length):{};for(let i=0;i<propertyKeys.length;i++)put(result,propertyKeys[i],children[i]);}
+  copies.set(value,result);return result;
+ }
+ try{return sealProfileSnapshot(copy(value,previous,0));}catch(error){if(error===deep)return sealProfileSnapshot(captureProfile(value));throw error;}
 }
 function sealProfileSnapshot(value){
  if(!object(value))return scalar(value);if(sealed.has(value))return value;
@@ -48,4 +84,4 @@ function applyProfileUpdate(base,update,{generation:currentGeneration}){
  }
  return sealProfileSnapshot(candidate);
 }
-module.exports={captureProfile,sealProfileSnapshot,isSealedProfile,diffProfile,applyProfileUpdate,MAX_PATCH_BYTES};
+module.exports={captureProfile,captureSharedProfile,sealProfileSnapshot,isSealedProfile,diffProfile,applyProfileUpdate,MAX_PATCH_BYTES};

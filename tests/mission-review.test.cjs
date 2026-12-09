@@ -35,3 +35,49 @@ test('acceptance records the captain decision only after criteria, and persists 
  let current=f.hub.missionBook.get(mission.id);const task=f.hub.state.tasks.find(t=>current.taskIds.includes(t.id)),message=task.messages.findLast(m=>m.role==='assistant');current=await f.hub.selectMissionResult({missionId:current.id,revision:current.revision,ref:{kind:'reply',taskId:task.id,messageId:message.id,sha256:createHash('sha256').update(message.text).digest('hex')}});await assert.rejects(f.hub.acceptMission({missionId:current.id,revision:current.revision,resultId:current.selectedResult.id,resultSha256:current.selectedResult.ref.sha256,criteria:[false]}),/criteria/);await f.hub.acceptMission({missionId:current.id,revision:current.revision,resultId:current.selectedResult.id,resultSha256:current.selectedResult.ref.sha256,criteria:[true]});
  await f.restart();const restored=f.hub.missionBook.get(mission.id);assert.equal(restored.status,'COMPLETE');assert.equal(restored.reviewDecisions.at(-1).decision,'accepted');assert.equal(restored.reviewDecisions.at(-1).actor,'captain');assert.equal(restored.acceptance.attemptId,restored.activeAttemptId);
 });
+
+test('Robin retains a corrected project decision and Luffy quotes the accepted version on a later job',async t=>{
+ const f=setup(t),mission=await f.ready(),task=f.hub.state.tasks.find(t=>mission.taskIds.includes(t.id));
+ const message=task.messages.findLast(m=>m.role==='assistant');
+ const selected=await f.hub.selectMissionResult({missionId:mission.id,revision:mission.revision,
+  ref:{kind:'reply',taskId:task.id,messageId:message.id,sha256:createHash('sha256').update(message.text).digest('hex')}});
+ const accept={missionId:mission.id,revision:selected.revision,resultId:selected.selectedResult.id,
+  resultSha256:selected.selectedResult.ref.sha256,criteria:[true]};
+ const decision={text:'Keep crew activity below the Sunny',reason:'The ship stays visible'};
+ await assert.rejects(f.hub.acceptMission({...accept,projectDecision:{...decision,reason:''}}),/reason/);
+ await assert.rejects(f.hub.acceptMission({...accept,criteria:[false],projectDecision:decision}),/criteria/);
+ const accepted=await f.hub.acceptMission({...accept,projectDecision:decision});
+ await f.restart();
+ const service=require('../desktop/project-decisions.cjs');
+ const current=f.hub.missionBook.get(mission.id);
+ assert.equal(current.acceptance.projectDecision.version,1);
+ const identity={projectId:'p',missionId:current.id,revision:current.revision,acceptanceId:accepted.acceptance.id,
+  resultId:accepted.acceptance.resultId,resultSha256:accepted.acceptance.resultSha256};
+ const change={...identity,expectedVersion:1,replacement:{...decision,text:'Show active crew jobs below the ship'}};
+ const correct=args=>f.hub.missionMutation(book=>service.correct(book,f.hub.state,args));
+ await assert.rejects(correct({...change,projectId:'other'}));
+ await correct(change);
+ await assert.rejects(correct(change),/changed/i);
+ await f.restart();
+ assert.equal(service.recall(f.hub.state,'other','crew jobs'),'');
+ assert.equal(service.recall(f.hub.state,'p','banana muffins'),'');
+ await f.hub.start({projectId:'p',crewId:'luffy',prompt:'Update the crew jobs panel'});
+ const input=f.calls.findLast(c=>c.method==='turn/start').args.input[0].text;
+ assert.ok(input.includes(change.replacement.text));
+ assert.ok(input.includes(accepted.acceptance.id));
+ assert.ok(input.includes('"version":2'));
+ const chats=[];
+ const {LocalCrew}=require('../desktop/local-crew.cjs');
+ const local=new LocalCrew(f.hub,{request:async(route,body)=>{
+  if(route==='tags')return {models:[{name:'fixture:local',size:100,details:{format:'gguf'}}]};
+  if(route==='show')return {details:{format:'gguf'}};
+  chats.push(body.messages);return {done:true,message:{role:'assistant',content:'Updated crew layout proposal.'}};
+ }});
+ await local.configure({crewId:'luffy',model:'fixture:local',skills:['review']});
+ await local.ask({crewId:'luffy',projectId:'p',prompt:'Update the crew jobs panel'});
+ await local.contribute('luffy','p','Plan the crew jobs panel',new AbortController().signal);
+ assert.equal(chats.length,2);
+ for(const chat of chats)assert.ok(chat.findLast(m=>m.role==='user').content.includes(accepted.acceptance.id));
+ await correct({...identity,expectedVersion:2,revision:f.hub.missionBook.get(mission.id).revision,replacement:null});
+ assert.equal(service.recall(f.hub.state,'p','crew jobs'),'');
+});

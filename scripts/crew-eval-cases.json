@@ -1,0 +1,157 @@
+[
+  [
+    "calibration",
+    "1dccd00",
+    "Fix project switching. A Studio draft leaks into Launch and opening the new task before the snapshot arrives restores Studio."
+  ],
+  [
+    "bug",
+    "3211ccf",
+    "Keep the boarding control reachable when the hull reflection is visible."
+  ],
+  [
+    "bug",
+    "da399af",
+    "Repair the water styling that disappears at application startup."
+  ],
+  [
+    "bug",
+    "0f4c73b",
+    "Resolve inconsistent proposal timeouts between the Codex worker and its pipeline."
+  ],
+  [
+    "bug",
+    "b0475be",
+    "Ensure the independent tester receives the source needed to check a crew proposal."
+  ],
+  [
+    "bug",
+    "152e307",
+    "Handle a timed out baseline check without treating it as a reproduced regression."
+  ],
+  [
+    "bug",
+    "fd83d9f",
+    "Restore the dependency evidence shown by the existing bug loop after reload."
+  ],
+  [
+    "bug",
+    "4fe5f66",
+    "Keep Ollama inference transport alive for the bounded reply deadline."
+  ],
+  [
+    "bug",
+    "ef117ff",
+    "Avoid sending a worker catalogue into turns that cannot choose a worker."
+  ],
+  [
+    "bug",
+    "f8d3505",
+    "Represent unknown Claude usage after an interrupted response."
+  ],
+  [
+    "bug",
+    "4e72717",
+    "Restrict Sunny-specific examples to relevant project assignments."
+  ],
+  [
+    "feature",
+    "9b43862",
+    "Preserve completed local work after active history fills and allow read-only inspection."
+  ],
+  [
+    "feature",
+    "f760c1c",
+    "Load reviewed crew instructions on bounded runtime paths."
+  ],
+  [
+    "feature",
+    "e07e8b5",
+    "Reserve enough model context for the complete local request and limit reasoning."
+  ],
+  [
+    "feature",
+    "8e7ab66",
+    "Give attention items a direct path to their exact crew pipeline review."
+  ],
+  [
+    "feature",
+    "1b48da9",
+    "Include the requested output format when giving local evidence guidance."
+  ],
+  [
+    "feature",
+    "59aed77",
+    "Add an opt-in Claude coordinator while retaining local workspace ownership."
+  ],
+  [
+    "feature",
+    "d3e081e",
+    "Add a bounded bug repair workflow with baseline test and reviewed revisions."
+  ],
+  [
+    "feature",
+    "c083f01",
+    "Reduce the cost of persisting unchanged history during durable approvals."
+  ],
+  [
+    "research",
+    "31d5e57",
+    "Trace an accepted report from its stored reply to the review screen. Identify where its bytes should be verified."
+  ],
+  [
+    "research",
+    "0c7d7ee",
+    "Trace a local council recommendation from stored worker replies to its final report. Identify any evidence lost in transit."
+  ],
+  [
+    "research",
+    "4655a28",
+    "Trace how a crew ID reaches the Ollama coordinator and which source constrains available roles."
+  ],
+  [
+    "research",
+    "ab58b7d",
+    "Trace how local file proposals reach the captain. Identify where project approval and test evidence are recorded."
+  ],
+  [
+    "research",
+    "9e32ea3",
+    "Trace the transition from local advice to a coding draft. Identify which action starts actual work."
+  ],
+  [
+    "research",
+    "3c68296",
+    "Trace how a newly created file is labelled in the crew review. Cite where the label can be lost."
+  ],
+  [
+    "ui",
+    "b3f1bae",
+    "Put urgent captain actions above the ship and crew jobs below it. Preserve keyboard access to job details."
+  ],
+  [
+    "ui",
+    "af05c04",
+    "Expand the ship as the primary workspace. Keep the project quarters reachable."
+  ],
+  [
+    "ui",
+    "c35457f",
+    "Separate captain and crew labels in the project quarters so they remain readable."
+  ],
+  [
+    "ui",
+    "1297667",
+    "Reduce distracting text highlights in the dark interface while preserving legibility."
+  ],
+  [
+    "ui",
+    "f229666",
+    "Show sea through dark ship panels on the home harbor while preserving control contrast."
+  ],
+  [
+    "ui",
+    "3f05e35",
+    "Improve readability of crew contributions and evidence in the pipeline view."
+  ]
+]

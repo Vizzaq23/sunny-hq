@@ -1,5 +1,11 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
+
+test('council transport rejects an oversized multibyte prompt before inference',async()=>{
+ const f=await fixture();
+ await assert.rejects(f.local.contribute('franky','p','界'.repeat(12000),new AbortController().signal),/safe input budget/);
+ assert.equal(f.calls.filter(call=>call.route==='chat').length,0);
+});
 const {Growth}=require('../desktop/growth.cjs');
 const {LocalCrew,initialLocalCrew,conversationContext}=require('../desktop/local-crew.cjs');
 const {Hub}=require('../desktop/hub.cjs');
@@ -11,7 +17,7 @@ test('only Luffy routing requests JSON output; normal advice retains free text',
  await f.local.contribute('luffy','p','Return a JSON council plan.',signal,'plan');
  await f.local.contribute('luffy','p','Summarize the actual reports.',signal);
  const [plan,advice]=f.calls.filter(call=>call.route==='chat').map(call=>call.body);
- assert.equal(plan.format.type,'object');assert.equal(plan.format.properties.assignments.maxItems,3);assert.ok(!plan.format.properties.assignments.items.properties.crewId.enum.includes('morgans'));assert.equal(plan.options.temperature,0);assert.equal(advice.format,undefined);assert.equal(advice.options.temperature,undefined);
+ assert.equal(plan.format.type,'object');assert.equal(plan.format.properties.assignments.maxItems,3);assert.ok(!plan.format.properties.assignments.items.properties.crewId.enum.includes('morgans'));assert.equal(plan.options.temperature,0);assert.equal(advice.format,undefined);assert.equal(advice.options.temperature,0);
  await assert.rejects(f.local.contribute('franky','p','Plan.',signal,'plan'),/Invalid local contribution mode/);
  await assert.rejects(f.local.contribute('luffy','p','Plan.',signal,'tools'),/Invalid local contribution mode/);
 });
@@ -22,12 +28,16 @@ test('every specialist receives current role guidance and only their own persona
   await f.local.configure({crewId,model:'fixture:local',skills:entry.skills,instructions:'Private preference for '+crewId});
   await f.local.contribute(crewId,'p','Give the requested bounded contribution.',new AbortController().signal);
   const content=f.calls.filter(call=>call.route==='chat').at(-1).body.messages[0].content;
+  const roleId=require('../desktop/crew-registry.cjs').roleDefinition(crewId).id;
+  assert.ok(content.includes('[Sunny role card: '+roleId+';'));
+  assert.equal((content.match(/\[Sunny role card:/g)||[]).length,1);
   assert.ok(content.includes(entry.useWhen));assert.ok(content.includes(entry.deliverable));assert.ok(content.includes(entry.guidelines));
   assert.ok(content.includes('Private preference for '+crewId));
   for(const other of Object.keys(specialties.crew).filter(id=>id!==crewId))assert.ok(!content.includes('Private preference for '+other));
  }
  await f.local.ask({crewId:'brook',projectId:'p',prompt:'Draft a short message.'});
  const content=f.calls.filter(call=>call.route==='chat').at(-1).body.messages[0].content;
+ assert.ok(content.includes('[Sunny role card: creator; mode=advice;'));
  assert.ok(content.includes(specialties.crew.brook.guidelines));assert.ok(!content.includes('Give concrete code drafts'));
  const restored=initialLocalCrew(f.saved().localCrew);
  assert.deepEqual(restored.profiles.vivi.skills,specialties.crew.vivi.skills);assert.equal(restored.profiles.brook.instructions,'Private preference for brook');
@@ -50,6 +60,18 @@ test('missing or unsupported thinking controls retain the server default',async(
   }});
   await f.local.ask({...scope,prompt:'Review.'});
  }
+});
+test('mandatory reasoning receives reserved tokens through chat and council without storing reasoning',async()=>{
+ const f=await fixture({request:async(route,body)=>{
+  if(route==='tags')return {models:[{name:'fixture:local',size:1,details:{format:'gguf'}}]};
+  if(route==='show')return {details:{format:'gguf'},capabilities:['completion','thinking']};
+  assert.equal(body.options.num_predict,8192);assert.equal(body.options.temperature,0);assert.ok(!Object.hasOwn(body,'think'));
+  return {done:true,message:{role:'assistant',content:'Proposed bounded change; tests have not been run.',thinking:'PRIVATE_REASONING_FIXTURE'}};
+ }});
+ await f.local.ask({...scope,prompt:'Review the supplied boundary.'});
+ await f.local.contribute('franky','p','Review the supplied boundary.',new AbortController().signal);
+ assert.ok(!JSON.stringify(f.saved()).includes('PRIVATE_REASONING_FIXTURE'));
+ assert.equal(f.calls.filter(call=>call.route==='chat').length,2);
 });
 async function fixture(options={}){
  const calls=[],growth=new Growth();let saved;
@@ -215,8 +237,17 @@ test('shutdown and storage recovery guards prevent local inference',async()=>{
 test('public projection includes bounded local fields and privacy labels without opaque metadata',async()=>{
  const f=await fixture();await f.local.teach({...scope,text:'Keep this local'});await f.local.ask({...scope,prompt:'Review'});
  f.local.profile('franky').privateExtension='not public';f.local.profile('franky').sessions[0].internalSecret='not public';
+ f.local.profile('franky').sessions[0].messages[1].internalSecret='not public';
  const snapshot=require('../desktop/state-projection.cjs').createStateProjection().snapshot({...f.hub.state,tasks:[]});
- assert.equal(snapshot.localCrew.profiles.franky.sessions[0].messages.length,2);assert.equal(snapshot.growth.profiles.franky.memories[0].source.localOnly,true);assert.doesNotMatch(JSON.stringify(snapshot),/not public/);
+ const summary=snapshot.localCrew.profiles.franky.sessions[0];
+ assert.equal(summary.messageCount,2);assert.equal(Object.hasOwn(summary,'messages'),false);
+ const history=f.local.history(scope);assert.doesNotMatch(JSON.stringify(history),/not public/);assert.equal(history.length,2);assert.equal(history[1].id,summary.lastMessageId);
+ assert.equal(history[0].text,'Review');assert.equal(history[1].model,'fixture:local');
+ assert.deepEqual(f.local.history({...scope,latestReplyOnly:true}),[history[1]]);
+ assert.deepEqual(f.local.history({...scope,projectId:'q'}),[]);assert.deepEqual(f.local.history({...scope,crewId:'zoro'}),[]);
+ assert.equal(f.hub.state.localCrew.profiles.zoro,undefined);assert.throws(()=>f.local.history({...scope,projectId:'unknown'}));
+ await f.local.clear(scope);assert.deepEqual(f.local.history(scope),[]);
+ assert.equal(snapshot.growth.profiles.franky.memories[0].source.localOnly,true);assert.doesNotMatch(JSON.stringify(snapshot),/not public/);
 });
 
 test('fresh local recall uses captain lessons instead of reinforcing unverified generated answers',async()=>{

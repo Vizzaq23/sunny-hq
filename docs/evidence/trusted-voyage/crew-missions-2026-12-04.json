@@ -1,0 +1,313 @@
+{
+  "candidateBase": "233e127179577108fd46873d5ab601309225f48a",
+  "historicalOracle": {
+    "oracleSha256": "331b780783c92b2d5134764da83b31121a6dc8643b7b6b85bca88683eb5f5b7f",
+    "checks": [
+      {
+        "commit": "9b438627d6c345d845663544a285565778ab25e3",
+        "exit": 1
+      },
+      {
+        "commit": "1dccd00dba90376574db7d0bee2516e907678e08",
+        "exit": 0
+      }
+    ],
+    "liveMission": false,
+    "captainAcceptance": false
+  },
+  "localProjectSwitchAttempts": {
+    "model": "qwen2.5-coder",
+    "source": "9b438627d6c345d845663544a285565778ab25e3",
+    "actual": "Draft A",
+    "expected": "Draft B",
+    "attempts": [
+      {
+        "stage": "builder",
+        "model": "qwen2.5-coder:14b",
+        "proposalSha256": "2f98fc293f3aa5e4583f19e181e0532b1d4b94767e6839cbcaa38a09326a2176",
+        "checkSha256": "42ea009879f7147ad7e858aa1205096ee7ffd3b0150777fb0b9e4f7950d64d23",
+        "passed": false
+      },
+      {
+        "stage": "revision",
+        "model": "qwen2.5-coder:14b",
+        "proposalSha256": "dd1ee49f2c4068ca788336afbff2386c03ca00e54697dcef90ca2c1d64d4d0dd",
+        "checkSha256": "1998743aff3c5b5544a702123d334d5e440942de5bb1e51ddc70cbd8deceb7ac",
+        "passed": false
+      },
+      {
+        "stage": "focused",
+        "model": "qwen2.5-coder:14b",
+        "proposalSha256": "3277612f7ad37dd76a7bbf87f207d035b34cc1bd9311c16ae80f5db3029baa9e",
+        "checkSha256": "c1f96456394b8476e6a92cdc4d07d9c96bb2e4c2279aa8c256112516f85e2b04",
+        "passed": false
+      },
+      {
+        "stage": "escalated",
+        "model": "qwen2.5-coder:32b",
+        "proposalSha256": "809e31636e626b3bce5c4fba34e32954f03c318b99d000cd703295de7046d215",
+        "checkSha256": "1873f8da39d050b40b33a7af2e6b727d01a5e310cb98c57d8494ecc30f265233",
+        "passed": false
+      }
+    ],
+    "review": "Fresh 14B reviewer incorrectly passed the draft expression. Each candidate was inspected before running the unchanged independent test."
+  },
+  "study": {
+    "frozen": 30,
+    "completedPairs": 30,
+    "gradedPairs": 30,
+    "proposalWins": {
+      "direct": 6,
+      "reviewed": 6,
+      "tie": 18
+    },
+    "observedUsage": {
+      "direct": {
+        "inputTokens": 27354,
+        "outputTokens": 14589,
+        "seconds": 258.46,
+        "truncatedFinals": 25
+      },
+      "reviewed": {
+        "inputTokens": 62710,
+        "outputTokens": 14843,
+        "seconds": 268.874,
+        "truncatedFinals": 26
+      }
+    },
+    "paidApiCostUsd": 0,
+    "citedHistoricalChangePath": {
+      "direct": 27,
+      "reviewed": 19
+    },
+    "humanInterventionsDuringGeneration": 0,
+    "acceptedMissionOutcomes": null,
+    "rows": [
+      {
+        "case": "bug-3211ccf",
+        "direct": 1,
+        "reviewed": 3
+      },
+      {
+        "case": "bug-da399af",
+        "direct": 3,
+        "reviewed": 1
+      },
+      {
+        "case": "bug-0f4c73b",
+        "direct": 2,
+        "reviewed": 0
+      },
+      {
+        "case": "bug-b0475be",
+        "direct": 0,
+        "reviewed": 0
+      },
+      {
+        "case": "bug-152e307",
+        "direct": 1,
+        "reviewed": 1
+      },
+      {
+        "case": "bug-fd83d9f",
+        "direct": 0,
+        "reviewed": 0
+      },
+      {
+        "case": "bug-4fe5f66",
+        "direct": 2,
+        "reviewed": 1
+      },
+      {
+        "case": "bug-ef117ff",
+        "direct": 0,
+        "reviewed": 0
+      },
+      {
+        "case": "bug-f8d3505",
+        "direct": 0,
+        "reviewed": 0
+      },
+      {
+        "case": "bug-4e72717",
+        "direct": 0,
+        "reviewed": 1
+      },
+      {
+        "case": "feature-9b43862",
+        "direct": 0,
+        "reviewed": 0
+      },
+      {
+        "case": "feature-f760c1c",
+        "direct": 0,
+        "reviewed": 0
+      },
+      {
+        "case": "feature-e07e8b5",
+        "direct": 3,
+        "reviewed": 3
+      },
+      {
+        "case": "feature-8e7ab66",
+        "direct": 3,
+        "reviewed": 3
+      },
+      {
+        "case": "feature-1b48da9",
+        "direct": 3,
+        "reviewed": 0
+      },
+      {
+        "case": "feature-59aed77",
+        "direct": 3,
+        "reviewed": 3
+      },
+      {
+        "case": "feature-d3e081e",
+        "direct": 0,
+        "reviewed": 0
+      },
+      {
+        "case": "feature-c083f01",
+        "direct": 0,
+        "reviewed": 0
+      },
+      {
+        "case": "research-31d5e57",
+        "direct": 0,
+        "reviewed": 0
+      },
+      {
+        "case": "research-0c7d7ee",
+        "direct": 3,
+        "reviewed": 1
+      },
+      {
+        "case": "research-4655a28",
+        "direct": 0,
+        "reviewed": 1
+      },
+      {
+        "case": "research-ab58b7d",
+        "direct": 1,
+        "reviewed": 1
+      },
+      {
+        "case": "research-9e32ea3",
+        "direct": 0,
+        "reviewed": 3
+      },
+      {
+        "case": "research-3c68296",
+        "direct": 0,
+        "reviewed": 0
+      },
+      {
+        "case": "ui-b3f1bae",
+        "direct": 0,
+        "reviewed": 1
+      },
+      {
+        "case": "ui-af05c04",
+        "direct": 0,
+        "reviewed": 3
+      },
+      {
+        "case": "ui-c35457f",
+        "direct": 3,
+        "reviewed": 1
+      },
+      {
+        "case": "ui-1297667",
+        "direct": 0,
+        "reviewed": 0
+      },
+      {
+        "case": "ui-f229666",
+        "direct": 0,
+        "reviewed": 0
+      },
+      {
+        "case": "ui-3f05e35",
+        "direct": 3,
+        "reviewed": 3
+      }
+    ],
+    "writerModel": "9ec8897f747e246e970bc5cfdda85d22f1123dc2e3d34978a010a75968716849",
+    "judge": {
+      "model": "gemma4:12b",
+      "modelDigest": "6114515d63c17436a7c0417d82820ac65ad643e2806c5a3c89cb62846436ed0b",
+      "kind": "local-model proposal grading",
+      "reference": "capped historical Git diff",
+      "humanAcceptance": false
+    },
+    "protocolSha256": "6f93198b0a358eae0664b90584adcd2d0dba7d2bc04624bd30dc4391ab66f04c",
+    "gradesSha256": "9c76e0dc1e2afd9f6dc16fdca8c18ef8b61cab618210eb48dd7e12fdeeea48ad"
+  },
+  "liveReconnect": {
+    "case": "disconnect-pending",
+    "model": "gpt-6.1-sol",
+    "passed": true,
+    "staleResponseRejected": true,
+    "reservationRetained": true,
+    "savedHubRestartVerified": true,
+    "observationSeconds": 15,
+    "noAutomaticRetry": true,
+    "freshExplicitDecisionVerified": true,
+    "finalEffectCount": 1,
+    "ownedProcessesExited": true,
+    "replayedRequestCount": 0,
+    "pendingReplayVerified": false,
+    "liveSupervisionAdmitted": false,
+    "receiptSha256": "6d06a519569bd7b3b7a12feeaa109bfcdd94241af2fec07fd0f3aa9510ac8b55"
+  },
+  "localVerification": {
+    "node": {
+      "tests": 2015,
+      "pass": 2015,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "fullSuiteMs": 1893795.455,
+    "focusedTests": 210,
+    "nativeShelfChecks": 18,
+    "pythonDesktopFlows": 3,
+    "comparisonRunnerTests": 3,
+    "packagedRuntimeCommit": "ccc1bdadc8bbe5b41a84b087ef89e7dc7da452a0",
+    "startup": {
+      "version": 1,
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "lastStage": "acceptance-enter",
+      "elapsedMs": 6475,
+      "scenario": "startup"
+    },
+    "runUIFirst120s": {
+      "version": 1,
+      "status": "timeout",
+      "accepted": false,
+      "cleanup": "observed",
+      "lastStage": "scan-exit",
+      "elapsedMs": 120053
+    },
+    "runUI300s": {
+      "version": 1,
+      "status": "completed",
+      "accepted": true,
+      "cleanup": "observed",
+      "lastStage": "acceptance-enter",
+      "elapsedMs": 129434,
+      "scenario": "run-ui"
+    },
+    "localMemoryRecall": {
+      "liveLocalProvider": true,
+      "syntheticCaptainAcceptance": true,
+      "answer": "The crew job list should go below the Sunny, according to project decision version 1.",
+      "mentionsPlacement": true,
+      "mentionsVersion": true
+    }
+  }
+}

@@ -25,7 +25,7 @@ Generated on 2026-09-11 with the built-in Codex `image_gen` tool. The files in t
 ## `thousand-sunny.png`
 
 - Dimensions: 1536 × 1024 px
-- Source: `C:\Users\Quintin\.codex\generated_images\01a08ece-a591-7ad2-b6e7-6ec26e710e62\exec-b9301eb2-61ea-41d7-9dfa-775b11c60b33.png`
+- Source: `generated_images/01a08ece-a591-7ad2-b6e7-6ec26e710e62\exec-b9301eb2-61ea-41d7-9dfa-775b11c60b33.png`
 - Use case: `illustration-story`
 
 Prompt:
@@ -34,8 +34,15 @@ Prompt:
 
 ## `crew-sheet.png`
 
+Studio reuse (2026-11-06): the unchanged sheet supplies `CrewPortrait` in the
+Straw Hat directory and Luffy composer. CSS keeps the documented 5×2 cell
+contract and 4:5 cell aspect ratio. No new extracted files, edits, commercial
+license claim or changes to animated pet atlases. `thousand-sunny.png` is also
+reused intact in a contained home illustration. See
+[studio design](../../docs/engineering/sunny-studio-design.md).
+
 - Dimensions: 1774 × 887 px
-- Source: `C:\Users\Quintin\.codex\generated_images\01a08ece-a591-7ad2-b6e7-6ec26e710e62\exec-0db0730b-0744-4d15-b959-81fa10f214e3.png`
+- Source: `generated_images/01a08ece-a591-7ad2-b6e7-6ec26e710e62\exec-0db0730b-0744-4d15-b959-81fa10f214e3.png`
 - Use case: `illustration-story`
 
 Prompt:
@@ -49,8 +56,8 @@ Existing pet reused unchanged: chopper-pet.webp copied from the user's installed
 - Dimensions: 1983 × 793 px
 - Atlas geometry: 5 columns × 2 rows; each logical cell is 20% × 50% of the image (approximately 396.6 × 396.5 px, square aspect)
 - Exact order: Luffy, Zoro, Nami, Usopp, Sanji / Chopper, Robin, Franky, Brook, Jinbe
-- Source: `C:\Users\Quintin\.codex\generated_images\01a08ece-a591-7ad2-b6e7-6ec26e710e62\exec-c161ae91-1f27-42e2-a380-1e69c9b53d52.png`
-- Reference: installed `C:\Users\Quintin\.codex\pets\chopper\spritesheet.webp`
+- Source: `generated_images/01a08ece-a591-7ad2-b6e7-6ec26e710e62\exec-c161ae91-1f27-42e2-a380-1e69c9b53d52.png`
+- Reference: installed `%USERPROFILE%/.codex\pets\chopper\spritesheet.webp`
 - Use case: `stylized-concept`
 - Background: opaque near-white RGB (`Format24bppRgb`, alpha 255). The generator repeatedly rendered a checkerboard instead of real alpha, so this selected raw asset uses the requested plain-white fallback for CSS `mix-blend-mode: multiply` on a light deck.
 
@@ -67,19 +74,19 @@ Final runtime rendering: src/crewTexture.ts loads the raw generated white-backgr
 
 ## Pet animation extension (0.4.0)
 
-- `crew-walk.png`: generated 8-column × 5-row atlas, four walking frames per character. Source: `C:\Users\Quintin\.codex\generated_images\01a08ebc-5a9e-76f0-9e0a-2d2285d63872\exec-fdc2b937-1d6f-482f-acd4-b797692aec34.png`.
+- `crew-walk.png`: generated 8-column × 5-row atlas, four walking frames per character. Source: `generated_images/01a08ebc-5a9e-76f0-9e0a-2d2285d63872\exec-fdc2b937-1d6f-482f-acd4-b797692aec34.png`.
 - `crew-pet-states.png`: generated 8-column × 5-row atlas, two idle and two work frames per character, referencing the original Chopper pet and crew identities. Source: same generated-images directory, `exec-3bc7787e-5b03-400a-b788-7b68155da735.png`.
 - Each row pairs two characters: Luffy/Zoro, Nami/Usopp, Sanji/Chopper, Robin/Franky, Brook/Jinbe. Generated Chopper cells are unused; the original Chopper atlas supplies all of his states.
 - Raw generated assets remain unchanged. Runtime per-cell edge-connected white removal preserves enclosed whites. Frame stepping and left/right facing accompany waypoint movement.
 
 ## Island artwork extension (0.7.0)
-- `island-world.png`: built-in image generation, referencing `ship-deck.png`. Prompt requested a 3:2 tropical pixel-art island with the Sunny harbor, northern observatory and forge, purple creative house, market, garden, central plaza, waterfall and connected clear paths. Source: `C:\Users\Quintin\.codex\generated_images\01a08ebc-5a9e-76f0-9e0a-2d2285d63872\exec-24bf1982-5d25-48a3-832a-3cda93cffe45.png`.
+- `island-world.png`: built-in image generation, referencing `ship-deck.png`. Prompt requested a 3:2 tropical pixel-art island with the Sunny harbor, northern observatory and forge, purple creative house, market, garden, central plaza, waterfall and connected clear paths. Source: `generated_images/01a08ebc-5a9e-76f0-9e0a-2d2285d63872\exec-24bf1982-5d25-48a3-832a-3cda93cffe45.png`.
 - `island-residents.png`: built-in image generation referencing `crew-pet-states.png`. Prompt requested a precise four-column/four-row pet-style atlas: Law, Ace, Vivi and Perona; each row idle, two walking poses and a work-prop pose, isolated on flat white. Source: the same generated-images directory, `exec-a6312a99-83f7-4dcb-96a0-30a954f04190.png`.
 - Generated PNGs are preserved. Runtime edge-connected white removal supplies resident transparency. Character movement and frame stepping are authored in the app.
 
 ## Morgans blimp (0.9.0)
 
-`morgans-blimp-key.png` was created with built-in image generation and then edited with the same tool. Original prompt: whimsical cream, gold and red pixel-style flying newspaper blimp; wooden newspaper-house gondola; Morgans with a black top hat; three-quarter left-facing view; no lettering. Final edit prompt: replace only the surrounding background, including spaces between ropes, with solid magenta #FF00FF; preserve the airship and remove external shadows/glow. Mode: built-in imagegen reference edit. Source: `C:\Users\Quintin\.codex\generated_images\01a08ebc-5a9e-76f0-9e0a-2d2285d63872\exec-134e1bc9-4477-4db9-a986-dd0586e4a9c6.png`.
+`morgans-blimp-key.png` was created with built-in image generation and then edited with the same tool. Original prompt: whimsical cream, gold and red pixel-style flying newspaper blimp; wooden newspaper-house gondola; Morgans with a black top hat; three-quarter left-facing view; no lettering. Final edit prompt: replace only the surrounding background, including spaces between ropes, with solid magenta #FF00FF; preserve the airship and remove external shadows/glow. Mode: built-in imagegen reference edit. Source: `generated_images/01a08ebc-5a9e-76f0-9e0a-2d2285d63872\exec-134e1bc9-4477-4db9-a986-dd0586e4a9c6.png`.
 
 The generated bitmap is preserved. Runtime chroma-key compositing supplies transparency, including enclosed rope gaps. Gentle bobbing is authored in CSS and disabled by Quiet map/reduced motion. Earlier opaque variants are not used in the interface.
 
@@ -92,7 +99,7 @@ Admitted as the project-room background after native visual/geometry checks: ful
 
 ## Grand Line voyage map (2026-09-22)
 
-`grand-line-voyage-map.png` is a new original generated illustration used as the island view background. Built-in Codex image generation used `island-world.png` only as a style reference; the source output remains at `C:\Users\Quintin\.codex\generated_images\01a0cb6c-4608-72d0-b747-afed9475e3e3\exec-31d55a09-8275-4d50-94db-32d8c4db526d.png`. Exported size: 1536 × 1024. SHA256: `4c42031fbba281e8960b85db3ef6f056ca13aa46609da4923760b95dea8693cf`.
+`grand-line-voyage-map.png` is a new original generated illustration used as the island view background. Built-in Codex image generation used `island-world.png` only as a style reference; the source output remains at `generated_images/01a0cb6c-4608-72d0-b747-afed9475e3e3\exec-31d55a09-8275-4d50-94db-32d8c4db526d.png`. Exported size: 1536 × 1024. SHA256: `4c42031fbba281e8960b85db3ef6f056ca13aa46609da4923760b95dea8693cf`.
 
 Final prompt: "Create a brand-new original pixel-art Grand Line archipelago, using the existing Sunny island only as a style and color-quality reference, not preserving its single-island geography. The Sunny is anchored in a clear central sea lane. Around it are six separated islands: a scholarly island with giant tree and observatory, a canal city of shipwright workshops, a moonlit gothic haunted ship island, a festival market town, a cloud island with golden temple and sky gardens, and a white judicial fortress with bridge and waterfalls. Match Sunny's crisp, charming, high-detail hand-painted pixel-art aesthetic. Keep each island distinct with open water for HTML hotspots. No labels, text, UI, logos, emblems, characters, copied official artwork or watermark. Whole 3:2 landscape composition visible without cropping." Named destination labels and status are HTML controls, not baked into the image. This generated fan setting is not a commercial license.
 
@@ -144,4 +151,49 @@ Reused existing crew and island artwork without changing asset bytes, licensing,
 
 The existing `luffy-captains-den.png` is reused as a decorative goal-panel header accent; existing ship art remains in the home header. No image, atlas or room geometry bytes changed. Official Shueisha/VIZ/Toei/card-game material was reference only; no official images or logo fonts were bundled. Existing Lucide supplies the phone-call approval icon.
 
-New local fonts are unmodified Bangers Regular and Barlow Regular/SemiBold under SIL OFL 1.1, with full notices, exact upstream links and SHA256 values in [font provenance](../fonts/README.md). These are not official One Piece fonts. DynaFont Sōgeitai, optional textures and third-party pirate artwork were not added. Runtime font loading remains local/offline. See [visual decision and evidence](../../docs/shipboard-design-2026-11-06.md).
+New local fonts are unmodified Bangers Regular and Barlow Regular/SemiBold under SIL OFL 1.1, with full notices, exact upstream links and SHA256 values in [font provenance](../fonts/README.md). These are not official One Piece fonts. DynaFont Sōgeitai, optional textures and third-party pirate artwork were not added. Runtime font loading remains local/offline. See [visual decision and evidence](../../docs/history/shipboard-design-2026-11-06.md).
+
+
+## Crew map treatment — 2026-11-07
+
+Existing studio CrewPortrait and crew badges are reused unchanged. The crew map, parchment fibers and decorative sea porthole are original authored SVG/CSS; no image/shader/font bytes or atlas geometry changed, and no third-party component source was copied. See [decision and references](../../docs/history/crew-map-2026-11-07.md).
+
+## 2026-11-07 — original parchment grain
+
+`parchment-grain.svg` is an original SVG fractal-noise material authored for Sunny's crew component research pass. No external image or shader source was copied. Static low-opacity use on posters, logs and work briefs preserves text contrast. Existing portrait atlas geometry is unchanged. See `docs/history/crew-components-research-2026-11-07.md` for reference and license research; the sea window is original CSS, not a vendored Paper shader.
+
+## 2026-11-07 — actual Paper shader integration
+
+The earlier `parchment-grain.svg` custom approximation is removed. `PaperTexture` and `Water` are imported from the real Apache-2.0 `@paper-design/shaders-react` package. `crew-ocean.svg` is original Sunny vector art authored as the local image input for Water and its GPU-loss still fallback; no external artwork is fetched at runtime. Existing crew portraits and atlas geometry are unchanged. Upstream source/terms and packaged notices: [actual component integration](../../docs/engineering/crew-components-upstream.md).
+
+## 2026-11-07 — wanted-poster directory
+
+Original CSS/HTML poster framing and serif typography reuse existing crew-sheet.png unchanged. No manga panels, new third-party images or fake monetary/status data are introduced. Existing PaperTexture and Motion Primitives profile components remain in use; see docs/art-bible.md.
+
+## wanted-allies.png — 2026-11-07
+Generated original portrait atlas, 1254×1254, 2 columns × 2 rows: Law, Ace / Vivi, Perona. Source: generated_images/01a1b7ef-2f6d-7933-b1d7-ba8c4f8b8d3b/exec-58def0c7-c170-4adf-857c-f8c4b7e29857.png. Image-generation prompt requested full-bleed chest-up manga/anime ink portraits, sky/ocean backgrounds, warm restrained colors and no text/margins/circular masks. No commercial reference asset copied. Used only in poster frames; existing animated atlases unchanged. Main-crew replacement generation was rejected; the existing crew-sheet.png remains unchanged and is cropped via CSS to fill the rectangular frames. See docs/engineering/wanted-poster-references.md for canonical bounty data and distinctions from official poster photographs.
+
+2026-11-07 print refinement: original CSS paper edge/fold/stain treatment and SVG text layout over existing portrait art, with locally bundled OFL Alfa Slab One/IM Fell English (not official anime fonts). No new copied reference images. See public/fonts/README.md and docs/engineering/wanted-poster-references.md.
+
+
+## Sourced Gear 5 poster — 2026-11-07
+User explicitly requested using the actual online poster instead of generation. For this local build, the entire unmodified 600×878 JPEG from https://gear5world.com/cdn/shop/files/affiche_wanted_one_piece_luffy_gear_5.jpg?v=1737373110&width=600 replaces the captain HTML reconstruction. Source page: https://gear5world.com/en/products/affiche-one-piece-wanted-luffy-gear-5. SHA256: 6c5acd1ed60094787f970994f983ffd4ca5c15e29d37be63558cf6083f417ce1. This is a sourced retailer reproduction, not a verified pixel-identical manga scan or original Sunny art. No open redistribution license was found; this specific user-directed local asset exception does not authorize publication or general commercial-asset scraping. Do not publish this image as MIT/Apache/OFL or claim ownership. Official comparison: https://store.toei-anim.co.jp/shop/g/gMOVONP065224/ (sample-watermarked preview, not used); rights notice credits Eiichiro Oda/Shueisha/Fuji Television/Toei Animation.
+The image is served locally, never hotlinked; full content is preserved without cropping, recoloring, watermark removal or generated text. Descriptive alt text includes name, Gear 5 and story bounty. Captain controls, beam masks and event semantics are unchanged. Supersedes the previous missing-Gear-5-art limitation for this local build.
+
+
+## Remaining sourced crew posters — 2026-11-07
+At the captain’s explicit request to do the same for everyone, nine Straw Hat specialist sheets plus Law and Ace now use complete unmodified retailer JPEGs. Sources and SHA256 values: public/assets/wanted/sources.json. All eleven source images were visually inspected: Zoro 1,111,000,000; Nami 366,000,000; Usopp 500,000,000; Sanji 1,032,000,000; Chopper 1,000; Robin 930,000,000; Franky 394,000,000 (Sunny photograph); Brook 383,000,000 (concert design); Jinbe 1,100,000,000; Law 3,000,000,000; Ace 550,000,000 (last known). Luffy’s existing sourced image remains. These are retailer reproductions, not verified exact manga scans. No open redistribution license found; scoped user-directed local use only, no publication authorization. No generated artwork, cropping, recoloring, watermark removal, external runtime fetches or atlas changes.
+No verified canon poster was found for Vivi or Perona; their existing art is explicitly labelled CREW PROFILE / No verified canon wanted poster / Bounty not published, without pretending to be official wanted sheets. Full sheets retain equal core card dimensions and readable alt text; work controls and authoritative event masks remain. Actual PaperTexture remains on logs, mission briefs and fallback profile sheets; it no longer overlays sourced artwork.
+
+## Harbor reuse — 2026-11-09
+
+The opening harbor reuses island-world.png, ship-deck.png, the existing keyed ship texture and crew atlases without changing their bytes. CSS crops/masks the island and fits ship art/actors in one3:2 frame. Explicit handoff replay reuses the ship-deck background and existing portrait sheet. Wanted profile overlays reuse admitted full posters unchanged. Existing source/rights limitations still apply. See [world-focus plan](../../docs/history/world-focus-plan.md) and [studio implementation](../../docs/engineering/sunny-studio-design.md#harbor-opening-workspace--2026-11-09).
+
+### Home Bento integration — 2026-11-25
+
+Home shortcuts reuse existing `luffy-captains-den.png`, `project-quarters.png`, and `island-world.png` without changing artwork bytes or sprite/atlas contracts. Their original provenance above remains authoritative. The Aceternity layout is recorded separately in `docs/engineering/aceternity-ui.md`; it supplies no artwork.
+
+
+## Procedural water lighting — 2026-11-30
+
+Original in-repository shader code now supplies layered wave normals, sky/sun reflections and restrained refraction over existing water. No third-party shader, image bytes, atlas geometry or provenance changed. The command deck, illustrated ship, voyage map, ten crew-room apertures and project quarters share `src/components/WaterSurface.tsx`; conservative water masks protect original land/interiors. The transparent companion remains transparent. See [rendering decision and verification](../../docs/engineering/water-rendering.md) for motion, fallback, scope and test limits.

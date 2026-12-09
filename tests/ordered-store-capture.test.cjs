@@ -10,6 +10,15 @@ const {openOrderedStore}=require('../desktop/ordered-store.cjs');
 const {emptyWorkspace}=require('../desktop/mission-profile.cjs');
 const image=text=>({projects:[],tasks:[{id:'task',messages:[{id:'reply',text}]}],opaque:{nested:{text:'\u822a\u6d77 \ud83d\udc33'}},missionBook:{version:3,runs:[],missions:[],workspace:emptyWorkspace()}});
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+for(const kind of ['sqlite','json'])test('shared immutable submissions retain exact queued receipts and later live edits '+kind,async t=>{
+ const {captureSharedProfile}=require('../desktop/profile-snapshot.cjs'),f=fixture(t,kind),held=gate(f),store=await open(f,{workerFactory:held.factory});
+ const live=image('first'),first=captureSharedProfile(live),a=store.barrier(first,'dispatch');
+ live.tasks[0].messages[0].text='second';const second=captureSharedProfile(live,first),b=store.barrier(second,'mission');
+ live.opaque.nested.text='later edit';await held.committed;held.release();
+ assert.equal((await a).stateSha256,digest(first));assert.equal((await b).stateSha256,digest(second));
+ const third=captureSharedProfile(live,second);assert.equal((await store.barrier(third,'mission')).stateSha256,digest(third));
+ await store.close();assert.deepEqual((await open(f)).load(),live);
+});
 function fixture(t,kind='sqlite'){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sunny-capture-')),workers=[],stores=[];
  t.after(async()=>{await Promise.allSettled(workers.map(worker=>worker.terminate()));await Promise.allSettled(stores.map(store=>store.close()));fs.rmSync(dir,{recursive:true,force:true});});
@@ -65,6 +74,16 @@ test('failed_waiting_capture_does_not_replace_accepted_checkpoint',{timeout:1500
  const f=fixture(t),held=gate(f),store=await open(f,{workerFactory:held.factory}),first=store.barrier(image('first'),'dispatch');await held.committed;
  const saved=image('retained waiting'),expected=structuredClone(saved),waiting=store.checkpoint(saved);saved.tasks[0].messages[0].text='caller changed waiting';
  await assert.rejects(store.barrier({...image('invalid'),nonCloneable:()=>{}},'mission'),error=>error.name==='DataCloneError');
+ held.release();await first;assert.equal((await waiting).stateSha256,digest(expected));await store.close();assert.deepEqual((await open(f)).load(),expected);
+});
+for(const kind of ['sqlite','json'])test('queued_partial_capture_retains_base_and_rejects_accessors_without_invoking '+kind,{timeout:15000},async t=>{
+ const f=fixture(t,kind),held=gate(f),store=await open(f,{workerFactory:held.factory}),original=image('base'),first=store.barrier(original,'dispatch');await held.committed;
+ const partial={opaque:{nested:{text:'captured'}}},expected={...structuredClone(original),...structuredClone(partial)},waiting=store.checkpoint(partial);
+ partial.opaque.nested.text='mutated';original.tasks[0].messages[0].text='changed base';
+ let reads=0;const invalid={};Object.defineProperty(invalid,'opaque',{enumerable:true,get(){reads++;return {};}});
+ await assert.rejects(store.barrier(invalid,'mission'),/accessors/);assert.equal(reads,0);
+ const nested={opaque:{}};Object.defineProperty(nested.opaque,'nested',{enumerable:true,get(){reads++;return {};}});
+ await assert.rejects(store.barrier(nested,'mission'),/accessors/);assert.equal(reads,0);
  held.release();await first;assert.equal((await waiting).stateSha256,digest(expected));await store.close();assert.deepEqual((await open(f)).load(),expected);
 });
 test('queued_postMessage_failure_rejects_pending_flush_and_reports_uncertainty',{timeout:15000},async t=>{

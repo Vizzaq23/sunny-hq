@@ -1,0 +1,291 @@
+/* Paulcodes V22 composition, rebuilt for Sunny's existing work and world controls.
+   Rail / profile header / summary strip / asymmetric content panels. */
+.voyage-ui.continuous-shell .captain-overview {display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px;}
+.overview-identity {display:flex;align-items:center;gap:18px;min-width:0;}
+.overview-portrait {display:block;flex:none;width:64px;height:72px;border-radius:18px;overflow:hidden;background:#e8d8b7;border:1px solid #c8ad77;}
+.overview-portrait .crew-directory-portrait {display:block;width:100%;height:100%;margin:0;border:0;border-radius:0;aspect-ratio:4/5;background-size:500% 200%;}
+.overview-eyebrow {font:600 10px/1.5 Barlow,sans-serif;letter-spacing:.14em;color:var(--dashboard-muted);}
+.voyage-ui .captain-overview h1 {font:400 clamp(27px,2.6vw,40px)/1.15 Bangers,sans-serif;letter-spacing:.025em;margin:5px 0;color:var(--dashboard-ink);}
+.captain-overview p {font-size:14px;color:var(--dashboard-muted);line-height:1.5;}
+.voyage-ui .overview-plan {display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:12px 18px;border:1px solid #7190d6;border-radius:12px;background:#dce6ff;color:#213d7d;font-weight:600;white-space:nowrap;}
+.overview-stats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px;}
+.voyage-ui .overview-stat {display:flex;flex-direction:column;align-items:stretch;min-width:0;text-align:left;padding:12px 16px;border:1px solid var(--dashboard-line);border-radius:16px;background:linear-gradient(135deg,#9bb5ff08,transparent 70%),var(--dashboard-paper);color:var(--dashboard-ink);box-shadow:inset 0 1px #ffffff0a;}
+.overview-stat-label {display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;line-height:1.4;}
+.overview-stat-label svg {flex:none;color:var(--dashboard-accent);}
+.overview-stat-label svg:last-child {margin-left:auto;width:14px;}
+.overview-stat strong {font:600 26px/1.2 Barlow,sans-serif;letter-spacing:-.04em;margin:4px 0 0;font-variant-numeric:tabular-nums;}
+.overview-stat small {color:var(--dashboard-muted);font-size:12px;line-height:1.5;}
+.voyage-ui .overview-total {background:#293e65;border-color:#5471a1;color:#f5f7ff;}
+.overview-total small,.overview-total svg {color:#c9d9fb;}
+.overview-main {display:grid;grid-template-columns:minmax(0,2.25fr) minmax(260px,1fr);gap:20px;align-items:stretch;margin-bottom:24px;}
+.overview-world {min-width:0;}
+.voyage-ui.continuous-shell .overview-main .harbor-world {margin:0;height:100%;border:1px solid var(--dashboard-line);border-radius:18px;box-shadow:none;}
+.voyage-ui.continuous-shell .overview-main .harbor-heading {padding:17px 20px;gap:12px;}
+.voyage-ui.continuous-shell .overview-main .harbor-heading h2 {font-size:25px;}
+.voyage-ui.continuous-shell .overview-main .harbor-heading .eyebrow {font-size:10px;}
+.overview-main .harbor-project {font-size:11px;max-width:44%;}
+.overview-main .harbor-project>span,.overview-main .harbor-project>svg {display:none;}
+.voyage-ui.continuous-shell .overview-main .harbor-scene {height:250px;min-height:250px;}
+.overview-main .harbor-destination {right:14px;top:14px;width:180px;padding:12px;}
+.overview-main .harbor-destination strong {font-size:22px;}
+.overview-main .harbor-caption {right:14px;bottom:14px;max-width:25%;}
+.overview-main .harbor-caption>span {font-size:19px;}
+.overview-main .harbor-caption small {font-size:11px;}
+.voyage-ui.continuous-shell .overview-main .harbor-actions {padding:12px;gap:6px;}
+.overview-main .harbor-actions button {font-size:12px;padding:9px 10px;}
+.overview-main .harbor-detail {top:80px;bottom:16px;}
+.overview-ports {min-width:0;display:flex;flex-direction:column;padding:22px;border:1px solid var(--dashboard-line);border-radius:18px;background:var(--dashboard-paper);color:var(--dashboard-ink);}
+.overview-ports header {display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.voyage-ui .overview-ports h2 {font:400 28px/1.2 Bangers,sans-serif;letter-spacing:.025em;margin:5px 0;}
+.overview-port-count {border:1px solid var(--dashboard-line);border-radius:10px;padding:7px 10px;font-variant-numeric:tabular-nums;font-size:13px;}
+.overview-ports>p {font-size:13px;color:var(--dashboard-muted);margin:8px 0 18px;line-height:1.5;}
+.overview-port-list {max-height:220px;overflow:auto;min-width:0;}
+.voyage-ui .overview-port-list button {display:flex;align-items:center;gap:12px;width:100%;min-height:52px;text-align:left;border:0;border-bottom:1px solid var(--dashboard-line);border-radius:0;background:transparent;color:var(--dashboard-ink);padding:12px 0;}
+.overview-port-icon {display:grid;place-items:center;flex:none;width:36px;height:38px;border:1px solid var(--dashboard-line);border-radius:10px;background:var(--dashboard-soft);color:var(--dashboard-accent);}
+.overview-port-list button>span:nth-child(2) {flex:1;min-width:0;}
+.overview-port-list b {display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere;}
+.overview-port-list small {display:block;font-size:12px;color:var(--dashboard-muted);margin-top:5px;}
+.overview-port-list button>svg {flex:none;color:var(--dashboard-muted);}
+.voyage-ui .overview-import,.voyage-ui .overview-first-port button {display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--dashboard-line);border-radius:10px;background:var(--dashboard-soft);color:var(--dashboard-accent);padding:10px;margin-top:18px;font-size:13px;}
+.overview-ports footer {display:flex;gap:10px;align-items:center;margin-top:auto;padding-top:22px;font-size:12px;line-height:1.5;color:var(--dashboard-muted);}
+.overview-ports footer svg {flex:none;}
+.overview-first-port {display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;margin-bottom:24px;border:1px solid var(--dashboard-line);border-radius:12px;background:var(--dashboard-paper);font-size:14px;}
+.voyage-ui .overview-first-port button {margin:0;flex:none;}
+.voyage-ui .overview-stat:hover,.voyage-ui .overview-port-list button:hover {border-color:var(--dashboard-accent);}
+/* Keep the real queue broad, with less repeated chrome per record. */
+.voyage-ui.continuous-shell .home-page .watch-list {grid-template-columns:1fr;}
+.voyage-ui.continuous-shell .home-page .watch-list>li {padding:14px 16px;gap:16px;}
+.voyage-ui.continuous-shell .home-page .watch-owner {margin-bottom:6px;}
+.voyage-ui.continuous-shell .home-page .captain-watch h3 {font-size:28px;scroll-margin:18px;}
+@media(min-width:1101px) {
+ .voyage-ui.continuous-shell {flex-direction:row;}
+ .voyage-ui.continuous-shell>.sidebar {display:flex;flex-direction:column;align-items:stretch;width:100px;height:100vh;gap:12px;padding:18px 10px;border:0;border-right:1px solid var(--dashboard-line);overflow:visible;}
+ .voyage-ui.continuous-shell .sidebar .brand {min-height:54px;height:auto;padding:0;justify-content:center;flex:none;border:0;}
+ .voyage-ui.continuous-shell .sidebar .brand>span:last-of-type {display:none;}
+ .voyage-ui.continuous-shell .sidebar .brand-mark {flex:none;width:44px;height:44px;border-radius:15px;}
+ .voyage-ui.continuous-shell .sidebar .quick-switch-trigger {margin:0;padding:10px 4px;min-height:52px;justify-content:center;font-size:10px;flex-wrap:wrap;gap:3px;}
+ .voyage-ui.continuous-shell .sidebar .quick-switch-trigger kbd {display:none;}
+ .voyage-ui.continuous-shell .sidebar .main-nav {display:flex;flex-direction:column;align-items:stretch;gap:8px;overflow:visible;padding:4px 0;flex:1;}
+ .voyage-ui.continuous-shell .sidebar .main-nav>button,.voyage-ui.continuous-shell .sidebar .nav-more>button,.voyage-ui.continuous-shell .sidebar-foot>button {width:100%;min-width:0;min-height:58px;flex:none;padding:10px 4px;gap:5px;flex-direction:column;justify-content:center;font-size:11px;}
+ .voyage-ui.continuous-shell .sidebar .main-nav>button>span {flex:0;}
+ .voyage-ui.continuous-shell .sidebar .sidebar-foot {display:block;margin:0;}
+ .voyage-ui.continuous-shell .sidebar .sidebar-projects,.voyage-ui.continuous-shell .sidebar .connection {display:none;}
+ .voyage-ui.continuous-shell .sidebar .nav-more-links {left:calc(100% + 12px);top:auto;bottom:0;right:auto;width:220px;}
+ .voyage-ui.continuous-shell .main-shell {flex:1;min-width:0;}
+}
+@media(min-width:1101px) and (max-height:690px) {
+ .voyage-ui.continuous-shell>.sidebar {gap:5px;padding-block:8px;}
+ .voyage-ui.continuous-shell .sidebar .main-nav {gap:2px;}
+ .voyage-ui.continuous-shell .sidebar .main-nav>button,.voyage-ui.continuous-shell .sidebar .nav-more>button {min-height:48px;}
+}
+@media(max-width:1200px) {.overview-main{grid-template-columns:minmax(0,1fr);}.overview-port-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;}.overview-ports footer{display:none;}}
+@media(max-width:760px) {
+ .captain-overview{flex-wrap:wrap;}.overview-identity{gap:12px;}.overview-portrait{width:48px;height:58px;}.overview-eyebrow{font-size:9px;}.overview-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}.voyage-ui .overview-stat{padding:14px;}.overview-stat strong{font-size:30px;}.overview-stat-label{flex-wrap:wrap;font-size:12px;}.overview-stat-label svg:last-child{display:none;}.overview-main{gap:16px;}.overview-port-list{display:block;}.overview-ports{padding:18px;}.overview-first-port{flex-direction:column;align-items:stretch;}.voyage-ui.continuous-shell .home-page .watch-list{grid-template-columns:1fr;}
+ .voyage-ui.continuous-shell .overview-main .harbor-heading{flex-direction:column;align-items:stretch;}.overview-main .harbor-project{max-width:100%;}.overview-main .harbor-project select{width:100%;}
+ .overview-main .harbor-destination{width:160px;}.overview-main .harbor-caption{display:none;}
+}
+/* Override the legacy universal dark-button skin on the dashboard components. */
+html[data-appearance=dark] .voyage-ui.continuous-shell .overview-stat {background:linear-gradient(135deg,#9bb5ff08,transparent 70%),var(--dashboard-paper)!important;color:var(--dashboard-ink)!important;border-color:var(--dashboard-line)!important;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .overview-total {background:#293e65!important;border-color:#5471a1!important;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .overview-port-list button {background:transparent!important;color:var(--dashboard-ink)!important;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .overview-plan {background:#dce6ff!important;color:#213d7d!important;}
+html[data-appearance=dark] .voyage-ui.continuous-shell .overview-import {background:var(--dashboard-soft)!important;color:var(--dashboard-accent)!important;}
+@media(min-width:1101px) and (max-height:560px) {
+ .voyage-ui.continuous-shell>.sidebar {overflow-y:auto;}
+ .voyage-ui.continuous-shell .sidebar .main-nav {flex:none;flex-wrap:nowrap;}
+ .voyage-ui.continuous-shell .sidebar .nav-more-links {position:fixed;left:100px;bottom:12px;top:auto;max-height:calc(100vh - 24px);overflow:auto;}
+}
+.voyage-ui.continuous-shell .overview-main .harbor-heading h2 {color:var(--dashboard-ink);}
+.voyage-ui.continuous-shell .overview-main .harbor-heading .eyebrow {color:var(--dashboard-muted);}
+
+/* Quiet shared chrome; artwork and task state carry the hierarchy. */
+.voyage-ui.continuous-shell .topbar {min-height:64px;padding-top:12px;padding-bottom:12px;}
+.voyage-ui.continuous-shell .page-intro {margin-bottom:20px;gap:16px;}
+.voyage-ui.continuous-shell .page-intro h2 {font-size:28px;line-height:1.2;}
+.voyage-ui.continuous-shell .page-intro p {max-width:62ch;font-size:14px;line-height:1.5;}
+.voyage-ui.continuous-shell .page-intro .eyebrow {display:none;}
+.voyage-ui.continuous-shell .captain-dashboard {grid-template-columns:minmax(0,1fr);}
+.voyage-ui.continuous-shell .watch-copy h4 {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font:600 16px/1.45 Barlow,sans-serif;}
+.voyage-ui.continuous-shell .watch-copy>p {font-size:13px;line-height:1.5;margin-top:6px;}
+.voyage-ui.continuous-shell .watch-list>li {border-radius:10px;box-shadow:none;background:var(--dashboard-paper);}
+.voyage-ui.continuous-shell .watch-owner {display:inline-flex;vertical-align:middle;margin-right:12px;}
+.voyage-ui.continuous-shell .watch-label {display:inline-flex;vertical-align:middle;}
+.tool-infrastructure {margin-top:24px;border-top:1px solid var(--dashboard-line);}
+.tool-infrastructure>summary {padding:16px 0;cursor:pointer;min-height:44px;font-weight:600;}
+.voyage-ui.continuous-shell .mission-card,.voyage-ui.continuous-shell .tool-card,.voyage-ui.continuous-shell .infra-panel {box-shadow:none;border-radius:12px;}
+@media(max-width:640px){
+ .voyage-ui.continuous-shell .captain-overview{align-items:stretch;}
+ .voyage-ui.continuous-shell .overview-main .harbor-scene{height:240px;min-height:240px;}
+ .voyage-ui.continuous-shell .overview-port-list{max-height:160px;}
+ .voyage-ui.continuous-shell .watch-list>li{align-items:stretch;}
+ .voyage-ui.continuous-shell .watch-open{min-height:44px;}
+ .voyage-ui.continuous-shell .page-intro h2{font-size:25px;}
+}
+
+@media(min-width:900px){
+ .voyage-ui.continuous-shell .home-page .watch-list>li{display:flex;flex-direction:row;align-items:center;}
+ .voyage-ui.continuous-shell .watch-copy{flex:1;min-width:0;}
+ .voyage-ui.continuous-shell .watch-open{width:auto;flex:none;min-width:160px;min-height:44px;}
+ .voyage-ui.continuous-shell .watch-search{display:grid;grid-template-columns:minmax(160px,1fr) minmax(240px,2fr);gap:16px;}
+}
+
+.voyage-ui.continuous-shell .journey-surface>.page>.page-intro{min-height:0;padding:20px 24px;}
+.voyage-ui.continuous-shell .crew-captain{max-width:none;margin-bottom:28px;padding:20px;gap:20px;}
+.voyage-ui.continuous-shell .captain-wanted-image{width:120px;flex:0 0 120px;}
+.voyage-ui.continuous-shell .crew-captain h3{font-size:26px;}
+.voyage-ui.continuous-shell .crew-ocean-porthole{display:none;}
+.voyage-ui.continuous-shell .home-page .captain-watch{margin-bottom:20px;}
+@media(max-width:640px){
+ .voyage-ui.continuous-shell .journey-surface>.page>.page-intro{padding:16px;min-height:0;}
+ .voyage-ui.continuous-shell .crew-captain{flex-direction:row;flex-wrap:wrap;}
+ .voyage-ui.continuous-shell .captain-wanted-image{width:90px;flex-basis:90px;}
+ .voyage-ui.continuous-shell .overview-stat{padding:10px 12px;}
+ .voyage-ui.continuous-shell .overview-stat strong{font-size:24px;margin:2px 0 0;}
+}
+
+.voyage-ui.continuous-shell .morgans-masthead{min-height:0;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;}
+.voyage-ui.continuous-shell .morgans-masthead h2{font:400 30px/1.2 Bangers,sans-serif;margin:8px 0;}
+.voyage-ui.continuous-shell .morgans-masthead img{width:160px;max-height:130px;object-fit:contain;order:0;}
+@media(max-width:640px){
+ .voyage-ui.continuous-shell .morgans-masthead{padding:16px;gap:12px;}
+ .voyage-ui.continuous-shell .morgans-masthead img{width:80px;}
+ .voyage-ui.continuous-shell .morgans-masthead .eyebrow{display:none;}
+}
+
+.voyage-ui.continuous-shell .library-shelf{padding-bottom:0;}
+.library-shelf>details>summary{cursor:pointer;padding:14px 18px;border:1px solid var(--dashboard-line);border-radius:10px;min-height:44px;}
+.voyage-ui.continuous-shell .library-shelf+.page{padding-top:20px;}
+
+.watch-controls{margin:12px 0;}
+.watch-controls>summary{min-height:44px;padding:12px 0;cursor:pointer;font-size:13px;color:var(--dashboard-muted);}
+.watch-controls[open]>.watch-search{margin-top:8px;}
+
+.voyage-ui.continuous-shell .captain-watch>header{padding-bottom:0;margin-bottom:0;}
+.voyage-ui.continuous-shell .watch-controls{margin:0 22px 12px;}
+.voyage-ui.continuous-shell .watch-copy h4{margin:6px 0;}
+.voyage-ui.continuous-shell .captain-compose-heading{padding-bottom:12px;margin-bottom:12px;min-height:0;}
+.voyage-ui.continuous-shell .captain-compose-heading .crew-directory-portrait{width:40px;height:48px;}
+.voyage-ui.continuous-shell .local-captain{border-top-width:1px;}
+
+/* Give the ship the full viewport lane. Projects and work controls follow it. */
+.voyage-ui.continuous-shell .overview-main {grid-template-columns:minmax(0,1fr)}
+.voyage-ui.continuous-shell .overview-main .harbor-scene {height:clamp(320px,56vh,650px);min-height:0}
+.overview-main .harbor-world .harbor-ship.helm-scene {inset:0}
+.voyage-ui .overview-main .harbor-destination {position:static;display:flex;align-items:center;gap:12px;flex-wrap:wrap;width:100%;max-width:none;border-radius:0}
+.ship-directory {display:grid;gap:8px;padding:12px clamp(12px,3vw,32px);min-width:0}
+.ship-directory>details {min-width:0;padding:12px;border:1px solid var(--dashboard-line);border-radius:8px}
+.ship-directory summary {cursor:pointer;font-weight:600}
+.ship-project-doors nav {display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ship-project-doors button {display:grid;text-align:left;gap:4px}
+.ship-directory .island-control {min-width:0}
+.voyage-ui .helm-workspace {height:auto}
+.voyage-ui .helm-body {grid-template-columns:minmax(0,1fr)}
+.voyage-ui .helm-world .helm-scene {flex:none;height:clamp(340px,64vh,780px)}
+.voyage-ui .helm-inspector {border-left:0;max-height:none}
+@media (max-width:650px) {
+ .voyage-ui.continuous-shell .overview-main .harbor-scene {height:clamp(205px,72vw,400px)}
+ .voyage-ui .helm-world .helm-scene {height:clamp(220px,74vw,420px)}
+}
+
+/* Midnight Bloom marks requests from the crew. Text uses the shell's contrast tokens. */
+.voyage-ui .deck-alert {
+ position:relative; display:flex; align-items:center; gap:12px; width:100%; min-height:48px;
+ margin:0 0 12px; padding:9px 16px 9px 20px; overflow:hidden; text-align:left;
+ border:1px solid var(--dashboard-line); border-radius:10px; color:var(--dashboard-ink);
+ background:var(--dashboard-paper); cursor:pointer;
+}
+.deck-alert::before {
+ content:""; position:absolute; inset:0 auto 0 0; width:5px;
+ background:linear-gradient(180deg,#0A0A1F 0%,#2A1650 25%,#7B2CBF 50%,#E05297 75%,#FFC2E0 100%);
+}
+.deck-alert>svg {flex:none}
+.deck-alert>span {display:flex; align-items:baseline; gap:10px; flex:1; min-width:0}
+.deck-alert strong {flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deck-alert>span>span {overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.voyage-ui.continuous-shell .home-page .watch-list>li {position:relative; padding:12px 16px;}
+.watch-list .watch-open::after {content:"";position:absolute;inset:0;border-radius:inherit}
+.voyage-ui .watch-list>li:focus-within,.voyage-ui .deck-alert:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
+.voyage-ui .watch-list>li:hover {border-color:var(--dashboard-accent)}
+.voyage-ui.continuous-shell .home-page .watch-label {font-family:ui-monospace,monospace;font-size:12px}
+@media(max-width:650px) {
+ .deck-alert>span {display:grid;gap:2px}
+ .deck-alert strong {white-space:normal;overflow-wrap:anywhere}
+}
+
+.voyage-ui.continuous-shell .harbor-world .captain-watch {
+ margin:0; padding:12px 16px; border-radius:0; display:grid;
+ grid-template-columns:minmax(0,1fr) auto; align-items:center;
+}
+.voyage-ui.continuous-shell .harbor-world .captain-watch>header {margin:0;padding:0}
+.voyage-ui.continuous-shell .harbor-world .captain-watch h3 {font-size:22px;margin:0}
+.harbor-world .watch-controls {margin:0;min-width:0}
+.harbor-world .watch-controls[open],.harbor-world .captain-watch>:is(ul,.watch-more,.watch-empty) {grid-column:1/-1}
+.harbor-world .watch-more {justify-self:start}
+.voyage-ui.continuous-shell .harbor-world .watch-list {margin:0;padding:0;gap:4px;min-width:0}
+.voyage-ui.continuous-shell .harbor-world .watch-list>li {margin:0;padding:8px 12px;border-radius:5px}
+.voyage-ui.continuous-shell .harbor-world .watch-copy {display:grid;align-items:center;gap:2px 12px;grid-template-columns:100px minmax(100px,1fr) minmax(90px,auto)}
+.voyage-ui.continuous-shell .harbor-world .watch-owner {grid-column:1;grid-row:1/3;margin:0}
+.harbor-world .watch-copy h4 {grid-column:2;grid-row:1}
+.harbor-world .watch-copy small {grid-column:2;grid-row:2}
+.harbor-world .watch-label {grid-column:3;grid-row:1/3}
+.voyage-ui.continuous-shell .harbor-world .watch-copy>p {display:none}
+.voyage-ui.continuous-shell .harbor-world .watch-copy h4 {margin:0}
+@media(max-width:650px) {
+ .voyage-ui.continuous-shell .harbor-world .captain-watch {padding:8px 10px}
+ .voyage-ui.continuous-shell .harbor-world .watch-list>li {display:block}
+ .voyage-ui.continuous-shell .harbor-world .watch-copy {grid-template-columns:minmax(0,1fr) auto;gap:2px 6px}
+ .voyage-ui.continuous-shell .harbor-world .watch-owner {grid-area:1/1}
+ .harbor-world .watch-label {grid-area:1/2;text-align:right}
+ .harbor-world .watch-copy h4 {grid-area:2/1/3/3}
+ .harbor-world .watch-copy small {grid-area:3/1/4/3}
+ .voyage-ui.continuous-shell .harbor-world .watch-list .watch-open {position:absolute;inset:0;opacity:0;width:100%}
+}
+
+/* A single session queue under the ship holds both status counts and job links. */
+.harbor-heading h1 {margin:0;color:var(--dashboard-ink);font:400 clamp(24px,2vw,32px)/1.1 Bangers,sans-serif;letter-spacing:.025em}
+.harbor-tools {display:flex;align-items:center;gap:10px;min-width:0}
+.overview-main .harbor-tools .harbor-project {min-width:0;max-width:18rem}
+.harbor-tools .harbor-project select {max-width:100%}
+.harbor-tools .harbor-captain {display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;min-height:44px;padding:0 15px;border:1px solid var(--dashboard-ink);border-radius:7px;background:var(--dashboard-ink);color:var(--dashboard-paper);font-weight:650}
+.voyage-ui.continuous-shell .harbor-world .captain-watch {gap:8px 16px;padding:14px clamp(12px,2vw,24px) 18px}
+.harbor-world .watch-lanes {grid-column:1/-1}
+.watch-lanes {display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;border-bottom:1px solid var(--dashboard-line)}
+.watch-lanes button {display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 2px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--dashboard-muted);font:inherit;font-size:13px;cursor:pointer}
+.watch-lanes button[aria-pressed=true] {border-bottom-color:var(--dashboard-ink);color:var(--dashboard-ink);font-weight:700}
+.watch-lanes b {font:600 11px/1.4 ui-monospace,monospace;padding:1px 5px;border-radius:4px;background:var(--dashboard-soft);color:var(--dashboard-ink)}
+.voyage-ui.continuous-shell .harbor-world .watch-list {gap:0}
+.voyage-ui.continuous-shell .harbor-world .watch-list>li {border:0;border-bottom:1px solid var(--dashboard-line);border-radius:0;background:transparent}
+.voyage-ui.continuous-shell .harbor-world .watch-list>li:hover {background:var(--dashboard-soft)}
+.voyage-ui.continuous-shell .harbor-world .watch-open {border-color:transparent;background:transparent;min-height:44px}
+.home-page .dashboard-projects {margin:12px 0;padding:0;border:1px solid var(--dashboard-line);border-radius:8px}
+.dashboard-projects>summary {min-height:44px;padding:12px 16px;cursor:pointer;font-weight:600}
+.dashboard-projects>summary span {margin-left:6px;color:var(--dashboard-muted);font:12px ui-monospace,monospace}
+.dashboard-projects[open] {padding-bottom:12px}
+.dashboard-projects .overview-port-list,.dashboard-projects .overview-import {margin-inline:12px}
+@media (max-width:650px) {
+ .voyage-ui.continuous-shell .overview-main .harbor-heading {padding:12px;gap:8px}
+ .harbor-tools {display:grid;grid-template-columns:minmax(0,1fr) auto}
+ .harbor-tools .harbor-captain {padding-inline:10px}
+ .watch-lanes {gap:0 6px}
+ .watch-lanes button {font-size:12px}
+ .voyage-ui.continuous-shell .harbor-world .watch-list>li {padding:9px 3px}
+}
+
+.watch-recent {grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;width:100%;padding:10px 12px;min-height:44px;text-align:left;border:1px solid var(--dashboard-line);border-radius:6px}
+.watch-recent span,.watch-recent small {font-size:12px;color:var(--dashboard-muted)}
+.watch-recent strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (min-width:901px) {
+ .voyage-ui.continuous-shell .overview-main .harbor-scene {height:clamp(320px,50vh,600px)}
+ .voyage-ui.continuous-shell .harbor-world .captain-watch {grid-template-columns:auto minmax(0,1fr) auto}
+ .harbor-world .captain-watch>header {grid-area:1/1}
+ .harbor-world .watch-lanes {grid-area:1/2;justify-self:start;margin-inline-start:12px;border-bottom:0}
+ .harbor-world .watch-controls:not([open]) {grid-area:1/3}
+ .harbor-world .watch-controls[open] {grid-area:2/1/3/-1}
+}
+@media (max-width:650px) {
+ .watch-recent {grid-template-columns:minmax(0,1fr) auto;gap:4px}
+ .watch-recent strong,.watch-recent small {grid-column:1}
+ .watch-recent svg {grid-column:2;grid-row:1/4}
+}
+html[data-appearance] .app-shell .harbor-world .captain-watch .watch-lanes button[data-watch-lane] {background:transparent;color:var(--dashboard-muted);border-color:transparent}
+html[data-appearance] .app-shell .harbor-world .captain-watch .watch-lanes button[aria-pressed=true] {color:var(--dashboard-ink);border-bottom-color:var(--dashboard-accent)}

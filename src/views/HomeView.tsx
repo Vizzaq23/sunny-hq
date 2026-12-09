@@ -1,6 +1,9 @@
+import {CouncilTeamLog} from '../components/CouncilTeamLog';
+import {ProjectPorts} from '../components/ProjectPorts';
 import {LocalCaptainPanel} from '../components/LocalCaptainPanel';
+import {LocalPipelinePanel} from '../components/LocalPipelinePanel';
 import {CaptainWatch} from '../components/CaptainWatch';
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {ArrowRight,CheckCircle2,ChevronRight,Compass,FolderPlus,LoaderCircle,Search,Send,Sparkles,Users} from 'lucide-react';
 import type {CrewId,Mission,SkillChoice,Snapshot,TaskSummary as Task} from '../shared';
 import {SkillPicker} from '../components/SkillPicker';
@@ -18,9 +21,19 @@ const starters=[
  {label:'Research an idea',prompt:'Research this idea and give me a practical recommendation: ',crew:'robin'},
  {label:'Plan my next steps',prompt:'Help me prioritize and complete these tasks: ',crew:'nami'},
 ];
-export function HomeView({onCaptainProject,captainProjectId,launchPending,onLaunchPending,snapshot,invoke,onWorkspace,onImport,onExplore,onSettings,onMission}:{onCaptainProject?:(projectId:string)=>void;captainProjectId?:string;launchPending:boolean;onLaunchPending:(pending:boolean)=>void;snapshot:Snapshot;invoke:Invoke;onWorkspace:(init:{taskId?:string;projectId?:string;crewId?:CrewId;prompt?:string})=>void;onImport:()=>void;onExplore:()=>void;onSettings:()=>void;onMission?:(mission:Mission)=>void}){
+export function HomeView({world,voyageControls,returnJobId,onCaptainProject,captainProjectId,launchPending,onLaunchPending,snapshot,invoke,onWorkspace,onImport,onExplore,onSettings,onMission}:{voyageControls?:ReactNode;world?:(activity:ReactNode,decisions:ReactNode)=>ReactNode;returnJobId?:string;onCaptainProject?:(projectId:string)=>void;captainProjectId?:string;launchPending:boolean;onLaunchPending:(pending:boolean)=>void;snapshot:Snapshot;invoke:Invoke;onWorkspace:(init:{taskId?:string;projectId?:string;crewId?:CrewId;prompt?:string;draftKey?:string})=>void;onImport:()=>void;onExplore:()=>void;onSettings:()=>void;onMission?:(mission:Mission)=>void}){
  const [projectId,setProjectId]=useState(()=>{try{return sessionStorage.getItem('sunny:last-project')??snapshot.projects[0]?.id??'';}catch{return snapshot.projects[0]?.id??'';}});
  const selectedProject=snapshot.projects.find(project=>project.id===projectId);
+ const [inspectedRun,setInspectedRun]=useState<{kind:'pipeline'|'council';projectId:string;id:string}|null>(null);
+ const inspectedCouncil=inspectedRun?.kind==='council'?snapshot.localCrew?.councils?.find(c=>c.id===inspectedRun.id&&c.projectId===inspectedRun.projectId):undefined;
+ const inspector=useRef<HTMLHeadingElement>(null),watch=useRef<HTMLDivElement>(null);
+ const returnFocus=useRef<HTMLElement|null>(null),returnWatchId=useRef<string|null>(null);
+ useEffect(()=>{if(inspectedRun)inspector.current?.focus();else if(returnFocus.current){if(returnFocus.current.isConnected)returnFocus.current.focus();else {const row=Array.from(watch.current?.querySelectorAll<HTMLElement>('[data-watch-id]')??[]).find(element=>element.dataset.watchId===returnWatchId.current);(row?.querySelector<HTMLButtonElement>('.watch-open')??watch.current)?.focus();}}},[inspectedRun]);
+ const inspectRun=(kind:'pipeline'|'council',projectId:string,id:string)=>{
+  returnFocus.current=document.activeElement as HTMLElement;
+  returnWatchId.current=kind+':'+id;
+  setInspectedRun({kind,projectId,id});
+ };
  const [mode,setMode]=useDraft('home:routing','delegate'),[crewId,setCrewId]=useDraft('home:specialist','franky');
  const [launchedId,setLaunchedId]=useDraft('home:last-launch');
  const launchedTask=snapshot.tasks.find(task=>task.id===launchedId);
@@ -50,13 +63,18 @@ export function HomeView({onCaptainProject,captainProjectId,launchPending,onLaun
  };
  const choosePhase=(next:string)=>{setPhase(next);setLimit(12);document.querySelector('.home-tasks')?.scrollIntoView({behavior:snapshot.settings.reducedMotion?'auto':'smooth',block:'start'});};
  return <div className="page home-page">
-  <section className="home-heading captain-home-heading"><div><span className="eyebrow">Your crew. One clear course.</span><h2>Aboard the Sunny</h2><p>Start with Luffy. Your crew is close by.</p></div><button className="home-explore" onClick={onExplore}><Compass size={18}/> Visit the island <ArrowRight size={16}/></button></section>
+  {!world?<section className="home-heading captain-home-heading"><div className="captain-welcome"><span className="eyebrow">Captain’s quarters · The Thousand Sunny</span><h2>Your next great<br/>adventure starts here.</h2><p>Choose a project, share your next idea, and chart a course with Luffy.</p><button className="home-explore" onClick={onExplore}><Compass size={18}/> Explore the Sunny <ArrowRight size={16}/></button></div><div className="captain-hero-art" aria-hidden="true"><img src="assets/thousand-sunny.png" alt=""/><span>THOUSAND SUNNY · STRAW HAT HEADQUARTERS</span></div></section>:null}
+  <div ref={watch} tabIndex={-1} hidden={Boolean(inspectedRun)}><CaptainWatch world={world} returnJobId={returnJobId} snapshot={snapshot} onOpen={onWorkspace} onMission={onMission} onPipeline={(projectId,id)=>inspectRun('pipeline',projectId,id)} onCouncil={(projectId,id)=>inspectRun('council',projectId,id)}/></div>
+  {inspectedRun?<section className="watch-inspector" aria-label="Selected crew run"><button className="watch-open" onClick={()=>setInspectedRun(null)}>Back to captain’s watch</button><h2 ref={inspector} tabIndex={-1}>Crew run · {snapshot.projects.find(p=>p.id===inspectedRun.projectId)?.name??'Project unavailable'}</h2>{inspectedRun.kind==='council'?(inspectedCouncil?<CouncilTeamLog key={inspectedCouncil.id} councils={[inspectedCouncil]} initiallyOpen/>:<p>This crew session is unavailable.</p>):<LocalPipelinePanel key={inspectedRun.id} inspectOnly recordId={inspectedRun.id} projectId={inspectedRun.projectId} objective="" snapshot={snapshot} invoke={invoke}/>}</section>:null}
+  <details className="bridge-workspace-tools" open={world?undefined:true}><summary>Workspace tools</summary>{voyageControls}
+  {world?<ProjectPorts snapshot={snapshot} onImport={onImport} onProject={id=>onWorkspace({crewId:'luffy',projectId:id})}/>:null}
+  <details className="harbor-captain-desk" open={world?undefined:true}><summary>Talk to Luffy</summary>
   {window.sunny&&!snapshot.localCrew?.profiles.luffy?.model?<div className="home-connection" role="status"><span><b>Choose a local model for your crew</b><small>Your draft stays here. Use a downloaded Ollama model to start talking with Luffy.</small></span><button onClick={()=>{const setup=document.querySelector('.local-captain-setup')?.closest('details');if(setup){setup.open=true;setup.scrollIntoView({block:'start',behavior:snapshot.settings.reducedMotion?'instant':'smooth'});setup.querySelector<HTMLButtonElement>('button')?.focus();}}}>Set up crew <ChevronRight size={16}/></button></div>:null}
-  <LocalCaptainPanel onProjectChange={onCaptainProject} onOpenTask={taskId=>onWorkspace({taskId})} key={captainProjectId} initialProjectId={captainProjectId} snapshot={snapshot} invoke={invoke} onExplore={onExplore} onImport={onImport}/>
+  <div className="captain-dashboard"><LocalCaptainPanel onOpenBriefDraft={onWorkspace} onProjectChange={onCaptainProject} onOpenTask={taskId=>onWorkspace({taskId})} onOpenCodingDraft={(projectId,prompt,councilId)=>onWorkspace({projectId,crewId:'franky',prompt,draftKey:'council-coding:'+councilId})} key={captainProjectId} initialProjectId={captainProjectId} snapshot={snapshot} invoke={invoke} onExplore={onExplore} onImport={onImport}/>
+</div></details>
   {launchedTask?<div className="launch-receipt" role="status"><span><b>Task created</b><small>{launchedTask.title} · {taskLabel(launchedTask)}</small></span><button onClick={()=>onWorkspace({taskId:launchedTask.id})}>Open task <ArrowRight size={16}/></button></div>:null}
-  <CaptainWatch snapshot={snapshot} onOpen={onWorkspace} onMission={onMission}/>
-  <details className="home-tracked-work"><summary>Tracked Codex work and mission controls</summary><MissionBoard briefOnly snapshot={snapshot} invoke={invoke} onOpen={(taskId,selection)=>onWorkspace({taskId,...selection})} onSelectMission={onMission}/></details>
-  <details className="home-conversations"><summary>Ordinary conversations and past turns</summary>
+  <details className="home-tracked-work"><summary>Mission controls</summary><MissionBoard briefOnly snapshot={snapshot} invoke={invoke} onOpen={(taskId,selection)=>onWorkspace({taskId,...selection})} onSelectMission={onMission}/></details>
+  <details className="home-conversations"><summary>Conversations</summary>
   <section className="launch-card" aria-label="Start a task">
    <div className="launch-main"><div className="launch-heading"><span className="launch-icon"><Sparkles size={21}/></span><div><h3>Start an ordinary conversation</h3><p>This conversation does not create a tracked goal run.</p></div></div>
     <textarea ref={input} aria-label="Task brief" maxLength={100000} value={prompt} disabled={sending} onChange={event=>setPrompt(event.target.value)} onKeyDown={event=>{if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)&&!event.nativeEvent.isComposing){event.preventDefault();void submit();}}} placeholder="What should we build, fix, research, or organize? Add what a good result looks like."/>
@@ -76,7 +94,7 @@ export function HomeView({onCaptainProject,captainProjectId,launchPending,onLaun
    {visible.length?<div className="home-task-list">{visible.slice(0,limit).map(family=><FamilyCard key={family.task.id} family={family} snapshot={snapshot} onOpen={taskId=>onWorkspace({taskId})}/>)}</div>:<div className="home-empty"><CheckCircle2 size={30}/><h4>{families.length?'Nothing in this view':'A fresh start for your next idea'}</h4><p>{families.length?'Try another filter or search.':'Write a goal above. Your task and crew assignments will appear here.'}</p>{families.length?<button onClick={()=>{setQuery('');setFilterProject('');choosePhase('all');}}>Show all tasks</button>:null}</div>}
    {visible.length>limit?<button className="load-tasks" onClick={()=>setLimit(value=>value+12)}>Show more tasks ({visible.length-limit} remaining)</button>:null}
   </section>
- </details></div>;
+ </details></details></div>;
 }
 function FamilyCard({family,snapshot,onOpen}:{family:TaskFamily;snapshot:Snapshot;onOpen:(id:string)=>void}){
  const {task,children,phase}=family,crew=CREW_BY_ID.get(task.crewId);

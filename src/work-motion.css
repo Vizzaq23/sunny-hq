@@ -1,0 +1,43 @@
+/* One arrival per selection. Live snapshots keep the selected controls mounted. */
+@keyframes sunny-select-station {
+  from { rotate: -12deg; scale: .9; }
+  to { rotate: 0deg; scale: 1; }
+}
+
+@keyframes sunny-unfold-log {
+  from { translate: 0 6px; opacity: .8; }
+  to { translate: 0 0; opacity: 1; }
+}
+
+@keyframes sunny-open-run {
+  from { translate: 8px 0; opacity: .82; }
+  to { translate: 0 0; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell:not(.reduce-motion) .main-nav button[aria-current="page"] > svg {
+    animation: sunny-select-station 220ms cubic-bezier(.2,.75,.25,1);
+  }
+
+  .app-shell:not(.reduce-motion) .watch-inspector {
+    animation: sunny-open-run 190ms ease-out;
+  }
+
+  .app-shell:not(.reduce-motion) .logbook-dock[open] > :not(summary) {
+    animation: sunny-unfold-log 180ms ease-out;
+  }
+
+  .app-shell:not(.reduce-motion) .home-bento-card button > svg {
+    transition: translate 150ms ease-out;
+  }
+
+  .app-shell:not(.reduce-motion) .home-bento-card button:focus-visible > svg {
+    translate: 3px 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .app-shell:not(.reduce-motion) .home-bento-card button:hover > svg {
+    translate: 3px 0;
+  }
+}

@@ -2,8 +2,8 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {openOrderedStore}=require('./ordered-store.cjs');
 
-async function openProfile({dataDir,openStore=openOrderedStore}){
- if(typeof dataDir!=='string'||!path.isAbsolute(dataDir)||typeof openStore!=='function')throw Error('Invalid profile startup options.');
+function profileLocation(dataDir){
+ if(typeof dataDir!=='string'||!path.isAbsolute(dataDir))throw Error('Invalid profile startup options.');
  const sqlite=path.join(dataDir,'sunny.sqlite'),json=path.join(dataDir,'state.json'),hasSqlite=fs.existsSync(sqlite),hasJson=fs.existsSync(json);
  // A historical JSON fallback can coexist with an empty or older SQLite file.
  // Neither file's existence or timestamp proves which profile is authoritative.
@@ -11,6 +11,12 @@ async function openProfile({dataDir,openStore=openOrderedStore}){
  const kind=hasJson?'json':'sqlite',file=hasJson?json:sqlite;
  // Worker boot validates this selected profile. A failure cannot create defaults
  // in another format and subsequently overwrite the captain's existing history.
+ return {kind,file};
+}
+
+async function openProfile({dataDir,openStore=openOrderedStore}){
+ if(typeof openStore!=='function')throw Error('Invalid profile startup options.');
+ const {kind,file}=profileLocation(dataDir);
  return openStore({kind,file,backupDir:path.join(dataDir,'mission-profile-backups')});
 }
 
@@ -18,7 +24,7 @@ async function bootHub({dataDir,home,catalog,openStore,HubClass}){
  const store=await openProfile({dataDir,...(openStore?{openStore}:{})});let hub;
  try{
   const Constructor=HubClass||require('./hub.cjs').Hub;
-  hub=new Constructor({home,store,catalog});
+  hub=new Constructor({home,store,catalog,reaConfigPath:path.join(dataDir,'rea.json')});
   hub.handoffDirectory=path.join(dataDir,'agent-handoffs');
   // Recovery rebuilds all owned-effect reservations before the caller can
   // admit scheduling. It observes historical intent and never dispatches it.
@@ -45,4 +51,4 @@ function createQuitLifecycle({shutdown,onClosed,onFailed}){
  return {beforeQuit,get completed(){return completed;},get failure(){return failure;}};
 }
 
-module.exports={openProfile,bootHub,createQuitLifecycle};
+module.exports={profileLocation,openProfile,bootHub,createQuitLifecycle};

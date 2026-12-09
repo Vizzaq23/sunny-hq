@@ -3,7 +3,7 @@ class MissionBranch {
  async plan(root,missionId){
   if(typeof missionId!=='string'||! /^[a-zA-Z0-9-]{1,80}$/.test(missionId))throw Error('Invalid mission branch identity.');
   const source=await this.evidence.gitState(root);if(source.dirty)throw Error('Commit or preserve your changes before preparing a mission branch. A clean checkout is required.');
-  return {name:'codex/sunny-'+missionId,baseCommit:source.commit,baseBranch:source.branch,baseFingerprint:source.fingerprint,state:'preparing'};
+  return {name:'sunny/'+missionId,baseCommit:source.commit,baseBranch:source.branch,baseFingerprint:source.fingerprint,state:'preparing'};
  }
  async create(root,plan,beforeEffect){
   const source=await this.evidence.gitState(root);if(source.fingerprint!==plan.baseFingerprint)throw Error('Project changed after branch preparation. No switch was made.');

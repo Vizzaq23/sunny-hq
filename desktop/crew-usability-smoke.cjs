@@ -5,10 +5,11 @@ async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}
  const profileButton=async label=>js(`(()=>{const button=Array.from(document.querySelectorAll('.local-crew-panel button')).find(item=>item.textContent===${JSON.stringify(label)});if(!button||button.disabled)throw Error('Unavailable profile action');for(let parent=button.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;button.focus();button.click();})()`);
  await nav('Home');
  await js('document.querySelectorAll(".toast button").forEach(button=>button.click())');
- assert.deepEqual(await js('Array.from(document.querySelectorAll(".main-nav>button span")).map(node=>node.textContent)'),['Luffy','Crew','Projects','The Sunny','The Island']);
- await click('.nav-more>button');await wait('document.querySelector(".nav-more>button").getAttribute("aria-expanded")==="true"');
- await key('Tab');await wait('document.activeElement===document.querySelector(".nav-more-links>button")');
- await key('Escape');await wait('document.querySelector(".nav-more-links").hidden');assert.equal(await js('document.activeElement===document.querySelector(".nav-more>button")'),true);
+ assert.deepEqual(await js('Array.from(document.querySelectorAll(".navigation-group button span"),node=>node.textContent)'),['Overview','Inbox','Projects','Crew','Missions','Ship controls','Briefings','Library','Tools']);
+ await js('document.querySelector("[data-route=home]").focus()');
+ await key('Tab');await wait('document.activeElement?.dataset.route==="inbox"');
+ await key('Enter');await wait('document.querySelector(".app-shell").dataset.view==="inbox"');
+ await nav('Home');
  await click('.quick-switch-trigger');await fill('.quick-switcher input','Luffy');await wait('document.querySelector(".quick-switcher [role=option]")?.textContent.includes("Luffy")');
  await key('Escape');await wait('!document.querySelector(".quick-switcher").open');
  await nav('Projects');
@@ -51,15 +52,17 @@ async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}
  await fill('#luffy-objective','Preserve this unsent request.');await click('.captain-starters button');
  assert.ok((await js('document.querySelector("#luffy-objective").value')).startsWith('Preserve this unsent request.\n\n'));
  assert.equal(localFixture.lastChat(),undefined,'starter requests do not contact a model');await fill('#luffy-objective','');
- await nav('Crew');assert.equal(await js('document.querySelectorAll(".core-crew-grid>.crew-card").length'),10);
+ await nav('Crew');assert.equal(await js('document.querySelectorAll(".core-crew-grid>.crew-card").length'),9);
  await screenshot('crew-primary-roster.png');
  assert.equal(await js('document.querySelector(".crew-extra-roster").open'),false);assert.equal(await js('document.querySelectorAll(".crew-extra-roster .crew-card").length'),4);
  assert.match(await js('document.querySelector(".crew-reporter").textContent'),/Morgans.*sanitized/s);
- await js('(()=>{const card=Array.from(document.querySelectorAll(".core-crew-grid>.crew-card")).find(card=>card.querySelector("h3").textContent==="Brook");card.querySelector(".journal-open").focus();card.querySelector(".journal-open").click();})()');
+ await js('(()=>{const card=document.querySelector(".core-crew-grid>[data-crew-id=brook]");card.querySelector(".journal-open").focus();card.querySelector(".journal-open").click();})()');
  await wait('Boolean(document.querySelector(".local-crew-panel"))');
  await screenshot('crew-profile-purpose.png');
  assert.ok(await js(`Boolean(document.querySelector('[aria-label="Ask Brook"]'))`),'profile opens directly to its specialist conversation');
- assert.match(await js('document.querySelector(".local-specialty-output").textContent'),/wording/);
+ await js('document.querySelector(".local-role-details summary").click()');
+ await wait('Boolean(document.querySelector(".local-role-details[open]"))');
+ assert.match(await js('document.querySelector(".local-role-details[open] p").textContent'),/wording/);
  await profileButton('Refresh local models');await wait(`document.querySelector('[aria-label="Local model"]').options.length===2`);
  await select('[aria-label="Local model"]','fixture:local');await fill('[aria-label="Personal instructions"]','Keep my own voice and concise preferences.');
  await profileButton('Use Brook’s recommended skills');assert.equal(await js(`document.querySelector('[aria-label="Personal instructions"]').value`),'Keep my own voice and concise preferences.');
@@ -73,7 +76,7 @@ async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}
   await profileButton('Refresh local models');await wait('Boolean(document.querySelector(".toast.error"))');await new Promise(resolve=>setTimeout(resolve,3800));
   assert.match(await js('document.querySelector(".toast.error")?.textContent??""'),/Synthetic model catalog unavailable/,'errors remain until dismissed');
   assert.equal(await js('document.querySelector(".toast.error span").getAttribute("role")'),'alert');
-  await key('Escape');await wait('!document.querySelector(".crew-journal")');assert.equal(await js('document.activeElement.className'),'journal-open');
+  await key('Escape');await wait('!document.querySelector(".crew-journal")');assert.equal(await js('document.activeElement===document.querySelector("[data-crew-id=brook] .journal-open")'),true);
   await click('.toast.error button');await wait('!document.querySelector(".toast.error")');
  }finally{localFixture.hub.localCrew.request=request;}
  await wait('!document.querySelector(".crew-journal")');
@@ -81,7 +84,7 @@ async function check({js,wait,fill,select,click,nav,screenshot,win,localFixture}
  try{
   win.setSize(1000,750);await wait('innerWidth<=1000');await nav('Home');
   assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),'minimum desktop width has no horizontal document overflow');
-  await click('.nav-more>button');await screenshot('crew-navigation-1000.png');await key('Escape');
+  await screenshot('crew-navigation-1000.png');
   win.setSize(480,800);await wait('innerWidth<500');
   assert.ok(await js('document.documentElement.scrollWidth<=innerWidth'),'compact captain layout has no horizontal document overflow');
   await screenshot('crew-captain-compact.png');

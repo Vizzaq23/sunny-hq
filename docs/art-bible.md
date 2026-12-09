@@ -1,5 +1,19 @@
 # Sunny art bible
 
+December 2026 ship layout. The opening harbor and the command deck use the existing 3:2 Sunny illustration with the crew on the same coordinate plane. Project quarters and recruitment sit below the deck. The former island illustrations remain archived assets.
+
+
+## Studio dashboard and directory — 2026-11-06
+
+The studio pass uses the existing `thousand-sunny.png` as a contained decorative
+illustration, and `crew-sheet.png` for static directory/composer portraits. Its
+1774×887 source stays in the documented five-column/two-row layout, displayed at
+88×110 (56×70 in the composer), preserving each cell's 4:5 ratio. Animated world
+sprites, Chopper's pet anchor and room geometry are unchanged. Warm neutral
+work surfaces sit beneath navy navigation, red primary captain action and gold
+selection accents. Header scrims protect text at narrow widths. See the
+[studio decision and current verification](engineering/sunny-studio-design.md).
+
 Established 2026-09-21 from inspected `island-world.png`, `crew-pet-states.png`, existing rendering code and [artwork provenance](../public/assets/ARTWORK.md). A separately named supplied pixel-art sheet was not located; the existing Chopper atlas is the documented user-selected anchor. Do not claim an unseen sheet was reviewed.
 
 ## Identity and current reality
@@ -119,4 +133,43 @@ Room relay refinement: Luffy/Jinbe use a dark sea-green inset with warm dependen
 
 The focused Luffy-to-approval visual pass uses navy/sea blue, sail cream, ink outlines and restrained red/gold. This supersedes the earlier system-font-only recommendation for these surfaces: locally bundled SIL OFL Barlow supplies UI text and Bangers supplies short expressive headings/crew names. Neither is an official One Piece font. Keep transcripts and controls readable; preserve monospace code. Full license notices accompany the local files.
 
-Original ship/room art and atlas bytes remain unchanged. The existing Luffy room illustration is reused decoratively in the goal-panel header. Ten rooms retain their admitted intrinsic geometry and state semantics. Manga framing and TCG-inspired hierarchy are presentation cues, not copied reference art. Approval explanation/evidence/buttons remain explicit, and phone top-bar controls occupy their own row. See [decision, sources and evidence](shipboard-design-2026-11-06.md).
+Original ship/room art and atlas bytes remain unchanged. The existing Luffy room illustration is reused decoratively in the goal-panel header. Ten rooms retain their admitted intrinsic geometry and state semantics. Manga framing and TCG-inspired hierarchy are presentation cues, not copied reference art. Approval explanation/evidence/buttons remain explicit, and phone top-bar controls occupy their own row. See [decision, sources and evidence](history/shipboard-design-2026-11-06.md).
+
+### Wanted-poster presentation — 2026-11-09
+Crew/objective cards use original CSS parchment and ink borders with WANTED
+mastheads, existing crew portraits, actual specialties and real mission status.
+No new bitmap, texture, font, license or atlas crop. The existing 5x2 portrait
+sheet and 3:2 Sunny deck remain unchanged. See sunny-studio-design.md for scope
+and verification; restored identity does not change execution authority.
+
+
+## Crew wanted posters and captain panel — 2026-11-07
+
+The [crew map](history/crew-map-2026-11-07.md) separates Luffy’s navy/brass captain panel from equal-sized core specialist cards. Existing studio portraits retain their geometry. Original restrained CSS fibers and a small decorative sea porthole add parchment/ocean atmosphere without new assets. Beams are finite event cues; all effects respect pause and reduced motion. No atlas or room-floor changes.
+
+## Manga-inspired wanted posters — 2026-11-07
+
+Crew directory cards use an original printed-poster composition: oversized serif WANTED masthead, framed existing portrait, DEAD OR ALIVE, uppercase name and a Grand Line dossier imprint. These are decorative fiction, not work status or a claimed canon bounty. Actual status and direct controls remain below the poster heading. Luffy retains a distinct captain area with a compact poster. Existing atlas remains unchanged; portraits retain 4:5 geometry at160x200 (captain96x120). Actual PaperTexture remains behind HTML text.
+
+Wanted poster refinement (2026-11-07): full rectangular portrait plates, canonical story bounty amounts and MARINE footer replace the dossier imprint. Core art uses internal-cell CSS crops; allies use a separate generated 2x2 portrait atlas. See [reference and provenance decisions](engineering/wanted-poster-references.md).
+
+Print refinement (2026-11-07): compact portrait sheets use OFL Alfa Slab One/IM Fell English rather than Georgia, weathered paper and tighter display typography; work controls sit below the paper. Original portrait crops remain. See wanted-poster-references.md; no exact anime-font or image-replica claim.
+
+Captain poster partial refinement (2026-11-07): enlarged high-contrast Libre Bodoni lettering and full name. Gear 5 recreation rejected by image tool; existing portrait remains and is not an exact canon match. Branch SVG masks exclude entire cards so lines cannot show through transparent paper/control layers.
+
+2026-11-07 sourced captain poster: user-directed local use of a complete online Gear 5 3-billion-Berry poster replaces the prior HTML reconstruction. Preserve original proportions and pixels; no official manga-scan or redistribution-license claim. See wanted-poster-references.md for source and rights limits.
+
+2026-11-07: all nine core specialists plus Law/Ace now use unmodified sourced full posters, with no extra weathering; Vivi/Perona use explicitly non-canon crew-profile sheets. See wanted-poster-references.md and assets/wanted/sources.json. Full-poster proportions, equal core cards and direct profile controls are retained.
+
+2026-11-07 Crew appearance: optional default-dark navy board with larger 14px role/body copy, 13px setup/status text, bordered work panels and gold focus indicators. Sourced poster pixels remain unmodified. Native profile dialogs keep readable light surfaces. See crew-appearance.md for scope, renderer preference and rollback.
+
+2026-11-07 correction: dark appearance now belongs to the entire app, controlled in Settings > Experience. Shared navy surfaces cover navigation, workspaces, library, missions, island controls, profiles, logs and dialogs; Monaco follows the same choice. Artwork/poster pixels stay unchanged. This supersedes the Crew-only scope above.
+
+## Harbor composition — 2026-11-09
+
+The opening harbor reuses the existing transparent ship texture, unmodified island-world illustration and full wanted posters. The island image is cropped and softly masked in CSS beside the ship; its embedded distant ship is outside the visible crop. Ship and actors retain the same3:2 rectangle and existing foot anchors. Ocean lines are decorative CSS and stop under reduced motion, crew pause and hidden-document state. Replay portraits are a separate recorded scene with excerpts, not live-actor relocation. No atlas, asset bytes, perspective contract or license status changes. See [studio design](engineering/sunny-studio-design.md#harbor-opening-workspace--2026-11-09).
+
+
+## Water lighting extension — 2026-11-30
+
+At the captain's explicit request, water can use more realistic wave lighting and sky/sun reflections while retaining the existing One Piece illustrations and palette. Apply the shared masked renderer to water only; preserve all crew and room geometry. Reduced motion and each scene's pause control freeze the effect. This is decorative lighting, never evidence of work. See [water rendering](engineering/water-rendering.md).

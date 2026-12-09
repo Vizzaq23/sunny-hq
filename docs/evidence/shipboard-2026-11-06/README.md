@@ -18,4 +18,4 @@ November 6, 2026. These are hidden Electron captures with synthetic task data, n
 
 All ten room destinations, 200% zoom, system/Sunny reduced motion, approval submission and draft/editor preservation are covered by the full native fixture. The added capture probe also verifies loaded local fonts, zero remote resources, visible keyboard focus, and an 82,000-character transcript retaining its unsent draft. Raw receipts/logs and all-room screenshots remain under this worktree's `.sunny-dev/`.
 
-See [decision, provenance, exact checks and limits](../../shipboard-design-2026-11-06.md). These screenshots use the project's existing generated fan artwork and do not establish a commercial license.
+See [decision, provenance, exact checks and limits](../../history/shipboard-design-2026-11-06.md). These screenshots use the project's existing generated fan artwork and do not establish a commercial license.

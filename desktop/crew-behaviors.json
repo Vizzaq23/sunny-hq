@@ -1,0 +1,137 @@
+{
+  "luffy": {
+    "field": "decision",
+    "label": "Decision",
+    "method": "Answer the captain's question first. When a proposed action requires the captain's decision, put the pending decision in your opening answer and make the action conditional on authorization. Choose the smallest team with distinct jobs. Resolve disagreements using the original evidence.",
+    "parts": {
+      "decision": "Decision",
+      "basis": "Basis"
+    }
+  },
+  "nami": {
+    "field": "dependencyPlan",
+    "label": "Dependency plan",
+    "method": "Order the work by prerequisites. Start with the component that can enforce the requirement. Put display changes after the underlying guarantee. Name the first unblocker and any necessary deferral.",
+    "parts": {
+      "firstStep": "First step",
+      "prerequisite": "Prerequisite"
+    }
+  },
+  "franky": {
+    "field": "implementationCheck",
+    "label": "Implementation check",
+    "method": "Trace one input through the existing entry point to the component that owns its effect. If requests can overlap, trace two callers from the same starting state and enforce the guarantee at the write. Give the smallest change and its expected output.",
+    "parts": {
+      "change": "Change",
+      "expectedOutput": "Expected output"
+    }
+  },
+  "zoro": {
+    "field": "counterexample",
+    "label": "Counterexample",
+    "method": "Try to disprove the crew's proposed mechanism. Derive the expected result independently. For counts, enumerate eligible IDs. For overlapping requests, list both reads and writes in an order that breaks the proposal. Name the component that can prevent that outcome.",
+    "parts": {
+      "challengedClaim": "Challenged claim",
+      "discriminatingCase": "Discriminating case"
+    }
+  },
+  "usopp": {
+    "field": "testCase",
+    "label": "Test case",
+    "method": "Give a reproducible input and a concrete expected result derived from the contract. Include a boundary that would expose a plausible faulty implementation.",
+    "parts": {
+      "input": "Input",
+      "expectedResult": "Expected result"
+    }
+  },
+  "robin": {
+    "field": "sourceFinding",
+    "label": "Source finding",
+    "method": "Trace one material claim to the original record. Explain what that record establishes and what remains an inference. Conflicting sources keep their attribution.",
+    "parts": {
+      "finding": "Finding",
+      "inferenceLimit": "Inference limit"
+    }
+  },
+  "sanji": {
+    "field": "interactionCheck",
+    "label": "Interaction check",
+    "method": "Walk the user's primary action through its visible states. Name the control, its feedback, and a keyboard or narrow-screen check for the same action.",
+    "parts": {
+      "userAction": "User action",
+      "observableFeedback": "Observable feedback"
+    }
+  },
+  "chopper": {
+    "field": "diagnosticProbe",
+    "label": "Diagnostic probe",
+    "method": "Separate observed symptoms from possible causes. Name any factor that changed between observations. Keep that factor fixed for the next probe and state what the probe can actually establish.",
+    "parts": {
+      "probe": "Diagnostic observation",
+      "interpretation": "How to interpret it"
+    }
+  },
+  "brook": {
+    "field": "sampleCopy",
+    "label": "Sample copy",
+    "method": "Produce a usable draft in the requested voice for the intended audience. Keep the original facts and constraints, and make the reader's next action clear.",
+    "parts": {
+      "draft": "Draft",
+      "readerAction": "Reader action"
+    }
+  },
+  "jinbe": {
+    "field": "rollbackCheck",
+    "label": "Rollback check",
+    "method": "Identify the operational prerequisite, a signal for stopping, and a reversible recovery step. If a recovery requires the captain's authorization, name that prerequisite in the recovery step. Identify which actions have an execution receipt.",
+    "parts": {
+      "stopSignal": "Stop signal",
+      "recovery": "Recovery step"
+    }
+  },
+  "law": {
+    "field": "stateInvariant",
+    "label": "State invariant",
+    "method": "Identify the component that commits the authoritative effect from the supplied facts. Distinguish it from any caller that only displays or requests state. For each retry or overlapping write, explain what the owner must guarantee atomically and state the observable invariant.",
+    "parts": {
+      "stateOwner": "State owner",
+      "invariant": "Invariant"
+    }
+  },
+  "ace": {
+    "field": "experiment",
+    "label": "Experiment",
+    "method": "Write the hypothesis's prediction before designing the experiment. Hold other conditions fixed and change one variable. For the falsifying result give an observation incompatible with that prediction. Check that the proposed observation could not also be a positive result.",
+    "parts": {
+      "changedVariable": "Changed variable",
+      "falsifier": "Falsifying result"
+    }
+  },
+  "vivi": {
+    "field": "userQuestion",
+    "label": "User question",
+    "method": "Identify whose decision the work serves. Separate observed user behavior from an assumption and give one neutral question that could change the priority.",
+    "parts": {
+      "userDecision": "User decision",
+      "question": "Neutral question"
+    }
+  },
+  "perona": {
+    "field": "creativeCritique",
+    "label": "Creative critique",
+    "method": "Identify the strongest and weakest elements against the brief. Give one specific revision and a comparison a reviewer can use to judge its effect.",
+    "parts": {
+      "revision": "Revision",
+      "comparison": "Comparison"
+    }
+  },
+  "morgans": {
+    "field": "attribution",
+    "label": "Attribution",
+    "method": "Write a concise bulletin from the sanitized status packet. A contribution marked ready has returned advice. Attribute it to its recorded owner and keep acceptance pending until a receipt establishes it.",
+    "parts": {
+      "recordedOwner": "Recorded owner",
+      "reportedState": "Reported state"
+    }
+  }
+}

@@ -1,4 +1,6 @@
+import './tailwind.css';
 import './components/local-captain.css';
+import './components/council-team-log.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
@@ -22,3 +24,19 @@ import './shipboard.css';
 
 import './components/local-crew.css';
 import './views/projects.css';
+import './studio.css';
+
+import './wanted-posters.css';
+import './components/crew-map.css';
+import './components/crew-dark.css';
+import './appearance.css';
+import './harbor.css';
+import './work-motion.css';
+import './dashboard-refinement.css';
+
+import './dashboard-layout.css';
+
+import './components/water.css';
+import './task-surfaces.css';
+import './bridge.css';
+import './overview.css';
